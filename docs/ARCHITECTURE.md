@@ -1,4 +1,4 @@
-# JANUS — architecture
+# Moth OS (JANUS) — architecture
 
 JANUS is a dual-boot pocket OS for the **M5Stack Cardputer ADV**. Like the
 two-faced Roman god it is named after, it has two faces: **SCHOOL** (calm) and

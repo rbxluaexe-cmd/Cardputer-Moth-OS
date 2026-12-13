@@ -293,7 +293,7 @@ export function createMockApi(opts: MockOptions = {}): DeviceApi {
 
     // ---- game projects (in memory; kept in localStorage in a browser) ----
     async gamesRoot() {
-      return "C:\\Users\\me\\Documents\\JANUS Games";
+      return "C:\\Users\\me\\Documents\\Moth Games";
     },
     async gamesList(): Promise<ProjectInfo[]> {
       return [...projects].map(([name, p]) => ({ name, modified: p.modified })).sort((a, b) => a.name.localeCompare(b.name));

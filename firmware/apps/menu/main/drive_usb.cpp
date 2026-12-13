@@ -306,7 +306,7 @@ uint32_t tud_msc_inquiry2_cb(uint8_t lun, scsi_inquiry_resp_t *r, uint32_t bufsi
 {
     (void)lun;
     (void)bufsize;
-    memcpy(r->vendor_id, "JANUS   ", 8);
+    memcpy(r->vendor_id, "MOTH OS ", 8);
     memcpy(r->product_id, "Cardputer SD    ", 16);
     memcpy(r->product_rev, "1.0 ", 4);
     return sizeof(scsi_inquiry_resp_t);

@@ -1,6 +1,6 @@
-# JANUS game API
+# Moth OS game API
 
-This file is the single source of truth: the Games tab in JANUS Link shows it as is, and the device runtime (STUDIO
+This file is the single source of truth: the Games tab in Moth Link shows it as is, and the device runtime (STUDIO
 "Games", `firmware/apps/studio/main/game_*.cpp`) implements exactly this. Everything below runs in the PC simulator
 (`tools/sim/games.ps1`); the speed and memory figures marked *(simulator)* have not been measured on the device yet.
 

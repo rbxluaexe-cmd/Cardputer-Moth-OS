@@ -1,8 +1,10 @@
-# Moth OS (working name: JANUS)
+# Moth OS
 
 <img src="brand/moth-clean.jpg" alt="Moth OS logo" width="360">
 
-Custom firmware for the M5Stack Cardputer ADV. Some screens and the PC app still say JANUS, the working name.
+Free, open-source firmware for the M5Stack Cardputer ADV, plus a PC companion app, Moth Link. Its working name was
+JANUS: you will still see it in the code (`jx_*` components) and in the card folder `/sd/janus/`, which keeps that
+name so files already on people's cards stay where they are.
 
 It comes in two editions built from the same apps:
 
@@ -30,8 +32,8 @@ experiments, 3D engine and Luau games). Phase 7 (Scratch, micro:bit) is not star
 | Deep sleep | Screen, radios and CPU off; only the clock keeps running. An alarm or a key press wakes it, straight back into the system that went to sleep. |
 | Night clock | Big dim warm digits, very low backlight, slower CPU. Up/Down change brightness. |
 | Settings | Wi-Fi (scan, join with password, saved networks), date and time (internet, manual, time zone, 12/24 h), display, sound, power, startup, about. |
-| Console tools | `fs ls <dir>`, `fs rm <path>` (only inside JANUS's own `/data/` and `/sd/janus/`), `timer`, `rem`, `usb`. |
-| Time from the PC | Over USB: `python -I tools/jx.py cmd "time set <epoch>"`. The PC app (phase 3) will do this with one click. |
+| Console tools | `fs ls <dir>`, `fs rm <path>` (only inside Moth OS's own `/data/` and `/sd/janus/`), `timer`, `rem`, `usb`. |
+| Time from the PC | Over USB: `python -I tools/jx.py cmd "time set <epoch>"`. Moth Link does this with one click (Device tab). |
 | Safety | A missing SD card or Wi-Fi gives a clear message, never a freeze. Slow Wi-Fi work runs in the background with a spinner. A crash restarts into the boot menu with a notice. |
 
 ## SCHOOL apps (phase 2)
@@ -46,11 +48,11 @@ experiments, 3D engine and Luau games). Phase 7 (Scratch, micro:bit) is not star
 
 Alarm, timer and reminder share one ring screen, and the device wakes from deep sleep for whichever is next.
 
-## PC app: JANUS Link (phase 3)
+## PC app: Moth Link (phase 3)
 
-Installers are in `dist/` and on the Cardputer's card in `JANUS/PC app/`:
-`JANUS-Link-setup.exe` (Windows, installs for your user only, no admin needed) and `JANUS-Link.AppImage` (Linux:
-`chmod +x JANUS-Link.AppImage`, then run it; your user needs to be in the `dialout` group for the serial port).
+Released installers go on the project's GitHub Releases page; to build them yourself see `AGENTS.md`:
+`Moth-Link-setup.exe` (Windows, installs for your user only, no admin needed) and `Moth-Link.AppImage` (Linux:
+`chmod +x Moth-Link.AppImage`, then run it; your user needs to be in the `dialout` group for the serial port).
 
 - **Connect**: plug the Cardputer in, pick its port (only USB ports are listed) and Connect. Shows system, version,
   battery, storage and the time.
@@ -116,7 +118,7 @@ rename (`r`), new folder (`m`) and delete (`d`, always asks first; folders only 
   (Resume / Restart / Quit). The demo game is in `tools/demo_games/glowmaze`.
 - **3D**: a built-in low-poly village to fly around (about 42 fps, 708 triangles).
 - **Code**: runs compiled Luau scripts from `/sd/janus/code`; ESC stops one.
-- **JANUS Link -> Games**: scene editor, script editor and Send to device. Script API: `docs/GAME_API.md`.
+- **Moth Link -> Games**: scene editor, script editor and Send to device. Script API: `docs/GAME_API.md`.
 
 ## Controls
 
@@ -180,7 +182,7 @@ M5Burner.
 ## Tested on
 
 - Device: Cardputer ADV (ESP32-S3FN8 rev 0.2, 8 MB flash, no PSRAM).
-- PC: Windows 11 Pro (build tools, flashing, test scripts, JANUS Link: installer installed and started).
+- PC: Windows 11 Pro (build tools, flashing, test scripts, Moth Link: installer installed and started).
   Linux: the AppImage was built and started only in WSL Ubuntu 24.04 on a virtual display (xvfb), not on a real
   Linux desktop yet. Windows 10 and macOS: not tested.
 
@@ -189,7 +191,7 @@ M5Burner.
 - USB drive mode (see above).
 - Lab Sound meter: the ES8311 microphone input reads only noise-floor dither (+-1 of 32768) at every gain setting,
   so the meter is hidden on the device. Needs a test with someone making sound next to it.
-- The JANUS Link 0.3.0 installers (with the Games tab) are not built yet, and Send to device has not been clicked
+- The Moth Link 0.3.0 installers (with the Games tab) are not built yet, and Send to device has not been clicked
   in the real window (its packaging code was tested on the device).
 - Phase 7 (Scratch, micro:bit) not started.
 See `docs/dev/PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
@@ -202,7 +204,7 @@ other PCs and writing games or apps helps just as much: see [CONTRIBUTING.md](CO
 
 ## Licences
 
-Moth OS / JANUS: Copyright (C) 2026 rbxluaexe-cmd. Licensed under the GNU Affero General Public License v3.0, see
+Moth OS: Copyright (C) 2026 rbxluaexe-cmd. Licensed under the GNU Affero General Public License v3.0, see
 [LICENSE](LICENSE). Third-party parts keep their own licences:
 
 

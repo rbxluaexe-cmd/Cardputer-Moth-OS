@@ -66,5 +66,5 @@ pub fn run() {
             commands::j3d_export,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running JANUS Link");
+        .expect("error while running Moth Link");
 }
