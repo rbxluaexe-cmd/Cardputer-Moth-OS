@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "JANUS Link",
+  "productName": "Moth Link",
   "version": "0.3.0",
   "identifier": "dev.janus.link",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "JANUS Link",
+        "title": "Moth Link",
         "width": 1100,
         "height": 720,
         "minWidth": 900,
@@ -25,8 +25,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "appimage"],
-    "publisher": "JANUS",
-    "shortDescription": "PC companion for the JANUS Cardputer",
+    "publisher": "Moth OS",
+    "shortDescription": "PC companion for Moth OS on the Cardputer",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

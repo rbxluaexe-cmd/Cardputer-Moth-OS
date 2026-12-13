@@ -56,7 +56,7 @@ function setFace(app: string | null) {
 function renderRail() {
   clear(rail);
   rail.append(
-    h("div", { class: "brand" }, h("img", { src: "/icon.png", alt: "", class: "brand-mark", width: 34, height: 34 }), h("div", null, h("div", { class: "brand-name" }, "JANUS"), h("div", { class: "brand-sub" }, "Link"))),
+    h("div", { class: "brand" }, h("img", { src: "/icon.png", alt: "", class: "brand-mark", width: 34, height: 34 }), h("div", null, h("div", { class: "brand-name" }, "Moth"), h("div", { class: "brand-sub" }, "Link"))),
   );
   for (const t of TABS) {
     const locked = t.needsDevice && !session;
@@ -218,7 +218,7 @@ function connectScreen(): HTMLElement {
   return h("div", { class: "connect" },
     h("div", { class: "plug" }, svgIcon(ICON.plug, 40)),
     h("h1", null, "Plug in your Cardputer"),
-    h("p", { class: "lead" }, "Connect it with the USB-C cable and switch it on (SCHOOL or STUDIO). It shows up below and connects with one click."),
+    h("p", { class: "lead" }, "Connect it with the USB-C cable and switch it on (Moth OS Lite, SCHOOL or STUDIO). It shows up below and connects with one click."),
     notice ? h("div", { class: "notice" }, notice) : null,
     h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, "Serial ports"), h("button", { class: "btn", onclick: () => void pollPorts() }, svgIcon(ICON.refresh), "Rescan")), portsBox),
     h("section", { class: "card" }, h("h2", null, "Simulator"), h("p", { class: "muted" }, "No device? Run the PC simulator (tools/sim/linksim) and connect to it over TCP."), h("div", { class: "row" }, simAddr, simBtn)),

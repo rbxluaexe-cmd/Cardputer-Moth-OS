@@ -1,6 +1,6 @@
 {
   "name": "Glowmaze",
-  "author": "JANUS demo",
+  "author": "Moth OS demo",
   "version": 1,
   "start": "level1",
   "script": "main.luac",

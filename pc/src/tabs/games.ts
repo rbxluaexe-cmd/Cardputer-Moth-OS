@@ -31,7 +31,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
     root.append(
       h("section", { class: "card" },
         h("div", { class: "card-head" }, h("h2", null, "Your games"), h("button", { class: "btn primary", onclick: () => void create() }, "New game")),
-        h("p", { class: "muted", id: "g-root-path" }, "Games are folders in Documents/JANUS Games."),
+        h("p", { class: "muted", id: "g-root-path" }, "Games are folders in Documents/Moth Games."),
         box,
       ),
     );
@@ -84,7 +84,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
   }
 
   async function remove(name: string) {
-    const where = await api.gamesRoot().catch(() => "Documents/JANUS Games");
+    const where = await api.gamesRoot().catch(() => "Documents/Moth Games");
     const ok = await confirmDialog({
       title: `Delete "${name}"?`,
       body: h("div", null, h("p", null, "This deletes the game's folder with its scenes and scripts. It cannot be undone."), h("p", { class: "muted" }, `${where}\\${name}`), h("p", { class: "muted" }, "Nothing else is touched, and the copy on the Cardputer stays.")),

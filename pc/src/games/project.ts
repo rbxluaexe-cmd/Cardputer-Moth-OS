@@ -143,7 +143,7 @@ function update(dt)
   if ball then
     ball:turn(0, 90 * dt, 0)
   end
-  hud.text(4, 4, "JANUS game", 0xFFFFFF)
+  hud.text(4, 4, "Moth game", 0xFFFFFF)
 end
 `;
 

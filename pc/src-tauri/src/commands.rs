@@ -56,7 +56,7 @@ pub async fn connect(app: AppHandle, state: State<'_, AppState>, target: String)
         c.close();
         Err(LinkError::new(
             "nohello",
-            format!("Opened the port but the device did not answer ({last}). Is it running JANUS with the link enabled?"),
+            format!("Opened the port but the device did not answer ({last}). Is it running Moth OS with the link enabled?"),
         ))
     })
     .await?;
@@ -521,12 +521,15 @@ pub fn local_file_info(path: String) -> R<LocalInfo> {
 }
 
 
-// ---- game projects (Documents/JANUS Games) and the Luau compiler ----
+// ---- game projects (Documents/Moth Games; an existing Documents/JANUS Games is kept) and the Luau compiler ----
 
 fn games_store(app: &AppHandle) -> R<crate::games::Store> {
     use tauri::Manager;
     let docs = app.path().document_dir().map_err(|e| LinkError::new("io", format!("No Documents folder: {e}")))?;
-    crate::games::Store::new(docs.join("JANUS Games"))
+    // Projects made before the rename live in "JANUS Games": keep using that folder if it is the only one there.
+    let old = docs.join("JANUS Games");
+    let new = docs.join("Moth Games");
+    crate::games::Store::new(if old.is_dir() && !new.exists() { old } else { new })
 }
 
 #[tauri::command]

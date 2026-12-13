@@ -315,7 +315,8 @@ public:
     About() : ListScreen("About", 10)
     {
         const esp_app_desc_t *d = esp_app_get_description();
-        add_value("System", jx_app_name((jx_app_t)jx_boot_mailbox()->running), IconId::Info);
+        jx_app_t run = (jx_app_t)jx_boot_mailbox()->running;
+        add_value("System", run == JX_APP_MOTH ? "Moth OS Lite" : jx_app_name(run), IconId::Info);
         add_value("Version", d->version, IconId::Code);
         i_bat_ = add_value("Battery", "", IconId::Battery);
         i_mem_ = add_value("Free memory", "", IconId::Gpio);

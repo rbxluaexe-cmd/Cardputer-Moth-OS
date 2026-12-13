@@ -53,7 +53,7 @@ bool read_header(const Launch &l, Header &h, char *why, size_t cap)
         fclose(f);
         if (n != 32) return snprintf(why, cap, "Scene file %s is too short", l.scene), false;
     }
-    if (memcmp(b, "JX3D", 4) != 0 || rd16(b + 4) != 1) return snprintf(why, cap, "%s is not a JANUS 3D scene (v1)", l.scene), false;
+    if (memcmp(b, "JX3D", 4) != 0 || rd16(b + 4) != 1) return snprintf(why, cap, "%s is not a Moth OS 3D scene (v1)", l.scene), false;
     h.file_bytes = rd32(b + 8);
     h.nmesh = rd16(b + 16);
     h.nobj = rd16(b + 18);

@@ -142,7 +142,7 @@ public:
         char pct[8];
         snprintf(pct, sizeof pct, "%u%%", st.battery);
         c.text(status_10, 210 - Canvas::textWidth(status_10, pct), 3, pct, T.text_dim);
-        c.text(status_10, 120, 3, "JANUS", hex(0x9A9AA0), Align::Center);
+        c.text(status_10, 120, 3, "MOTH OS", hex(0x9A9AA0), Align::Center);
 
         // --- bottom: countdown bar under the selected face, or key hints / banner
         if (banner_[0]) {
@@ -165,7 +165,7 @@ private:
     // "[U] USB drive" key hint in the top bar, on paper (the seam never reaches this far left at the top).
     static void draw_usb_hint(Canvas &c, int x)
     {
-        int limit = 120 - Canvas::textWidth(status_10, "JANUS") / 2 - 6;  // stay clear of the centred "JANUS"
+        int limit = 120 - Canvas::textWidth(status_10, "MOTH OS") / 2 - 6;  // stay clear of the centred name
         const char *label = "USB drive";
         if (x + 15 + Canvas::textWidth(status_10, label) > limit) label = "USB";
         if (x + 15 + Canvas::textWidth(status_10, label) > limit) return;

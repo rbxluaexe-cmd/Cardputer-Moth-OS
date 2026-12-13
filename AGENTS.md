@@ -1,7 +1,7 @@
-# JANUS: handoff for an AI (or person) continuing the work
+# Moth OS (working name JANUS): handoff for an AI (or person) continuing the work
 
 Custom dual-boot firmware for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
-companion app, **JANUS Link** (Tauri: Rust + TypeScript).
+companion app, **Moth Link** (Tauri: Rust + TypeScript).
 
 ## Read in this order
 1. This file, then `MOTH.md`: the owner's plan to release this as **Moth OS** (open source, a single-system Lite
@@ -18,7 +18,7 @@ companion app, **JANUS Link** (Tauri: Rust + TypeScript).
 | `firmware/apps/school` | SCHOOL system |
 | `firmware/apps/studio` | STUDIO system: media, files, lab, games, code, 3D |
 | `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot |
-| `pc/` | JANUS Link (`src/` TypeScript, `src-tauri/` Rust) |
+| `pc/` | Moth Link (`src/` TypeScript, `src-tauri/` Rust) |
 | `tools/` | build, flash, device console, simulator, tests |
 | `tools/sim` | PC simulator: run and screenshot the UI without the device |
 
@@ -87,7 +87,7 @@ Phases 1-6 run on the device: dual boot, school apps, file transfer, media playe
 with Luau games.
 
 Open work, most useful first:
-1. Build the JANUS Link 0.3.0 installers; click **Send to device** in the real app (only its packaging code was
+1. Build the Moth Link 0.3.0 installers; click **Send to device** in the real app (only its packaging code was
    tested on hardware, with `tools/games/e2e_package.ts`).
 2. Phase 7: simple Scratch projects converted by the PC app, and micro:bit-style MicroPython programs with a
    simulated 5x5 LED screen. Check memory first and be honest about the result.
