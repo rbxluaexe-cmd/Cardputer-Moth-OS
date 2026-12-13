@@ -1,8 +1,9 @@
-# Moth OS (JANUS) — architecture
+# Moth OS architecture
 
-JANUS is a dual-boot pocket OS for the **M5Stack Cardputer ADV**. Like the
-two-faced Roman god it is named after, it has two faces: **SCHOOL** (calm) and
-**STUDIO** (bold), plus a tiny boot menu that shows both.
+Moth OS is a pocket OS for the **M5Stack Cardputer ADV**. The full edition has two faces: **SCHOOL** (calm) and
+**STUDIO** (bold), plus a tiny boot menu that shows both. (Its working name was JANUS, after the two-faced Roman
+god; that name is still in the code: `jx_*` components, `JANUS_*` options and the SD card's `janus/` folder.)
+Moth OS Lite is one app (`moth`) with both faces' features and no boot menu.
 
 ## Hardware (verified 2026-12-12)
 
@@ -163,7 +164,7 @@ and saves screenshots; `core_test.ps1` runs the timer/reminder/storage tests.
 ## Look
 
 The Bruce firmware inspired the big-icon carousel and the always-visible status
-bar. Everything else (palette, type, icons, motion) is JANUS's own.
+bar. Everything else (palette, type, icons, motion) is Moth OS's own.
 
 * **Menu** shows both faces at once, split by a diagonal: paper on the left,
   neon on the right. The selected face slides wider.
