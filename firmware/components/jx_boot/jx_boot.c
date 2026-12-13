@@ -68,6 +68,7 @@ const char *jx_app_name(jx_app_t app)
         case JX_APP_MENU: return "MENU";
         case JX_APP_SCHOOL: return "SCHOOL";
         case JX_APP_STUDIO: return "STUDIO";
+        case JX_APP_MOTH: return "MOTH";
         default: return "-";
     }
 }

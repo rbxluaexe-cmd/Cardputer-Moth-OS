@@ -2,6 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
 #   powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash menu school studio
 #   powershell -ExecutionPolicy Bypass -File tools\fw.ps1 all          (build + flash all three)
+#   powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build moth / flash moth   (Moth OS Lite, one system)
 # Serial port: -Port COM5, or set the MOTH_PORT environment variable; COM7 otherwise.
 param([Parameter(Position = 0)][string]$Action = 'build',
       [string]$Port = $(if ($env:MOTH_PORT) { $env:MOTH_PORT } else { 'COM7' }),
@@ -34,7 +35,9 @@ function Flash-App($app) {
     $b = Join-Path $root "firmware\apps\$app\build"
     $log = Join-Path $env:TEMP "janus_flash_$app.log"
     Push-Location $b
-    if ($app -eq 'menu') {
+    if ($app -eq 'menu' -or $app -eq 'moth') {
+        # menu: bootloader + partition table + boot menu (dual-boot edition). moth: bootloader + partition table + the
+        # Lite system. Each replaces the other edition's bootloader and table; /data and settings stay.
         cmd /c "esptool --port $Port --chip esp32s3 --baud 921600 write-flash @flash_args > `"$log`" 2>&1"
     } else {
         cmd /c "esptool --port $Port --chip esp32s3 --baud 921600 write-flash --flash-mode dio --flash-freq 80m --flash-size 8MB $($offsets[$app]) janus_$app.bin > `"$log`" 2>&1"

@@ -15,6 +15,7 @@ typedef enum {
     JX_APP_MENU   = 0,  // factory partition
     JX_APP_SCHOOL = 1,  // ota_0
     JX_APP_STUDIO = 2,  // ota_1
+    JX_APP_MOTH   = 3,  // Moth OS Lite: the only app (factory), standard bootloader, no switching
     JX_APP_NONE   = 0xFF,
 } jx_app_t;
 

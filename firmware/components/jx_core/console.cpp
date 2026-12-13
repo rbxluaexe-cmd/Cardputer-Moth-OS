@@ -204,6 +204,11 @@ static void cmd_boot(int argc, char **argv)
         else if (!strcasecmp(argv[1], "school")) t = JX_APP_SCHOOL;
         else if (!strcasecmp(argv[1], "studio")) t = JX_APP_STUDIO;
     }
+    if (jx_boot_mailbox()->running == JX_APP_MOTH) {
+        // Lite is the only system on the flash: "boot" just restarts it.
+        if (t == JX_APP_NONE && !(argc > 1 && !strcasecmp(argv[1], "moth"))) { reply("err usage: boot moth"); return; }
+        t = JX_APP_MOTH;
+    }
     if (t == JX_APP_NONE) { reply("err usage: boot menu|school|studio"); return; }
     reply("ok switching to %s", jx_app_name(t));
     vTaskDelay(pdMS_TO_TICKS(50));

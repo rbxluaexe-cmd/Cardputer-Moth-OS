@@ -603,6 +603,7 @@ const uint16_t *platform_framebuffer(int *w, int *h, bool *byteswapped)
 void platform_drive(uint32_t test_leave_s)
 {
     vTaskDelay(pdMS_TO_TICKS(150));  // let "ok" leave the TX buffer
+    if (jx_boot_mailbox()->running == JX_APP_MOTH) return;  // Lite has no menu app to host drive mode (yet)
     jx_boot_switch(JX_APP_MENU, JX_BOOTF_USB_DRIVE, test_leave_s);
 }
 #endif

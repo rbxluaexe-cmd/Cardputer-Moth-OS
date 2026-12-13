@@ -205,7 +205,7 @@ void run(const Config &cfg)
 
     static Canvas canvas(hal::framebuffer(), hal::W, hal::H);
     ui::set_theme(cfg.theme);
-    sound::set_ui_sounds(settings::get_i(cfg.theme->id[0] == 's' && cfg.theme->id[1] == 't' ? "snd_ui_st" : "snd_ui_sc",
+    sound::set_ui_sounds(settings::get_i(((cfg.theme->id[0] == 's' && cfg.theme->id[1] == 't') || (cfg.theme->id[0] == 'm' && cfg.theme->id[1] == 'o')) ? "snd_ui_st" : "snd_ui_sc",
                                          cfg.theme->ui_sounds_default ? 1 : 0) != 0);
     ui::set_key_hook(global_keys);
     update_status();

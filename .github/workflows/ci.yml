@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [menu, school, studio]
+        app: [moth, menu, school, studio]
     steps:
       - uses: actions/checkout@v4
       - name: Fetch Luau
