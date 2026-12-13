@@ -107,7 +107,7 @@ const Entry kEntries[] = {
     {"IR remote", "Send TV codes", IconId::Infrared, lab::make_ir},
     {"Motion", "Tilt, accel, gyro", IconId::Sensor, lab::make_motion},
 // Sound meter: hidden on the device until the microphone gives a real signal (2026-12-13: the ES8311 ADC reads
-// only +-1 LSB dither at every PGA gain; see PROGRESS.md). The simulator keeps it so its scripts stay alive.
+// only +-1 LSB dither at every PGA gain; see docs/dev/PROGRESS.md). The simulator keeps it so its scripts stay alive.
 #if !defined(ESP_PLATFORM) || JANUS_LAB_SOUND
     {"Sound", "Level and spectrum", IconId::Music, lab::make_sound},
 #endif

@@ -19,7 +19,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src')
     ap.add_argument('dst')
-    ap.add_argument('--port', default='COM7')
+    ap.add_argument('--port', default=os.environ.get('MOTH_PORT', 'COM7'))
     ap.add_argument('--verify', action='store_true')
     a = ap.parse_args()
     data = open(a.src, 'rb').read()

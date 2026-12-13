@@ -64,7 +64,7 @@ Installers are in `dist/` and on the Cardputer's card in `JANUS/PC app/`:
 
 **USB drive mode is not ready.** It shows the card as a normal USB drive, but leaving it did not give the serial
 port back without switching the Cardputer off and on, and one large copy was cut short. It is hidden from the
-menus until it passes on the device; see `PROGRESS.md`. Use the Files tab meanwhile.
+menus until it passes on the device; see `docs/dev/PROGRESS.md`. Use the Files tab meanwhile.
 
 ## Media player (STUDIO, phase 4)
 
@@ -128,7 +128,10 @@ rename (`r`), new folder (`m`) and delete (`d`, always asks first; folders only 
 
 ## Build and flash (Windows)
 
-Requirements: ESP-IDF v5.5.6 at `C:\Espressif\esp-idf-v5.5.6`, Python 3 with `esptool` and `pyserial`.
+Requirements: ESP-IDF v5.5 (v5.5.6 tested; the scripts look in `C:\Espressif\esp-idf-v5.5.6` unless `IDF_PATH` is
+set), Python 3 with `esptool` and `pyserial`, and Luau checked out in `ref/luau` (the exact command is in
+`AGENTS.md`). The scripts use the port `COM7`; set `MOTH_PORT` (for example `$env:MOTH_PORT = 'COM5'`) or pass
+`-Port` to `fw.ps1` if yours is different.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
@@ -143,15 +146,20 @@ Flash layout (8 MB): boot menu 1.5 MB, SCHOOL 2 MB, STUDIO 3.5 MB, system storag
 
 ## Restore the original firmware
 
-The original 8 MB flash was backed up and verified against the chip before anything was changed (the backup file is
-private and not part of the repository):
+Back up your own device before the first flash. A full 8 MB backup (read in 512 KB pieces, because long reads can
+stall on the Cardputer's USB link) and a restore look like this:
 
 ```powershell
-esptool --port COM7 --chip esp32s3 write-flash 0x0 C:\Janus\backup\cardputer-original-full-flash-2026-12-12.bin
+esptool --port COM7 --chip esp32s3 read-flash 0x0 0x800000 my-cardputer-backup.bin
 ```
 
-SHA-256 of the backup: `B4059C7802FB775A24541CF1F4700D0EFBAF8FE8F9A58B8DE12842797A120BE0`.
-This does not touch the microSD card.
+```powershell
+esptool --port COM7 --chip esp32s3 write-flash 0x0 my-cardputer-backup.bin
+```
+
+If the read stalls, read it in pieces (`read-flash 0x0 0x80000 part0.bin`, `read-flash 0x80000 0x80000 part1.bin`,
+...) and join them. Restoring does not touch the microSD card. M5Stack's own firmware can also be put back with
+M5Burner.
 
 ## Honest limits (measured on the device)
 
@@ -178,7 +186,13 @@ This does not touch the microSD card.
 - The JANUS Link 0.3.0 installers (with the Games tab) are not built yet, and Send to device has not been clicked
   in the real window (its packaging code was tested on the device).
 - Phase 7 (Scratch, micro:bit) not started.
-See `PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
+See `docs/dev/PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
+
+## Support the project
+
+Moth OS is free and stays free: no paid features, no locked builds. If it is useful to you and you want to help it
+grow (test hardware, the website, time), see the **Sponsor** button on the GitHub page. Reporting bugs, testing on
+other PCs and writing games or apps helps just as much: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
 

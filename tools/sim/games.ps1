@@ -9,7 +9,7 @@ if (-not (Test-Path $cm)) { $cm = "cmake" }
 Push-Location $PSScriptRoot
 New-Item -ItemType Directory -Force out | Out-Null
 $b = "build_game32"
-& $cm -S . -B $b -G "Visual Studio 17 2022" -A Win32 "-DSIM_APPS=game;media" | Out-Null
+& $cm -S . -B $b -A Win32 "-DSIM_APPS=game;media" | Out-Null
 $out = & $cm --build $b --config Release --target demo_gen 2>&1
 if ($LASTEXITCODE -ne 0) { $out | Select-String -Pattern "error" | ForEach-Object { $_.Line }; Pop-Location; "BUILD FAILED (demo_gen)"; exit 1 }
 & powershell -NoProfile -ExecutionPolicy Bypass -File ..\demo_games\build.ps1 -DemoGen "$PSScriptRoot\$b\Release\demo_gen.exe"

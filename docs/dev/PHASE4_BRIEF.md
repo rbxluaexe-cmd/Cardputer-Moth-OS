@@ -1,6 +1,6 @@
 # Phase 4 brief: media player (lead: Claude, 2026-12-13)
 
-Project `C:\Janus`. Read `PROGRESS.md` (rules!) and `docs/ARCHITECTURE.md` first. Device: Cardputer ADV (ESP32-S3,
+Project `C:\Janus`. Read `docs/dev/PROGRESS.md` (rules!) and `docs/ARCHITECTURE.md` first. Device: Cardputer ADV (ESP32-S3,
 no PSRAM, 240x135 screen, ~117 KB free heap in STUDIO). **Builders never use the serial port (COM7), never flash,
 never run tools/jx.py / replay.py / stress.py / link_test.py --port.** Only the lead does. Never play sound through
 the PC speakers in tests (use silent unit tests; mock audio output).
@@ -64,7 +64,7 @@ Files: `pc/src-tauri/src/media.rs` (+ registration in commands.rs/lib.rs, crates
   decodes; say clearly which failed and why).
 - Output: MP3 via the `mp3lame-encoder` crate (builds LAME from source; must build on Windows MSVC and in WSL
   Ubuntu for the AppImage - check both: the lead's Linux build is `wsl -d Ubuntu-24.04`, copy of pc/ in
-  ~/janus-pc, see PROGRESS.md / earlier AppImage notes; if LAME cannot build there, stop and report).
+  ~/janus-pc, see docs/dev/PROGRESS.md / earlier AppImage notes; if LAME cannot build there, stop and report).
   Presets: "Small - mono 64 kbps 32 kHz" (default; the Cardputer has one small speaker), "Good - stereo 128 kbps
   44.1 kHz", "Keep as is" (MP3 input copied unchanged). Resample with rubato, downmix properly, no clipping
   (normalise only if the peak would clip). Keep title/artist/album/track as an ID3v2.3 tag (crate `id3`), from the

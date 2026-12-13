@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Luau is not vendored: the firmware, the simulator and the PC app all build it from this exact commit.
+env:
+  LUAU_COMMIT: d87dca357ec377579c12e68651356f7d08fbedfb
+
+jobs:
+  firmware:
+    name: Firmware (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [menu, school, studio]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Luau
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout "$LUAU_COMMIT"
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          path: firmware/apps/${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.app }}
+          path: |
+            firmware/apps/${{ matrix.app }}/build/*.bin
+            firmware/apps/${{ matrix.app }}/build/bootloader/bootloader.bin
+            firmware/apps/${{ matrix.app }}/build/partition_table/partition-table.bin
+            firmware/apps/${{ matrix.app }}/build/flash_args
+          if-no-files-found: error
+
+  host-tests:
+    name: Host tests (core, calculator, Luau)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Luau
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout $env:LUAU_COMMIT
+      - name: Core tests
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\sim\core_test.ps1
+      - name: Calculator tests
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\tests\calc_test.ps1
+      - name: Luau compiler and VM tests
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\luau\build.ps1 -Test
+
+  pc-app:
+    name: PC app (Moth Link)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Luau
+        shell: pwsh
+        working-directory: .
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout $env:LUAU_COMMIT
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pc/src-tauri
+      - run: npm ci
+      - run: npm test
+      - name: Type check and web build (the Rust app embeds it)
+        run: npm run build
+      - name: Rust tests
+        working-directory: pc/src-tauri
+        run: cargo test

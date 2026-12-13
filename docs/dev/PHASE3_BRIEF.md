@@ -5,7 +5,7 @@ Builders: read this whole file, then only your own section. Never open COM7 or r
 `tools/jx.py`, `tools/replay.py` or `tools/stress.py` (they use the serial port). Never format, delete or overwrite
 anything on the user's microSD card. Do not commit; the lead reviews and commits.
 
-Project: `C:\Janus`. Read `PROGRESS.md`, `docs/ARCHITECTURE.md` first. Device: M5Stack Cardputer ADV (ESP32-S3,
+Project: `C:\Janus`. Read `docs/dev/PROGRESS.md`, `docs/ARCHITECTURE.md` first. Device: M5Stack Cardputer ADV (ESP32-S3,
 8 MB flash, no PSRAM, ~110 KB free heap). ESP-IDF v5.5.6. Build firmware with
 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/fw.ps1 build menu|school|studio` (logs are UTF-16:
 read with `iconv -f UTF-16LE -t UTF-8`). Device GCC treats format-truncation as an error.

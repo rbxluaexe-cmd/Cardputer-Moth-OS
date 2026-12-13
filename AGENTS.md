@@ -6,9 +6,10 @@ companion app, **JANUS Link** (Tauri: Rust + TypeScript).
 ## Read in this order
 1. This file, then `MOTH.md`: the owner's plan to release this as **Moth OS** (open source, a single-system Lite
    edition first). It decides what to work on next.
-2. `PROGRESS.md`: the detailed log. What is done, measured numbers, traps already hit.
+2. `docs/dev/PROGRESS.md`: the detailed log. What is done, measured numbers, traps already hit.
 3. `docs/ARCHITECTURE.md`: the design. `docs/GAME_API.md`: the Luau API for games.
-4. `README.md`: the user-facing description. `docs/PHASE*_BRIEF.md`: what each phase asked for.
+4. `README.md`: the user-facing description. `docs/dev/PHASE*_BRIEF.md`: what each phase asked for.
+   `CONTRIBUTING.md`: rules for outside contributors.
 
 ## Layout
 | Path | What it is |
@@ -71,8 +72,8 @@ PC app: in `pc/`, run `npm install`, `npm test`, `npx tsc --noEmit`, and `cargo 
 `npm run dev` shows the UI in a browser with a mock device; `npm run tauri build` makes the installer.
 The AppImage is built in WSL with `tools/build_appimage.sh`.
 
-With a device on USB (the port is assumed to be `COM7`: change it in `tools/fw.ps1` and `tools/jx.py`;
-`tools/linkcp.py` takes `--port`):
+With a device on USB (the port is `COM7` unless the `MOTH_PORT` environment variable says otherwise; `fw.ps1`
+also takes `-Port`, `jx.py` and `linkcp.py` take `--port`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash menu school studio
@@ -91,7 +92,7 @@ Open work, most useful first:
 2. Phase 7: simple Scratch projects converted by the PC app, and micro:bit-style MicroPython programs with a
    simulated 5x5 LED screen. Check memory first and be honest about the result.
 3. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
-4. USB drive mode: hidden. **Read the PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
+4. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
 5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
 

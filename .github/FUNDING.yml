@@ -1,0 +1,9 @@
+# Shows a "Sponsor" button on the GitHub page once at least one line below is filled in and uncommented.
+# Fill in only the platforms that have a real account; see docs/FUNDING.md.
+# github: [rbxluaexe-cmd]   # GitHub Sponsors (needs the sponsors profile to be approved first)
+# ko_fi: your-ko-fi-name
+# buy_me_a_coffee: your-name
+# patreon: your-name
+# liberapay: your-name
+# open_collective: moth-os
+# custom: ["https://your-website.example/donate"]

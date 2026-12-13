@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JANUS dev tool (lead only; talks to the Cardputer on the USB serial port).
+"""Moth OS dev tool: talks to the Cardputer on the USB serial port (MOTH_PORT or --port, default COM7).
 
   python tools/jx.py log [secs] [--reset]        print device output for N seconds (optionally reset first)
   python tools/jx.py cmd "<line>" [secs]         send a console command, print the reply
@@ -7,10 +7,14 @@
   python tools/jx.py keys ENTER DOWN "a" ...     inject keys (each arg: NAME or NAME+mod, e.g. UP, a+shift)
   python tools/jx.py type "hello"                inject text
 """
-import base64, struct, sys, time, zlib
+import base64, os, struct, sys, time, zlib
 import serial
 
-PORT = 'COM7'
+# Serial port: set MOTH_PORT (e.g. COM5 or /dev/ttyACM0), or pass --port <name> before the command.
+PORT = os.environ.get('MOTH_PORT', 'COM7')
+if len(sys.argv) > 2 and sys.argv[1] == '--port':
+    PORT = sys.argv[2]
+    del sys.argv[1:3]
 
 
 def open_port():
