@@ -210,3 +210,6 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
     (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 + Playwright connect_over_cdp): a micro:bit
     project and an imported .sb3 were sent and ran on the Cardputer.
   - NOT done: AppImage rebuild, mic meter, USB drive test (waits for the owner).
+  - Mic re-check (Lite, 2026-12-14 00:40, nobody in the room): three reads in a row gave -29.5, -32.8, -32.8 dBFS
+    (dc -336/+244), a minute later -91.6 dBFS (dc 0). A 1 kHz PC beep gave -79 / -76 dBFS. Still drifting between
+    runs; meter stays hidden. Needs the owner present for a controlled sound test.
