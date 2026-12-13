@@ -29,7 +29,7 @@ if ((Test-Path $vswhere) -and -not (& $vswhere -latest -products * -requires Mic
 
 if ($Rebuild -or -not (Test-Path $compiler)) {
     $bdir = Join-Path $here 'build_compiler'
-    & $cmake -S $luauSrc -B $bdir -G 'Visual Studio 17 2022' -A x64 -DLUAU_BUILD_TESTS=OFF -DLUAU_BUILD_CLI=ON | Out-Null
+    & $cmake -S $luauSrc -B $bdir -A x64 -DLUAU_BUILD_TESTS=OFF -DLUAU_BUILD_CLI=ON | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'cmake configure of ref\luau failed' }
     & $cmake --build $bdir --config Release --target Luau.Compile.CLI --parallel 8 | Select-String -Pattern 'error|warning C' | ForEach-Object { $_.Line }
     if ($LASTEXITCODE -ne 0) { throw 'luau-compile build failed' }
@@ -55,7 +55,7 @@ foreach ($f in Get-ChildItem (Join-Path $tests '*.luau') | Sort-Object Name) {
 
 if ($Test) {
     $sdir = Join-Path $here 'build_sim32'
-    & $cmake -S (Join-Path $here 'sim') -B $sdir -G 'Visual Studio 17 2022' -A Win32 | Out-Null
+    & $cmake -S (Join-Path $here 'sim') -B $sdir -A Win32 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'cmake configure of luau_sim failed' }
     & $cmake --build $sdir --config Release --target luau_sim --parallel 8 | Select-String -Pattern 'error|warning C' | ForEach-Object { $_.Line }
     if ($LASTEXITCODE -ne 0) { throw 'luau_sim build failed' }

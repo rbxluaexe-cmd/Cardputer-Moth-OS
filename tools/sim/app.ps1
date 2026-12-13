@@ -8,7 +8,7 @@ if (-not (Test-Path $cm)) { $cm = "cmake" }
 Push-Location $PSScriptRoot
 New-Item -ItemType Directory -Force out | Out-Null
 $b = "build_$App"
-& $cm -S . -B $b -G "Visual Studio 17 2022" -A x64 "-DSIM_APPS=$App" | Out-Null
+& $cm -S . -B $b -A x64 "-DSIM_APPS=$App" | Out-Null
 $out = & $cm --build $b --config Release --target app_sim 2>&1
 $errs = $out | Select-String -Pattern "error|warning C" | Where-Object { $_.Line -notmatch 'jx_gfx|jx_assets' }
 $errs | ForEach-Object { $_.Line }
