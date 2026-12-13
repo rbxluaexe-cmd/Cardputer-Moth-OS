@@ -197,3 +197,16 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
   - NEXT (not done): JANUS Link 0.3.0 version bumped but installers NOT rebuilt (npm run tauri build;
     tools/build_appimage.sh in WSL), README phase 6 section, test the real Tauri app's Send button on the device,
     then phase 7 (Scratch, micro:bit). Drive-mode test still pending (last, risky). Settings restored 10:53.
+- 2026-12-14 (night): PHASE 7 DONE on branch claude/phase7 (on top of the rename).
+  - micro:bit: pc/src/convert/python.ts + microbit.ts (Python -> Luau, one line per line); runtime in C
+    (game_mb.cpp, game.json "microbit"): a Luau runtime was 8-9 KB of bytecode = out of memory. mb.open makes only
+    the names a program uses. Device (Lite, 80,212 B free): the 3 test programs peak at 43 / 51 / 52 KB of 55 KB.
+  - Scratch: pc/src/convert/scratch.ts + zip.ts + raster.ts (costumes drawn by WebView2 at 3/8 scale into a .jsp);
+    runtime in C (game_scratch.cpp, "scratch"): the Luau version was 15 KB of bytecode = ~45 KB. Test project
+    58 fps on the device, peak 52 of 55 KB. Clones/pen/ask/touching colour/extensions are refused by name.
+  - Luau LUAI_MAXSMALLSIZE 128 -> 48: ~3 KB lower peaks for every game.
+  - console `shot` no longer hangs the console while a game holds the frame lock (1.5 s timeout).
+  - Moth Link 0.3.0 Windows installer built; Send to device clicked in the real window over CDP
+    (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 + Playwright connect_over_cdp): a micro:bit
+    project and an imported .sb3 were sent and ran on the Cardputer.
+  - NOT done: AppImage rebuild, mic meter, USB drive test (waits for the owner).

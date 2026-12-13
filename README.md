@@ -18,8 +18,9 @@ Both editions keep their settings and notes in the same places, so you can flash
 them. Lite has about 10 KB less free memory than STUDIO (measured: every game and the Bluetooth scanner still run);
 USB drive mode exists only in the dual-boot edition for now.
 
-Status: **phases 1 to 6 of 7 run on the device** (dual boot, school apps, file transfer, media player, hardware
-experiments, 3D engine and Luau games). Phase 7 (Scratch, micro:bit) is not started; see "Not done yet".
+Status: **all 7 phases run on the device** (dual boot, school apps, file transfer, media player, hardware
+experiments, 3D engine and Luau games, and phase 7: simple Scratch projects and micro:bit MicroPython programs
+converted by Moth Link). See "Not done yet" for what is missing.
 
 ## Boot menu and system basics (phase 1)
 
@@ -191,9 +192,10 @@ M5Burner.
 - USB drive mode (see above).
 - Lab Sound meter: the ES8311 microphone input reads only noise-floor dither (+-1 of 32768) at every gain setting,
   so the meter is hidden on the device. Needs a test with someone making sound next to it.
-- The Moth Link 0.3.0 installers (with the Games tab) are not built yet, and Send to device has not been clicked
-  in the real window (its packaging code was tested on the device).
-- Phase 7 (Scratch, micro:bit) not started.
+- Phase 7 has real limits: Scratch clones, the pen, touching a colour and extensions cannot be converted, backdrops
+  are one colour, and only small programs fit in memory (`docs/SCRATCH.md`, `docs/MICROBIT.md`).
+- The Moth Link 0.3.0 Windows installer was built and Send to device was clicked in the real window (a micro:bit
+  and a Scratch project arrived and ran). The Linux AppImage for 0.3.0 was not rebuilt.
 See `docs/dev/PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
 
 ## Support the project
