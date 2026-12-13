@@ -1,0 +1,22 @@
+# A Scratch project imported by pc/src/convert/scratch.ts (tools/demo_games/tests/scratch/project.json): sprites,
+# broadcasts, custom block, lists, key hats, variable monitors; at the free heap of Moth OS Lite
+heap 80212
+copygame tests/scratch
+open
+key ENTER
+wait 1500
+expect game running
+shot scratch
+hold right 300
+wait 300
+key SPACE
+wait 500
+expect game running
+shot scratch2
+gamestat
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0

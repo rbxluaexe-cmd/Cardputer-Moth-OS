@@ -121,8 +121,10 @@ export interface GameMeta {
   sensors?: boolean;
   /** the coroutine library (micro:bit projects always need it) */
   coroutines?: boolean;
-  /** sprite sheet file (.jsp) for hud.sprite */
+  /** sprite sheet file (.jsp) for hud.sprite; kept in the project as sprites/<name>.b64 (base64) */
   sprites?: string;
+  /** a project imported from Scratch: main.luau runs on the firmware's native Scratch runtime */
+  scratch?: boolean;
 }
 
 export function defaultGameJson(name: string, author = ""): GameMeta {
@@ -139,7 +141,7 @@ export function parseGameJson(text: string, fallbackName: string): GameMeta {
   const d = defaultGameJson(fallbackName);
   const s = (x: unknown, def: string) => (typeof x === "string" && x ? x : def);
   const m: GameMeta = { name: s(j.name, d.name), author: typeof j.author === "string" ? j.author : "", version: s(j.version, d.version), start: s(j.start, d.start), script: s(j.script, d.script) };
-  for (const k of ["microbit", "sensors", "coroutines"] as const) if (j[k] === true) m[k] = true;
+  for (const k of ["microbit", "sensors", "coroutines", "scratch"] as const) if (j[k] === true) m[k] = true;
   if (typeof j.sprites === "string" && /^[A-Za-z0-9_-]{1,30}\.jsp$/.test(j.sprites)) m.sprites = j.sprites;
   return m;
 }
@@ -173,6 +175,8 @@ export interface PackageInput {
   scenes: Array<{ name: string; scene: Scene }>;
   /** script file name (e.g. main.luau) -> source */
   scripts: Array<{ name: string; source: string }>;
+  /** other files sent as they are (the sprite sheet): device file name -> bytes */
+  data?: Array<{ name: string; bytes: Uint8Array }>;
 }
 export interface PackageFile {
   /** path relative to the game folder on the device */
@@ -209,7 +213,7 @@ export function deviceGameJson(meta: GameMeta, scenes: string[], files: PackageF
   const crcs: Record<string, string> = {};
   for (const f of files) crcs[f.path] = crcHex(f.bytes);
   const j: Record<string, unknown> = { name: meta.name, author: meta.author, version: 1, start: meta.start, script: meta.script, scenes: [...scenes].sort() };
-  for (const k of ["microbit", "sensors", "coroutines"] as const) if (meta[k]) j[k] = true;
+  for (const k of ["microbit", "sensors", "coroutines", "scratch"] as const) if (meta[k]) j[k] = true;
   if (meta.sprites) j.sprites = meta.sprites;
   j.files = crcs;
   return JSON.stringify(j, null, 2) + "\n";
@@ -265,6 +269,11 @@ export async function buildPackage(
     scriptBytes += r.bytecode.length;
     files.push({ path: luacName(s.name), bytes: r.bytecode });
   }
+  if (meta.sprites) {
+    const sheet = input.data?.find((d) => d.name === meta.sprites);
+    if (sheet) files.push({ path: meta.sprites, bytes: sheet.bytes });
+    else problems.push({ file: "game.json", line: 0, message: `The sprite sheet "${meta.sprites}" is missing (sprites/${meta.sprites}.b64)` });
+  }
   if (scriptBytes > DEVICE_LIMITS.scriptBytes) problems.push({ file: "scripts", line: 0, message: `Scripts compile to ${scriptBytes} bytes, the device takes ${DEVICE_LIMITS.scriptBytes}` });
   for (const sc of input.scenes) {
     for (const m of sceneProblems(sc.scene, sceneStats(sc.scene))) problems.push({ file: `${sc.name}.json`, line: 0, message: m });
@@ -312,6 +321,32 @@ export function newMicrobitFiles(name: string): Array<[string, string]> {
     ["game.json", JSON.stringify(meta, null, 2) + "\n"],
     [`${SCENE_DIR}/main.json`, serializeScene(scene)],
     [`${SCRIPT_DIR}/main.py`, MICROBIT_STARTER],
+  ];
+}
+
+export const SPRITE_DIR = "sprites";
+export function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+export function fromBase64(text: string): Uint8Array {
+  const s = atob(text.replace(/\s+/g, ""));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+/** Files of a project imported from Scratch: game.json ("scratch": true), an empty black scene, main.luau, the sprite sheet. */
+export function newScratchFiles(name: string, main: string, sheet: Uint8Array): Array<[string, string]> {
+  const scene = defaultScene("main");
+  scene.env.sky = 0x000000;
+  const meta: GameMeta = { ...defaultGameJson(name), scratch: true, sprites: "sprites.jsp" };
+  return [
+    ["game.json", JSON.stringify(meta, null, 2) + "\n"],
+    [`${SCENE_DIR}/main.json`, serializeScene(scene)],
+    [`${SCRIPT_DIR}/main.luau`, main],
+    [`${SPRITE_DIR}/sprites.jsp.b64`, toBase64(sheet) + "\n"],
   ];
 }
 

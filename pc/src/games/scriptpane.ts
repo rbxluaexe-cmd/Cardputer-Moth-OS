@@ -12,7 +12,7 @@ export interface ScriptPaneHost {
   changed(file: string): void;
   removed(file: string): void;
   /** the reference shown on the right (default: the game API) */
-  docs?: "game" | "microbit";
+  docs?: "game" | "microbit" | "scratch";
 }
 
 export interface ScriptPane {
@@ -31,7 +31,7 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
   const editorHost = h("div", { class: "g-editor" });
   const status = h("div", { class: "g-compile" });
   const problems = h("div", { class: "g-problems" });
-  const docs = h("aside", { class: "g-docs-wrap" }, h("h3", null, host.docs === "microbit" ? "micro:bit on Moth OS" : "API reference"), renderDocs(host.docs));
+  const docs = h("aside", { class: "g-docs-wrap" }, h("h3", null, host.docs === "microbit" ? "micro:bit on Moth OS" : host.docs === "scratch" ? "Scratch on Moth OS" : "API reference"), renderDocs(host.docs));
   const empty = h("div", { class: "g-empty muted" }, "No script open. Add one with New script.");
   const centre = h("div", { class: "g-centre" }, empty, editorHost, status, problems);
   const el = h("div", { class: "g-scripts" }, h("div", { class: "g-side" }, h("h3", null, "Scripts"), list), centre, docs);

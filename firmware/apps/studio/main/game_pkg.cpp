@@ -176,10 +176,11 @@ bool parse_game_json(const char *text, size_t n, Package &p, char *why, size_t c
             else if (!strcmp(key, "start")) j.str(p.start, sizeof p.start);
             else if (!strcmp(key, "script")) j.str(p.script, sizeof p.script);
             else if (!strcmp(key, "sprites")) j.str(p.sprites, sizeof p.sprites);
-            else if (!strcmp(key, "sensors") || !strcmp(key, "coroutines") || !strcmp(key, "microbit")) {
+            else if (!strcmp(key, "sensors") || !strcmp(key, "coroutines") || !strcmp(key, "microbit") ||
+                     !strcmp(key, "scratch")) {
                 j.ws();
                 bool on = j.e - j.p >= 4 && !strncmp(j.p, "true", 4);
-                (key[0] == 's' ? p.sensors : key[0] == 'c' ? p.coroutines : p.microbit) = on;
+                (key[1] == 'e' ? p.sensors : key[1] == 'c' ? p.scratch : key[0] == 'c' ? p.coroutines : p.microbit) = on;
                 j.skip();
             }
             else if (!strcmp(key, "version")) {
@@ -335,6 +336,7 @@ bool make_launch(const char *folder, Launch &l, char *why, size_t cap)
         l.imu = p->sensors;
         l.coroutines = p->coroutines;
         l.microbit = p->microbit;
+        l.scratch = p->scratch;
         ok = true;
     } while (false);
     free(buf);

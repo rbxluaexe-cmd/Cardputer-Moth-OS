@@ -58,8 +58,9 @@ call of `update()` may run for **250 ms** (the top-level code and `start()` for 
 the same way, so never write `while true do end`.
 
 Available libraries: `math`, `string`, `table` and the Luau basics (`print`, `pairs`, `ipairs`, `pcall`, `error`,
-`tostring`, `tonumber`, `type`, `typeof`, `select`, `unpack`, `setmetatable`, ...). `coroutine`, `bit32`, `vector`,
-`os`, `utf8`, `buffer` and `debug` are not loaded in games (they cost memory). `print(...)` writes to the device log.
+`tostring`, `tonumber`, `type`, `typeof`, `select`, `unpack`, `setmetatable`, ...). `coroutine` is loaded when
+game.json has `"coroutines": true`; `bit32`, `vector`, `os`, `utf8`, `buffer` and `debug` are not loaded in games
+(they cost memory). `print(...)` writes to the device log.
 
 ## scene
 

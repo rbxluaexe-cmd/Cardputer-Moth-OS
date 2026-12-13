@@ -49,6 +49,7 @@ struct Launch {
     bool coroutines = false;   // game.json "coroutines": true -> the coroutine library (converted Scratch / micro:bit
                                // programs run each script as a coroutine; about 1 KB more for the VM)
     bool microbit = false;     // game.json "microbit": true -> the native `mb` library (game_mb.cpp)
+    bool scratch = false;      // game.json "scratch": true -> the native `scratch` library (game_scratch.cpp)
     const uint8_t *scene_mem = nullptr;
     size_t scene_len = 0;
     const uint8_t *script_mem = nullptr;
@@ -252,6 +253,7 @@ extern Runtime *g_rt;
 // Luau bindings (game_bind.cpp): registered through jx::luau::Config::open_extra.
 void bind_open(lua_State *L, void *rt);
 void mb_open(lua_State *L);   // game_mb.cpp
+void scratch_open(lua_State *L);   // game_scratch.cpp
 void hud_push_text(int x, int y, const char *s, size_t len, uint16_t rgb565, int size);   // a hud.text item
 extern bool g_bind_loading;   // set around luau_load(): object/camera fields read as nil (see mt_index)
 

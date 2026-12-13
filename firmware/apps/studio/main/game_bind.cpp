@@ -684,6 +684,7 @@ void bind_open(lua_State *L, void *)
     lua_pushcfunction(L, f_require, "require");
     lua_setglobal(L, "require");
     if (RT().launch_.microbit) mb_open(L);
+    if (RT().launch_.scratch) scratch_open(L);
 }
 
 }  // namespace studio::game

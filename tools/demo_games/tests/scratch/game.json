@@ -1,0 +1,14 @@
+{
+  "name": "Test Scratch",
+  "author": "sim",
+  "version": 1,
+  "start": "level",
+  "script": "main.luac",
+  "scenes": ["level"],
+  "scratch": true, "sprites": "sprites.jsp",
+  "files": {
+    "main.luac": "ee8cc0dc",
+    "level.j3d": "92dc058b",
+    "sprites.jsp": "301d3027"
+  }
+}

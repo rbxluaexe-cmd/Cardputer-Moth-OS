@@ -9,7 +9,7 @@ import {
 import { parseObj } from "./obj.ts";
 import { cube, cylinder, makePrimitive, plane, pyramid, ramp, sphere, terrain } from "./primitives.ts";
 import {
-  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, newGameFiles, newMicrobitFiles, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
+  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, newGameFiles, newMicrobitFiles, newScratchFiles, fromBase64, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
 } from "./project.ts";
 
 const tris = (m: { triangles: number[] }) => m.triangles.length / 3;
@@ -329,4 +329,26 @@ test("package: a micro:bit project converts main.py and turns on its game.json k
   // the starter program converts
   const starter = await buildPackage({ name: "Blink", meta, scenes: [{ name: "main", scene }], scripts: [{ name: "main.py", source: files.get("scripts/main.py")! }] }, compile, exp);
   assert.deepEqual(starter.problems, []);
+});
+
+test("package: an imported Scratch project sends its sprite sheet and the scratch key", async () => {
+  const sheet = Uint8Array.from([0x4a, 0x53, 0x50, 0x31, 1, 0, 0, 0, 1, 2, 3]);
+  const files = new Map(newScratchFiles("Pong", "print(1)\n", sheet));
+  assert.deepEqual([...fromBase64(files.get("sprites/sprites.jsp.b64")!)], [...sheet]);
+  const meta = parseGameJson(files.get("game.json")!, "Pong");
+  assert.equal(meta.scratch, true);
+  assert.equal(meta.sprites, "sprites.jsp");
+  const scene = parseScene(files.get("scenes/main.json")!);
+  const ok = async (): Promise<CompileResult> => ({ ok: true, bytecode: Uint8Array.from([6]), errors: [] });
+  const exp = async () => new Uint8Array([1]);
+  const input = { name: "Pong", meta, scenes: [{ name: "main", scene }], scripts: [{ name: "main.luau", source: "x" }] };
+  const pkg = await buildPackage({ ...input, data: [{ name: "sprites.jsp", bytes: sheet }] }, ok, exp);
+  assert.deepEqual(pkg.problems, []);
+  assert.deepEqual(pkg.files.map((f) => f.path), ["main.luac", "sprites.jsp", "main.j3d", "game.json"]);
+  const gj = JSON.parse(new TextDecoder().decode(pkg.files[3].bytes));
+  assert.equal(gj.scratch, true);
+  assert.equal(gj.sprites, "sprites.jsp");
+  assert.equal(gj.files["sprites.jsp"], crcHex(sheet));
+  const missing = await buildPackage(input, ok, exp);
+  assert.match(missing.problems[0].message, /sprite sheet/);
 });
