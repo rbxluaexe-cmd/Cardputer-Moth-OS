@@ -1,0 +1,26 @@
+# A micro:bit program converted on the PC (tools/demo_games/tests/microbit/main.py): images, set_pixel, lists, print,
+# scroll, the accelerometer (sim stub: flat, 1 g on z) and button A
+# free heap of Moth OS Lite at a game's start (measured on the device): the smaller edition
+heap 80212
+copygame tests/microbit
+open
+key ENTER
+wait 300
+expect game running
+shot heart
+wait 300
+expect gameprint sum 10 1 3
+shot pixels
+wait 2500
+expect gameprint MB OK
+key a
+wait 200
+expect gameprint button A
+shot happy
+gamestat
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0
