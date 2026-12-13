@@ -1,4 +1,4 @@
-// JANUS Link protocol "JXL1": tagged commands from the PC app (spec: docs/PHASE3_BRIEF.md).
+// JANUS Link protocol "JXL1": tagged commands from the PC app (spec: docs/dev/PHASE3_BRIEF.md).
 // Platform-free: the same file runs on the device (console reader task) and in tools/sim/linksim.
 // Only one command runs at a time (the line reader's thread), so the static buffers below are not shared.
 #include "link.h"

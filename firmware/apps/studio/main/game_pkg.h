@@ -1,4 +1,4 @@
-// STUDIO games on the card: /sd/janus/games/<folder>/game.json + scene(s) + bytecode (docs/PHASE6_BRIEF.md).
+// STUDIO games on the card: /sd/janus/games/<folder>/game.json + scene(s) + bytecode (docs/dev/PHASE6_BRIEF.md).
 //   {"name","author","version":1,"start":"<scene>","script":"main.luac","scenes":[...],
 //    "files":{"main.luac":"<crc32 hex8>","<scene>.j3d":"<crc32 hex8>",...}}
 // A game whose files are missing or whose CRC-32 (zlib) does not match is refused.

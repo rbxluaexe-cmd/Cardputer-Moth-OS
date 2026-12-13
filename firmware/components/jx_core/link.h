@@ -1,4 +1,4 @@
-// JANUS Link protocol "JXL1" (device <-> PC app). Spec: docs/PHASE3_BRIEF.md.
+// JANUS Link protocol "JXL1" (device <-> PC app). Spec: docs/dev/PHASE3_BRIEF.md.
 // The protocol logic is platform-free: it runs on the device (console reader task, USB-Serial-JTAG) and in the
 // PC simulator tools/sim/linksim (TCP 127.0.0.1:7878) against the same jx::storage / clock / sound code.
 #pragma once

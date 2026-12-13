@@ -1,4 +1,4 @@
-// STUDIO phase 6: Games, Code and the 3D demo (docs/GAME_API.md, docs/PHASE6_BRIEF.md task C).
+// STUDIO phase 6: Games, Code and the 3D demo (docs/GAME_API.md, docs/dev/PHASE6_BRIEF.md task C).
 //   #include "game_app.h"
 //   case Games:   ui::push(studio::make_games()); break;
 //   case Code:    ui::push(studio::make_code()); break;

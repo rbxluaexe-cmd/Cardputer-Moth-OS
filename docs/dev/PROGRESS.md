@@ -88,7 +88,7 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
   - Not checked on the device: Pomodoro next phase (25-min phases; covered by core_test + simulator).
 
 - Phase 2 SCHOOL apps: DONE (device-verified, commit bc17af8; user said "ok go start" for phase 3).
-- Phase 3 (PC app, file transfer, ringtones, USB drive mode): IN PROGRESS. Plan + protocol: docs/PHASE3_BRIEF.md.
+- Phase 3 (PC app, file transfer, ringtones, USB drive mode): IN PROGRESS. Plan + protocol: docs/dev/PHASE3_BRIEF.md.
   - DONE + verified: JXL1 link on the device (link_test 84/84 on COM7: put 71 KB/s, get 130 KB/s; linksim 86/86),
     JANUS Link PC app (Rust tests 30 pass, npm 16/16, tsc clean), ringtone editor (commit c7d90d8), Windows NSIS
     installer + Linux AppImage in dist/ (AppImage built in WSL Ubuntu-24.04, smoke-run under xvfb-run only;
@@ -123,7 +123,7 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
     + binary data parsed as console commands restarted the device). Re-upload with the fix running 00:54.
   - Windows installer: silent install for the current user + app start verified (window "JANUS Link", 31 MB), left
     installed (%LOCALAPPDATA%\JANUS Link). tools/test_installer.ps1 (run it outside the sandbox).
-- Phase 4 (media player): DONE on the device 2026-12-13 (commits 450b7a6, 8a0909d, 49bea6a). Brief: docs/PHASE4_BRIEF.md.
+- Phase 4 (media player): DONE on the device 2026-12-13 (commits 450b7a6, 8a0909d, 49bea6a). Brief: docs/dev/PHASE4_BRIEF.md.
   - Lead: music API in sound.cpp + mp3_decoder.cpp (pause, seek, length from Xing/VBRI/bitrate, live volume, underrun
     counter), media.cpp tags, console `music play|pause|resume|seek|vol|stop|stat|tags`, shell Config::on_frame
     (STUDIO runs the Media queue from every screen).
@@ -144,7 +144,7 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
     /sd/JANUS/PC app/ over the link 03:25.
   - STUDIO Files app (builder, Sonnet; cad8db9): places, browse, text viewer, play, delete/rename/mkdir behind a
     question. Device: opens, lists, plays through Media (smoke-tested in Media's folder screens).
-- Phase 5 (Lab): DONE 2026-12-13 except the Sound meter (commits 2d31c39, 013a2e5). Brief docs/PHASE5_BRIEF.md.
+- Phase 5 (Lab): DONE 2026-12-13 except the Sound meter (commits 2d31c39, 013a2e5). Brief docs/dev/PHASE5_BRIEF.md.
   - jx_lab (STUDIO only): IMU BMI270, mic, IR TX, BLE scanner (NimBLE observer), Grove GPIO/ADC/PWM/I2C. Console
     `lab imu|imuoff|mic|miccheck|ir|irfree|ble start|stop|list|grove|i2c`.
   - Device results: IMU a=(-0.02,-0.01,1.00) g at rest, 24.7 C. BLE 8 devices in 8 s, 53 KB heap while on, all back
@@ -169,7 +169,7 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
     app against its own slot (JANUS_APP_SUBTYPE set in apps/<app>/CMakeLists.txt). STUDIO 1.47 MB of 3.5 MB.
   - Two esptool flashes of STUDIO died mid-way ("No more data to read from the serial port"); the bootloader fell
     back to SCHOOL, a plain retry worked both times.
-- Phase 6 (3D engine, Luau, editor): STARTED 04:20. Brief docs/PHASE6_BRIEF.md. Luau cloned to ref/luau @ d87dca3.
+- Phase 6 (3D engine, Luau, editor): STARTED 04:20. Brief docs/dev/PHASE6_BRIEF.md. Luau cloned to ref/luau @ d87dca3.
   Task A (Opus) Luau fit test, Task B (Opus) 3D engine core, running in parallel.
   - 2026-12-13 night: the PC was switched off at ~05:00 with sleep_s=0 set for tests: the Cardputer ran flat and lost
     the clock. Settings restored 10:53. Builders resumed from their transcripts.

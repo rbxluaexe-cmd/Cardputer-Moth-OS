@@ -16,3 +16,4 @@ __pycache__/
 tools/luau/bin/
 dist/
 shots/
+tools/sim/out_*.png

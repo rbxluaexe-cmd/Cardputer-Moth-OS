@@ -15,7 +15,7 @@
 //     watchdog can do that reset itself (stage action RESET_RTC). So leaving drive mode = hard_hop(): save what
 //     must survive (clock, target system, IO counters) to NVS, detach from the PC, RTC-watchdog reset. The menu
 //     boots (the bootloader takes that reset for a crash), finish_hop() restores the clock and switches on to the
-//     system the user came from. NOT YET VERIFIED ON THE DEVICE (2026-12-13): see PROGRESS.md.
+//     system the user came from. NOT YET VERIFIED ON THE DEVICE (2026-12-13): see docs/dev/PROGRESS.md.
 //  3. Safety net: if a crash during drive mode left the PHY with OTG, the next menu boot sees SW_HW_USB_PHY_SEL = 1
 //     and SW_USB_PHY_SEL = 1 (nothing else sets both) and does the same hard hop. Any other value is left alone.
 //  4. While TinyUSB owns the PHY, nothing may wait on the console: ESP-IDF logging is set to NONE (the console's

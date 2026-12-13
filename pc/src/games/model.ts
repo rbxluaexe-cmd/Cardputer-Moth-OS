@@ -62,7 +62,7 @@ export interface Scene {
   objects: SceneObject[];
 }
 
-/** Limits of the device runtime (docs/PHASE6_BRIEF.md). Send to device is blocked when a scene or the scripts exceed them. */
+/** Limits of the device runtime (docs/dev/PHASE6_BRIEF.md). Send to device is blocked when a scene or the scripts exceed them. */
 export const DEVICE_LIMITS = {
   /** triangles of all objects in a scene */
   sceneTris: 1600,
