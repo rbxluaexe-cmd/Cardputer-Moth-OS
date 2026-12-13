@@ -66,6 +66,9 @@ set(JX_LUAU_PRIV_INCLUDES "${JX_LUAU_ROOT}/VM/src")
 # Measured in the 32-bit simulator (state + all libraries + script thread): 16K/32K/1024 (stock) ~254 KB,
 # 1024/2048/256: 40,944 B, 1024/2048/128: 39,648 B, 768/1536/128: 37,736 B, 512/1024/128: 36,680 B (used),
 # 384/768/64: 36,624 B. Script peaks drop by about the same 2-4 KB; run time is unchanged within noise.
+# Max small size 48 (objects above it get their own heap block instead of a slot in a page) cut the peaks of real games
+# by ~3 KB more: Glowmaze 55,544 -> 52,372 B, the micro:bit IO test 54,816 -> 52,110 B (simulator, 512/1024 pages);
+# 64: -2.4 KB, 32: about the same as 48, 256-byte pages or 768+ pages: worse. Script time unchanged.
 if(NOT DEFINED JX_LUAU_SMALL_PAGE)
     set(JX_LUAU_SMALL_PAGE 512)
 endif()
@@ -73,7 +76,7 @@ if(NOT DEFINED JX_LUAU_LARGE_PAGE)
     set(JX_LUAU_LARGE_PAGE 1024)
 endif()
 if(NOT DEFINED JX_LUAU_MAX_SMALL)
-    set(JX_LUAU_MAX_SMALL 128)
+    set(JX_LUAU_MAX_SMALL 48)
 endif()
 
 # VM configuration, identical on the device and in the simulator. Why each value: see jx_luau.h ("VM configuration").
