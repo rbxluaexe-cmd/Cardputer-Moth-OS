@@ -46,20 +46,23 @@ if ($LASTEXITCODE -ne 0) { throw 'demo_gen failed' }
 if ($LASTEXITCODE -ne 0) { throw 'gen_fixtures.ts failed' }
 
 # ---- 3. games: bytecode + game.json ----
-# tests\*: simulator fixtures (tools/sim/scripts/game_*.txt) on the bench scene, not games for the card
+# tests\*: simulator fixtures (tools/sim/scripts/game_*.txt) on the bench scene, not games for the card.
+# builtin\blank.j3d: an empty scene (sky 0x101014), exported by pc/src-tauri j3d.rs (export_file_from_env).
 $games = @(
     @{ folder = 'glowmaze'; name = 'Glowmaze'; author = 'Moth OS demo'; start = 'level1'; scenes = @('level1') },
     @{ folder = 'tests\api'; name = 'Test API'; author = 'sim'; start = 'level'; scenes = @('level') },
     @{ folder = 'tests\err'; name = 'Test error'; author = 'sim'; start = 'level'; scenes = @('level') },
     @{ folder = 'tests\loop'; name = 'Test loop'; author = 'sim'; start = 'level'; scenes = @('level') },
-    @{ folder = 'tests\microbit'; name = 'Test micro:bit'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true, "sensors": true'; nodebug = @('microbit.luau') },
-    @{ folder = 'tests\mbapi'; name = 'Test micro:bit Python'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true'; nodebug = @('microbit.luau') },
-    @{ folder = 'tests\mbio'; name = 'Test micro:bit IO'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true, "sensors": true'; nodebug = @('microbit.luau') },
+    @{ folder = 'tests\microbit'; name = 'Test micro:bit'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true, "sensors": true'; nodebug = @('microbit.luau'); scene = 'blank.j3d' },
+    @{ folder = 'tests\mbapi'; name = 'Test micro:bit Python'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true'; nodebug = @('microbit.luau'); scene = 'blank.j3d' },
+    @{ folder = 'tests\mbio'; name = 'Test micro:bit IO'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true, "sensors": true'; nodebug = @('microbit.luau'); scene = 'blank.j3d' },
     @{ folder = 'tests\sprites'; name = 'Test sprites'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"sprites": "sprites.jsp"'; data = @('sprites.jsp') }
 )
 foreach ($g in $games) {
     $dir = Join-Path $here $g.folder
-    if ($g.folder -like 'tests*') { Copy-Item (Join-Path $here 'builtin\demo.j3d') (Join-Path $dir 'level.j3d') -Force }
+    # micro:bit programs get the blank scene a micro:bit project gets in Moth Link (dark sky, nothing to draw)
+    $sceneFile = if ($g.scene) { $g.scene } else { 'demo.j3d' }
+    if ($g.folder -like 'tests*') { Copy-Item (Join-Path $here "builtin\$sceneFile") (Join-Path $dir 'level.j3d') -Force }
     "game $($g.folder):"
     $files = [ordered]@{}
     foreach ($src in Get-ChildItem (Join-Path $dir '*.luau') | Sort-Object Name) {
