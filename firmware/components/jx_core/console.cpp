@@ -144,11 +144,17 @@ static SemaphoreHandle_t frame_mx()
 }
 void frame_lock() { xSemaphoreTake(frame_mx(), portMAX_DELAY); }
 void frame_unlock() { xSemaphoreGive(frame_mx()); }
+bool frame_try_lock(int ms) { return xSemaphoreTake(frame_mx(), pdMS_TO_TICKS(ms)) == pdTRUE; }
 
 static void cmd_shot(int, char **)
 {
     using namespace jx::hal;
-    frame_lock();  // released below: a whole frame, never a torn one
+    // A whole frame, never a torn one. A running game holds the lock for as long as it runs (its frames are not in
+    // the framebuffer): waiting forever would block the console, keys included, until someone quits it by hand.
+    if (!frame_try_lock(1500)) {
+        reply("err display busy (a game is running? use: game shot)");
+        return;
+    }
     // Rows are converted from the byte-swapped framebuffer to little-endian RGB565.
     char meta[32];
     snprintf(meta, sizeof meta, "%d %d rgb565le", W, H);
