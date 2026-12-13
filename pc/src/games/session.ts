@@ -25,7 +25,7 @@ export async function loadProject(api: DeviceApi, name: string): Promise<OpenPro
         p.broken.set(m[1], e instanceof SceneError ? e.message : String(e));
       }
     }
-    const s = /^scripts\/([A-Za-z0-9_-]+\.luau)$/.exec(f);
+    const s = /^scripts\/([A-Za-z0-9_-]+\.(?:luau|py))$/.exec(f);
     if (s) p.scripts.set(s[1], await api.gamesRead(name, f));
   }
   return p;

@@ -3,7 +3,7 @@ import type { AppCtx } from "../ctx.ts";
 import { defaultScene, type Scene } from "../games/model.ts";
 import { serializeScene } from "../games/project.ts";
 import {
-  buildPackage, checkFileStem, checkProjectName, DEVICE_GAMES, luacName, newGameFiles, sendPackage, type GameMeta, type Package,
+  buildPackage, checkFileStem, checkProjectName, DEVICE_GAMES, luacName, newGameFiles, newMicrobitFiles, sendPackage, type GameMeta, type Package,
 } from "../games/project.ts";
 import { loadProject, Saver, scenePath, sceneText, scriptPath, type OpenProject } from "../games/session.ts";
 import type { ScenePane } from "../games/scenepane.ts";
@@ -30,7 +30,10 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
     const box = h("div", { class: "g-projects" });
     root.append(
       h("section", { class: "card" },
-        h("div", { class: "card-head" }, h("h2", null, "Your games"), h("button", { class: "btn primary", onclick: () => void create() }, "New game")),
+        h("div", { class: "card-head" }, h("h2", null, "Your games"),
+          h("div", { class: "row" },
+            h("button", { class: "btn", title: "A MicroPython program for the BBC micro:bit, converted to run on the Cardputer", onclick: () => void create(true) }, "New micro:bit project"),
+            h("button", { class: "btn primary", onclick: () => void create() }, "New game"))),
         h("p", { class: "muted", id: "g-root-path" }, "Games are folders in Documents/Moth Games."),
         box,
       ),
@@ -61,11 +64,11 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
     }
   }
 
-  async function create() {
-    const name = await promptDialog({ title: "New game", label: "Name", value: "My game", ok: "Create", validate: checkProjectName });
+  async function create(microbit = false) {
+    const name = await promptDialog({ title: microbit ? "New micro:bit project" : "New game", label: "Name", value: microbit ? "My micro:bit" : "My game", ok: "Create", validate: checkProjectName });
     if (!name) return;
     try {
-      await api.gamesCreate(name, newGameFiles(name));
+      await api.gamesCreate(name, microbit ? newMicrobitFiles(name) : newGameFiles(name));
       await open(name);
     } catch (e) {
       toast(friendly(e), "error");
@@ -121,6 +124,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
     }
     if (!project.scenes.has(project.meta.start)) project.meta.start = [...project.scenes.keys()].sort()[0];
     let curScene = project.scenes.has("main") ? "main" : project.meta.start;
+    const microbit = !!project.meta.microbit;
     const saver = new Saver(api, name);
     const saveMeta = () => saver.schedule("game.json", () => JSON.stringify(project.meta, null, 2) + "\n");
 
@@ -135,7 +139,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
     const panes = new Map<string, HTMLElement>();
     const tabs = h("div", { class: "seg" });
     const body = h("div", { class: "g-bodywrap" });
-    let active = "scene";
+    let active = microbit ? "scripts" : "scene";
 
     const sceneSel = h("select", { class: "input media-select", "aria-label": "Scene" });
     const sceneBar = h("div", { class: "g-scenebar" });
@@ -185,6 +189,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
         const { createScriptPane } = await import("../games/scriptpane.ts");
         scriptPane = await createScriptPane({
           api,
+          docs: microbit ? "microbit" : "game",
           scripts: project.scripts,
           changed: (f) => saver.schedule(scriptPath(f), () => project.scripts.get(f) ?? ""),
           removed: (f) => void api.gamesRemoveFile(name, scriptPath(f)).catch((e) => toast(friendly(e), "error")),
@@ -214,7 +219,8 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
 
     function renderTabs() {
       clear(tabs);
-      for (const [id, label] of [["scene", "Scene"], ["scripts", "Scripts"], ["game", "Game"], ["send", "Send to device"]]) {
+      const list = microbit ? [["scripts", "Program"], ["game", "Game"], ["send", "Send to device"]] : [["scene", "Scene"], ["scripts", "Scripts"], ["game", "Game"], ["send", "Send to device"]];
+      for (const [id, label] of list) {
         const b = h("button", { class: `seg-btn${active === id ? " active" : ""}` }, label);
         b.addEventListener("click", () => void show(id));
         tabs.append(b);
@@ -236,14 +242,14 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
         for (const s of [...project.scenes.keys()].sort()) start.append(h("option", { value: s, selected: s === m.start }, s));
         clear(script);
         const files = [...project.scripts.keys()].sort();
-        for (const f of files) script.append(h("option", { value: luacName(f), selected: luacName(f) === m.script }, f));
+        for (const f of files) script.append(h("option", { value: luacName(f.replace(/\.py$/, ".luau")), selected: luacName(f.replace(/\.py$/, ".luau")) === m.script }, f));
         if (!files.length) script.append(h("option", { value: m.script }, "(no scripts yet)"));
       };
       start.addEventListener("change", () => { m.start = start.value; saveMeta(); });
       script.addEventListener("change", () => { m.script = script.value; saveMeta(); });
       const wrap = h("section", { class: "card g-gamecard" },
         h("h2", null, "Game"),
-        h("p", { class: "muted" }, "This becomes game.json on the device."),
+        h("p", { class: "muted" }, microbit ? "This becomes game.json on the device. A micro:bit project runs scripts/main.py, converted to Luau when you send it." : "This becomes game.json on the device."),
         text("name", "Name"), text("author", "Author"), text("version", "Version"),
         h("label", { class: "field" }, h("span", null, "Start scene"), start),
         h("label", { class: "field" }, h("span", null, "Main script"), script),
@@ -359,6 +365,6 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
       scenePane?.dispose();
       scriptPane?.dispose();
     };
-    await show("scene");
+    await show(active);
   }
 }

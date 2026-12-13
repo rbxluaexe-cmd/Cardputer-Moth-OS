@@ -9,7 +9,7 @@ import {
 import { parseObj } from "./obj.ts";
 import { cube, cylinder, makePrimitive, plane, pyramid, ramp, sphere, terrain } from "./primitives.ts";
 import {
-  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, newGameFiles, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
+  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, newGameFiles, newMicrobitFiles, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
 } from "./project.ts";
 
 const tris = (m: { triangles: number[] }) => m.triangles.length / 3;
@@ -296,4 +296,37 @@ test("package: limits on scripts and scenes become problems", async () => {
   const failing = async () => { throw { message: "bad scene" }; };
   const p3 = await buildPackage({ name: "G", meta, scenes: [{ name: "main", scene: s }], scripts: [{ name: "main.luau", source: "x" }] }, ok, failing);
   assert.deepEqual(p3.problems, [{ file: "main.json", line: 0, message: "bad scene" }]);
+});
+
+test("package: a micro:bit project converts main.py and turns on its game.json keys", async () => {
+  const files = new Map(newMicrobitFiles("Blink"));
+  const meta = parseGameJson(files.get("game.json")!, "Blink");
+  assert.equal(meta.microbit, true);
+  const scene = parseScene(files.get("scenes/main.json")!);
+  assert.equal(scene.objects.length, 0);
+  const seen: string[] = [];
+  const compile = async (src: string): Promise<CompileResult> => {
+    seen.push(src);
+    return { ok: true, bytecode: Uint8Array.from([6, 1]), errors: [] };
+  };
+  const exp = async () => new Uint8Array([1]);
+  const py = "from microbit import *\nwhile True:\n    x = accelerometer.get_x()\n    sleep(100)\n";
+  const pkg = await buildPackage({ name: "Blink", meta, scenes: [{ name: "main", scene }], scripts: [{ name: "main.py", source: py }] }, compile, exp);
+  assert.deepEqual(pkg.problems, []);
+  assert.deepEqual(pkg.files.map((f) => f.path), ["main.luac", "microbit.luac", "main.j3d", "game.json"]);
+  assert.match(seen[0], /^require\("microbit"\); mb\.open\(/);
+  const gj = JSON.parse(new TextDecoder().decode(pkg.files[3].bytes));
+  assert.equal(gj.microbit, true);
+  assert.equal(gj.coroutines, true);
+  assert.equal(gj.sensors, true);
+  // conversion problems point at main.py with the Python line
+  const bad = await buildPackage({ name: "Blink", meta, scenes: [{ name: "main", scene }], scripts: [{ name: "main.py", source: "from microbit import *\nclass A:\n  pass\n" }] }, compile, exp);
+  assert.equal(bad.problems[0].file, "main.py");
+  assert.equal(bad.problems[0].line, 2);
+  // Python outside a micro:bit project is refused
+  const plain = await buildPackage({ name: "G", meta: defaultGameJson("G"), scenes: [{ name: "main", scene }], scripts: [{ name: "main.py", source: py }] }, compile, exp);
+  assert.match(plain.problems[0].message, /micro:bit project/);
+  // the starter program converts
+  const starter = await buildPackage({ name: "Blink", meta, scenes: [{ name: "main", scene }], scripts: [{ name: "main.py", source: files.get("scripts/main.py")! }] }, compile, exp);
+  assert.deepEqual(starter.problems, []);
 });

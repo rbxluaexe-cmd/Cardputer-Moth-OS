@@ -14,14 +14,15 @@ Colours are `0xRRGGBB`.
 ```
 /janus/games/<folder>/game.json      name, start scene, CRC-32 of every file
 /janus/games/<folder>/main.luac      the script (compiled)
-/janus/games/<folder>/<scene>.j3d    the scene (JANUS 3D format, made by the editor or a tool)
+/janus/games/<folder>/<scene>.j3d    the scene (Moth OS 3D format, made by the editor or a tool)
 /janus/games/<folder>/<module>.luac  optional modules for require()
 /janus/games/<folder>/save.dat       written by the game (save.set)
+/janus/games/<folder>/<sheet>.jsp    optional sprite sheet for hud.sprite (game.json "sprites")
 ```
 
 ```json
 {
-  "name": "Glowmaze", "author": "JANUS demo", "version": 1,
+  "name": "Glowmaze", "author": "Moth OS demo", "version": 1,
   "start": "level1", "script": "main.luac", "scenes": ["level1"],
   "files": { "main.luac": "a81fea21", "maze.luac": "fd61e2c0", "level1.j3d": "8e34fbc6" }
 }
@@ -29,6 +30,15 @@ Colours are `0xRRGGBB`.
 
 `files` lists every file with its CRC-32 (zlib, 8 hex digits). A game whose files are missing or do not match is shown as
 damaged and does not start. `tools/demo_games/build.ps1` writes `game.json` for the demo games.
+
+Optional keys turn on parts that cost memory or power, so a game only pays for what it uses:
+
+| Key | What it turns on |
+|-----|------------------|
+| `"sprites": "sprites.jsp"` | a sprite sheet for `hud.sprite` (up to 128 sprites, 40 KB of pixels; Moth Link makes it from PNG images) |
+| `"sensors": true` | the motion sensor (`sensor.accel`, `sensor.temp`); the Cardputer needs a BMI270 (Cardputer ADV) |
+| `"coroutines": true` | the Luau `coroutine` library |
+| `"microbit": true` | the micro:bit runtime for programs converted from Python (see [MICROBIT.md](MICROBIT.md)) |
 
 ## Script shape
 
@@ -108,17 +118,31 @@ called and `time.now()` stands still. The game also pauses by itself when the sc
 | `hud.text(x, y, str, color [, size])` | draws text this frame; `size` 1 = small (12 px), 2 = normal (16 px, default), 3 = big (22 px) |
 | `hud.bar(x, y, w, h, fraction, color [, back])` | a bar filled by `fraction` (0 to 1) over `back` (default dark grey) |
 | `hud.width(str [, size])` | the width of `str` in pixels (to centre or right-align text) |
+| `hud.rect(x, y, w, h [, color])` | a filled rectangle (default white) |
+| `hud.sprite(i, x, y [, mirror])` | sprite `i` (from 0) of the sprite sheet, top-left corner at `x, y`; `mirror` flips it left to right |
+| `hud.sprite_size(i)` | the sprite's width and height, or nothing if there is no sprite `i` |
 
 Screen pixels, 240 x 135, origin top-left, `y` is the top of the text. Text has a 1-pixel dark shadow so it reads on any
-background. The HUD is cleared every frame: call it from `update`. At most 40 items and 640 characters of text per
-frame (80 per call); more is dropped.
+background. The HUD is cleared every frame: call it from `update`. At most 64 items and 640 characters of text per
+frame (80 per call); more is dropped. Sprite pixels in magenta (0xF81F in RGB565) are transparent.
+
+## sensor
+
+Needs `"sensors": true` in game.json; without it the calls stop the game with an error that says so.
+
+| Call | What it does |
+|------|--------------|
+| `sensor.accel()` | acceleration `x, y, z` in g (lying flat, face up: about `0, 0, 1`) |
+| `sensor.temp()` | the sensor chip's temperature in °C (a few degrees above the room) |
+
+Without a motion sensor both return zeros.
 
 ## sound
 
 | Call | What it does |
 |------|--------------|
 | `sound.beep(freq, ms)` | a short tone (20 to 20000 Hz, `ms` default 80) |
-| `sound.play(path)` | plays a sound file (WAV, MP3 or a JANUS ringtone `.jrt`); the path is relative to the game folder (or `/sd/...`); returns `false` if it cannot |
+| `sound.play(path)` | plays a sound file (WAV, MP3 or a Moth OS ringtone `.jrt`); the path is relative to the game folder (or `/sd/...`); returns `false` if it cannot |
 
 `sound.play` replaces the music player's track. An MP3 needs about 30 KB of free memory while it plays.
 
