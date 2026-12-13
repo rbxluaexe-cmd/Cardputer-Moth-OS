@@ -1,0 +1,21 @@
+# Studio face: all three tabs
+face studio
+open
+shot idle
+type 90
+shot typed
+key ENTER
+wait 3000
+shot running
+key ENTER
+shot paused
+key TAB
+key ENTER
+wait 1230
+key l
+wait 3300
+shot watch
+key TAB
+shot pomo_idle
+key ENTER
+shot pomo_busy

@@ -1,0 +1,13 @@
+{
+  "name": "Glowmaze",
+  "author": "JANUS demo",
+  "version": 1,
+  "start": "level1",
+  "script": "main.luac",
+  "scenes": ["level1"],
+  "files": {
+    "main.luac": "fe6e92f4",
+    "maze.luac": "f85554ca",
+    "level1.j3d": "2526867f"
+  }
+}

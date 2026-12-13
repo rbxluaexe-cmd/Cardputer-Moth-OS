@@ -1,0 +1,22 @@
+# Motion errors: no IMU on the board, sensor fails to start
+face studio
+imu none
+open
+key DOWN x3
+key ENTER
+wait 800
+shot motionerr_none
+key ENTER
+key TAB
+expect lab imu off
+key ESC
+wait 400
+imu fail
+key DOWN
+key UP
+key ENTER
+wait 800
+shot motionerr_fail
+key ESC
+wait 400
+expect lab idle

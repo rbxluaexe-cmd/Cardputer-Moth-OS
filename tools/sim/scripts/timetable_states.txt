@@ -1,0 +1,282 @@
+# Builds the timetable, then walks the clock: lesson, break, before school, after school, Sunday, other day, week.
+time 2026-12-14 10:20
+open
+key ENTER
+key ENTER
+type Italiano
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type Matematica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Inglese
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+type Storia
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+type Ed. Fisica
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+type Informatica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+type Scienze
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key o
+key DOWN
+key ENTER
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 14
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Palestra
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 1
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 2
+key ENTER
+key ESC
+key ESC
+key UP
+key ENTER
+key DOWN x2
+key ENTER
+type 1010
+key ENTER
+type 1100
+key ENTER
+key DOWN x2
+key ENTER
+type 1210
+key ENTER
+type 1300
+key ENTER
+key ESC
+key ESC
+# Monday 10:20, in Matematica (period 3: 10:10-11:00)
+key ESC
+open
+shot lesson_now
+subtitle
+wait 5000
+shot lesson_now_later
+# Monday 10:05, the break between periods 2 and 3
+key ESC
+time 2026-12-14 10:05
+open
+shot break
+subtitle
+# Monday 07:40, before school
+key ESC
+time 2026-12-14 07:40
+open
+shot before
+subtitle
+# Monday 14:30, after the last lesson
+key ESC
+time 2026-12-14 14:30
+open
+shot after
+subtitle
+# Monday 08:00 sharp: first lesson starts
+key ESC
+time 2026-12-14 08:00
+open
+subtitle
+# Monday 12:05: break before Storia
+key ESC
+time 2026-12-14 12:05
+open
+subtitle
+# Wednesday 13:30: free sixth period, done after Italiano
+key ESC
+time 2026-12-16 13:30
+open
+shot wed_after
+subtitle
+# Sunday: no school, Monday shown as tomorrow
+key ESC
+time 2026-12-13 11:00
+open
+shot sunday
+subtitle
+# Saturday 11:15: Saturday has 3 lessons only, so this is after school
+key ESC
+time 2026-12-19 11:15
+open
+shot saturday_after
+subtitle
+# Tuesday 09:30, then browse days: left/right with the slide
+key ESC
+time 2026-12-15 09:30
+open
+shot tue_now
+key RIGHT
+wait 60
+shotnow slide_mid
+wait 400
+shot wed_browse
+key LEFT x3
+shot sun_wrap_sat
+key t
+shot jump_today
+# scroll: with 6 periods everything fits; move cursor down to bottom
+key DOWN x5
+shot cursor_bottom
+# week at Tuesday 09:30 (now marker on Tue period 2)
+key TAB
+shot week_now
+key RIGHT x2
+key DOWN
+shot week_cursor_moved

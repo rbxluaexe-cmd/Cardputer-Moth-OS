@@ -1,0 +1,49 @@
+# Shuffle: no repeats until every track has played; wraps (reshuffles) for repeat all; shuffle off keeps the current track.
+face studio
+mkmp3 /sd/music/s1 short.mp3 | One | | |
+mkmp3 /sd/music/s2 short.mp3 | Two | | |
+mkmp3 /sd/music/s3 short.mp3 | Three | | |
+mkmp3 /sd/music/s4 short.mp3 | Four | | |
+mkmp3 /sd/music/s5 short.mp3 | Five | | |
+open
+key s
+key ENTER
+wait 500
+echo shuffle order, 5 tracks, the first is the one chosen (s1)
+music
+expect path s1 short
+shot shuffle_first
+wait 6200
+music
+wait 6200
+music
+wait 6200
+music
+wait 6200
+music
+wait 6200
+echo end of the queue (repeat off) -> ended
+expect music ended
+expect plays 5
+key r
+key ENTER
+wait 500
+echo repeat all + shuffle: second round, 5 more distinct tracks
+music
+wait 6200
+music
+wait 6200
+music
+wait 6200
+music
+wait 6200
+music
+wait 6200
+echo wrapped and reshuffled, still playing
+expect music playing
+key s
+echo shuffle off: next follows list order from the current track
+music
+key n
+wait 400
+music

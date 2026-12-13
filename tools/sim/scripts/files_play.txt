@@ -1,0 +1,32 @@
+# ENTER on an mp3 plays it through the Media player (queue = that folder), now-playing opens
+mkmp3 /sd/m/a.mp3 | Alpha | Band | Disc | 1
+mkmp3 /sd/m/b.mp3 | Beta | Band | Disc | 2
+mkmp3 /sd/m/c.mp3 | Gamma | Band | Disc | 3
+open
+key ENTER
+key ENTER
+key .
+shot list
+key ENTER
+wait 800
+shot playing
+expect music playing
+expect path /sd/m/b.mp3
+expect hold music 1
+# next goes to c (queue = the folder)
+key n
+wait 400
+expect path /sd/m/c.mp3
+key ESC
+shot back_in_files
+expect music playing
+# the playing file cannot be deleted or renamed
+key .
+key d
+shot refuse_playing
+key r
+key ESC
+key ESC
+key ESC
+wait 200
+expect music playing

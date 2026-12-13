@@ -1,0 +1,253 @@
+# Builds a realistic Italian timetable through the UI only (picker, setup, subjects, bell times), then edits and persistence.
+time 2026-12-14 10:20
+open
+key ENTER
+key ENTER
+type Italiano
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type Matematica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Inglese
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+type Storia
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+type Ed. Fisica
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+type Informatica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+type Scienze
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key o
+key DOWN
+key ENTER
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 14
+key ENTER
+shot subject_editor
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Palestra
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 1
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 2
+key ENTER
+key ESC
+shot subjects_list
+key ESC
+key UP
+key ENTER
+shot bell_times
+key DOWN x2
+key ENTER
+type 1010
+key ENTER
+type 1100
+key ENTER
+key DOWN x2
+key ENTER
+type 1210
+key ENTER
+type 1300
+key ENTER
+shot bell_times2
+key ESC
+key ESC
+shot built_cursor_sat
+key t
+shot today
+key TAB
+shot week
+key ENTER
+shot picker_edit
+key r
+key BACK x3
+shot room_input
+type 15
+key ENTER
+shot week_edited
+# Saturday off (setup toggle)
+key o
+key DOWN x2
+key ENTER
+key ESC
+shot week_5days
+key o
+key DOWN x2
+key ENTER
+key ESC
+shot week_6days
+# persistence
+key ESC
+key ESC
+open
+shot reopened
+subtitle
+cat /data/school/timetable.txt
+ls /data/school
+# delete a used subject (confirm) from setup
+key o
+key DOWN
+key ENTER
+key DOWN x5
+shot before_delete
+key DEL
+shot delete_confirm
+key ESC
+key ESC
+key ESC

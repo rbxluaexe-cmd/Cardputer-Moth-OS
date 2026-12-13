@@ -1,0 +1,32 @@
+# history: variables, pick an entry (copy expression, copy result), delete, scroll
+open
+type x=12
+key ENTER
+type 3x+1
+key ENTER
+type nCr(10,3)
+key ENTER
+type -7/4
+key ENTER
+type 6!
+key ENTER
+key UP
+shot pick_last
+key UP x2
+shot pick_older
+key ENTER
+shot pick_copied_expr
+key DEL
+key UP x3
+key shift+ENTER
+shot pick_copied_result
+key DEL
+key UP x2
+key DEL
+shot pick_deleted
+key DOWN x9
+type 2x
+shot var_preview
+key ENTER
+type x
+shot x_value

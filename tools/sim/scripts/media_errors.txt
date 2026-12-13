@@ -1,0 +1,47 @@
+# A broken track: "Cannot play this file" for 2 s, then the next one; 3 errors in a row stop the player.
+face studio
+mkmp3 /sd/music/a short.mp3 | Fine Song | Tester | Beeps | 1
+mkmp3 /sd/music/b broken short.mp3 | Corrupt Song | Tester | Beeps | 2
+mkmp3 /sd/music/c short.mp3 | Fine Song Two | Tester | Beeps | 3
+mkmp3 /sd/music/Bad/x broken 1.mp3 | | | |
+mkmp3 /sd/music/Bad/x broken 2.mp3 | | | |
+mkmp3 /sd/music/Bad/x broken 3.mp3 | | | |
+mkmp3 /sd/music/Bad/x broken 4.mp3 | | | |
+open
+key DOWN
+key ENTER
+wait 6900
+echo the second (broken) track is shown with an error
+shot error_now
+expect hold music 0
+key ESC
+wait 100
+shot error_strip
+wait 2300
+echo skipped to the third track
+expect path c short
+expect music playing
+key ESC
+wait 300
+key ESC
+echo left the app, still playing
+expect music playing
+stopsound
+open
+wait 300
+echo Bad folder: 4 broken files, stops after 3
+key UP x4
+key ENTER
+wait 300
+key ENTER
+wait 3500
+shot err1
+wait 2200
+shot err2
+wait 2200
+shot err3
+wait 2500
+echo after the third error: stopped, nothing playing
+expect music idle
+expect hold music 0
+shot stopped

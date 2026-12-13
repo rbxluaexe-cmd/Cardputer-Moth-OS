@@ -1,0 +1,8 @@
+# Subtitles in several states, clock not set
+novalid
+open
+subtitle
+type 5
+key ENTER
+subtitle
+shot novalid

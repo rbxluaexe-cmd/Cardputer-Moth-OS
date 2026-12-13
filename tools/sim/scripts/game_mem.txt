@@ -1,0 +1,5 @@
+# Luau: memory right after open() per library set (Win32 = device sizes)
+luaumem
+luauproto glowmaze/main.luac
+luauproto glowmaze/maze.luac
+luauproto builtin/demo.luac

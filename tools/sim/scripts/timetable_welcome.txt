@@ -1,0 +1,25 @@
+# First run: welcome page, first lesson through the picker, subtitle before and after.
+time 2026-12-14 10:20
+subtitle
+open
+shot welcome
+face studio
+shot welcome_studio
+face school
+key ENTER
+shot picker_empty
+key ENTER
+shot name_input
+type Italiano
+key ENTER
+shot first_lesson
+subtitle
+key DOWN
+key ENTER
+shot picker_one
+key ESC
+key TAB
+shot week_one
+key ESC
+key ESC
+cat /data/school/timetable.txt

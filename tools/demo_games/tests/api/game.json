@@ -1,0 +1,12 @@
+{
+  "name": "Test API",
+  "author": "sim",
+  "version": 1,
+  "start": "level",
+  "script": "main.luac",
+  "scenes": ["level"],
+  "files": {
+    "main.luac": "a780d444",
+    "level.j3d": "619b239c"
+  }
+}

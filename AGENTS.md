@@ -1,0 +1,105 @@
+# JANUS: handoff for an AI (or person) continuing the work
+
+Custom dual-boot firmware for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
+companion app, **JANUS Link** (Tauri: Rust + TypeScript).
+
+## Read in this order
+1. This file, then `MOTH.md`: the owner's plan to release this as **Moth OS** (open source, a single-system Lite
+   edition first). It decides what to work on next.
+2. `PROGRESS.md`: the detailed log. What is done, measured numbers, traps already hit.
+3. `docs/ARCHITECTURE.md`: the design. `docs/GAME_API.md`: the Luau API for games.
+4. `README.md`: the user-facing description. `docs/PHASE*_BRIEF.md`: what each phase asked for.
+
+## Layout
+| Path | What it is |
+|---|---|
+| `firmware/apps/menu` | boot menu (factory slot) and the custom routing bootloader |
+| `firmware/apps/school` | SCHOOL system |
+| `firmware/apps/studio` | STUDIO system: media, files, lab, games, code, 3D |
+| `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot |
+| `pc/` | JANUS Link (`src/` TypeScript, `src-tauri/` Rust) |
+| `tools/` | build, flash, device console, simulator, tests |
+| `tools/sim` | PC simulator: run and screenshot the UI without the device |
+
+## The owner's rules (keep them)
+- **Never format the microSD card or delete files on it without asking.**
+- **Never burn eFuses; never enable secure boot or flash encryption.**
+- Download mode, only if flashing cannot connect: ask the owner to switch the device off, hold G0, plug in USB.
+- It is a tiny chip: if something cannot work or will be slow, say so and offer the closest real version.
+  Do not fake features. Say which PC systems were actually tested.
+- Commit after each working step and say what to check on the device.
+
+## Set up (Windows)
+- ESP-IDF v5.5.6 in `C:\Espressif\esp-idf-v5.5.6` (or set `IDF_PATH` / `IDF_TOOLS_PATH`).
+- Python 3 with `esptool` and `pyserial`; Node 24; Rust; Visual Studio 2022 Build Tools.
+- Luau is not in this repository. From the project folder:
+
+```powershell
+git clone https://github.com/luau-lang/luau ref/luau
+```
+
+```powershell
+git -C ref/luau checkout d87dca357ec377579c12e68651356f7d08fbedfb
+```
+
+## Build, test, flash
+Build (PowerShell; logs go to `%TEMP%\janus_build_<app>.log`, UTF-16):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
+```
+
+Tests that need no device. Run the first one first: it builds the Luau compiler the game tests use.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\luau\build.ps1 -Test
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\sim\core_test.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\sim\games.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\sim\gfx3d.ps1
+```
+
+PC app: in `pc/`, run `npm install`, `npm test`, `npx tsc --noEmit`, and `cargo test` in `pc/src-tauri`.
+`npm run dev` shows the UI in a browser with a mock device; `npm run tauri build` makes the installer.
+The AppImage is built in WSL with `tools/build_appimage.sh`.
+
+With a device on USB (the port is assumed to be `COM7`: change it in `tools/fw.ps1` and `tools/jx.py`;
+`tools/linkcp.py` takes `--port`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash menu school studio
+```
+
+`python -I tools/jx.py cmd stat`, `shot x.png --x3`, `keys ENTER DOWN` drive the running device;
+`tools/linkcp.py` copies files to the card.
+
+## Status (2026-12-13)
+Phases 1-6 run on the device: dual boot, school apps, file transfer, media player, lab tools, and the 3D engine
+with Luau games.
+
+Open work, most useful first:
+1. Build the JANUS Link 0.3.0 installers; click **Send to device** in the real app (only its packaging code was
+   tested on hardware, with `tools/games/e2e_package.ts`).
+2. Phase 7: simple Scratch projects converted by the PC app, and micro:bit-style MicroPython programs with a
+   simulated 5x5 LED screen. Check memory first and be honest about the result.
+3. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
+4. USB drive mode: hidden. **Read the PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
+   dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
+5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
+
+## Traps
+- `idf.py` silently does nothing under Git Bash (`MSYSTEM`); use `tools\fw.ps1`.
+- Never pass `--flash-mode qio` to esptool (boot loop).
+- Games borrow the 64.8 KB framebuffer as their memory; about 90 KB of heap is free in STUDIO. Measure before
+  adding anything that allocates.
+- Wi-Fi and Bluetooth never run together, and Wi-Fi refuses to start below 64 KB free.
+- Restore device settings after testing: `set sleep_s 120`, `set dim_s 30`. Use `volcap 1` for silent tests.
+- With Git Bash, set `MSYS_NO_PATHCONV=1` before passing `/sd/...` paths to the tools.

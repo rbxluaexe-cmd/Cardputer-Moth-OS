@@ -1,0 +1,28 @@
+# Stopwatch: start, laps, scroll, stop, reset, persistence while closed
+open
+key TAB
+shot empty
+key ENTER
+wait 2370
+shot running
+key l
+wait 4210
+key SPACE
+wait 1500
+key l
+wait 7300
+key l
+wait 2000
+shot laps
+key ESC
+wait 3000
+subtitle
+open
+shot reopened
+key DOWN
+shot scrolled
+key ENTER
+shot stopped
+subtitle
+key BACK
+shot reset

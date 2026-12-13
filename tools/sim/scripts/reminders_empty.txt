@@ -1,0 +1,16 @@
+# first use: empty state, then quick add of plain to-dos
+open
+shot empty
+subtitle
+key TAB
+shot options
+key ESC
+key ENTER
+type Buy milk
+shot newtext
+key ENTER
+shot added1
+type Maths homework p.42
+key ENTER
+shot added2
+subtitle

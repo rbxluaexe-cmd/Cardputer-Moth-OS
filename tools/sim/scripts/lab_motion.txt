@@ -1,0 +1,29 @@
+# Motion: flat, tilted, moving, gyro graph, release on leaving
+face studio
+imu tilt 0 0 1
+open
+key DOWN x3
+key ENTER
+wait 1000
+expect lab imu on
+shot motion_flat
+imu tilt 0.30 -0.20 0.93
+imu gyro 40 -120 15
+wait 1500
+shot motion_tilt
+# shaking: a burst of values moves the graph
+imu tilt 1.4 -0.9 0.4
+imu gyro 300 -450 200
+wait 600
+imu tilt -1.2 1.1 1.8
+imu gyro -250 380 -90
+wait 600
+shot motion_shake
+key TAB
+wait 300
+shot motion_gyro
+key TAB
+key ESC
+wait 400
+expect lab imu off
+expect lab idle

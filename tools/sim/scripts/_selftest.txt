@@ -1,0 +1,7 @@
+open
+shot a
+key ENTER
+key ESC
+shot b
+subtitle
+ls /data

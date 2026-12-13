@@ -1,0 +1,28 @@
+# I2C scan: before the first scan, nothing found, several chips (list scrolls), bus error, release on leaving
+face studio
+open
+key DOWN x6
+key ENTER
+shot i2c_idle
+key ENTER
+wait 300
+shot i2c_none
+i2c set 3C 76 68 29 40 48 5A 23 38 10 62 53 57 70 44 45 77 50
+key ENTER
+wait 300
+shot i2c_many
+key DOWN x3
+shot i2c_sel
+key DOWN x20
+shot i2c_end
+i2c set 3C
+key ENTER
+wait 300
+shot i2c_one
+i2c fail 1
+key ENTER
+wait 300
+shot i2c_err
+key ESC
+wait 400
+expect lab idle

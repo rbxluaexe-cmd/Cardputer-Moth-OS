@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(jx_core_tests CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CORE ${CMAKE_CURRENT_LIST_DIR}/../../firmware/components/jx_core)
+add_executable(jx_core_tests test_main.cpp ${CORE}/jrt.cpp ${CORE}/jrt_builtins.cpp ${CORE}/alarm_logic.cpp)
+target_include_directories(jx_core_tests PRIVATE ${CORE})

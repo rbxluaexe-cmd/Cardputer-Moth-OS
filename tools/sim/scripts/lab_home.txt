@@ -1,0 +1,66 @@
+# Lab home: the list, scrolling, opening every experiment and leaving it again (nothing may stay active)
+face studio
+open
+shot home
+key DOWN x6
+shot home_end
+key UP x6
+# Wi-Fi
+key ENTER
+wait 300
+key ESC
+wait 3000
+wait 400
+expect lab idle
+# Bluetooth
+key DOWN
+key ENTER
+wait 800
+labstate
+key ESC
+wait 400
+expect lab idle
+# IR
+key DOWN
+key ENTER
+key ENTER
+expect lab irsends 1
+key ESC
+wait 400
+expect lab idle
+# Motion
+key DOWN
+key ENTER
+wait 600
+expect lab imu on
+key ESC
+wait 400
+expect lab idle
+# Sound
+key DOWN
+key ENTER
+wait 600
+expect lab mic on
+key ESC
+wait 400
+expect lab idle
+# Grove
+key DOWN
+key ENTER
+key m
+key TAB
+key m x2
+expect lab grove 1 Input
+expect lab grove 2 InputPullUp
+key ESC
+wait 400
+expect lab idle
+# I2C
+key DOWN
+key ENTER
+key ENTER
+wait 300
+key ESC
+wait 400
+expect lab idle
+shot home_after

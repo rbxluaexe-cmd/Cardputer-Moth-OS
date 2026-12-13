@@ -1,0 +1,49 @@
+# normal use: to-dos, a dated reminder for today 15:30, tomorrow, a weekly one, ticking
+open
+# plain to-dos: quick add by typing a letter
+type Buy milk
+key ENTER
+type Maths homework p.42
+key ENTER
+# a reminder for today 15:30: quick add, open it (it is selected), set date + time
+type Dentist appointment
+key ENTER
+key ENTER
+shot editor_new
+key DOWN
+key ENTER
+shot datechoice
+key DOWN
+key ENTER
+shot editor_dated
+key DOWN
+key ENTER
+shot timepick
+type 15
+type 30
+key ENTER
+shot editor_time
+key ESC
+shot list_today
+# tomorrow 8:00, daily-ish repeat weekdays
+type Football kit in bag
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+type 8
+type 0
+key ENTER
+key DOWN
+key ENTER
+shot repeatchoice
+key DOWN x2
+key ENTER
+shot editor_repeat
+key ESC
+shot list_tomorrow
+subtitle

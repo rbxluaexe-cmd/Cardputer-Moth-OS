@@ -1,0 +1,220 @@
+// Storage: internal FAT partition at /data + small safe-file helpers shared by every app.
+// Builds on the device (ESP_PLATFORM) and in the PC simulator, where /data and /sd map to folders.
+#include "jx_core.h"
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#ifdef ESP_PLATFORM
+#include <dirent.h>
+#include <sys/unistd.h>
+#include "esp_log.h"
+#include "esp_vfs_fat.h"
+#include "ff.h"
+#include "jx_hal.h"
+#include "wear_levelling.h"
+#include "esp_heap_caps.h"
+static const char *TAG = "jx.storage";
+#else
+#include <direct.h>
+#include <io.h>
+#include <filesystem>
+#include <string>
+#endif
+
+namespace jx::storage {
+
+#ifdef ESP_PLATFORM
+static bool s_data;
+int g_storage_mount_cost;
+static wl_handle_t s_wl = WL_INVALID_HANDLE;
+static inline const char *P(const char *p) { return p; }
+
+esp_err_t init()
+{
+    if (s_data) return ESP_OK;
+    esp_vfs_fat_mount_config_t mc = {};
+    mc.format_if_mount_failed = true;  // only ever the internal "sys" partition (never the microSD card)
+    mc.max_files = 4;  // each slot reserves a sector buffer in RAM
+    mc.allocation_unit_size = 4096;
+    size_t h0 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    esp_err_t e = esp_vfs_fat_spiflash_mount_rw_wl("/data", "sys", &mc, &s_wl);
+    g_storage_mount_cost = (int)(h0 - heap_caps_get_free_size(MALLOC_CAP_8BIT));
+    s_data = e == ESP_OK;
+    if (!s_data) ESP_LOGE(TAG, "internal storage mount failed: %s", esp_err_to_name(e));
+    else ESP_LOGI(TAG, "/data mounted");
+    return e;
+}
+bool data_ok() { return s_data; }
+bool sd_ok() { return hal::sd_state() == hal::SdState::Mounted; }
+
+bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
+{
+    uint64_t tot = 0, fr = 0;
+    esp_err_t e;
+    if (!strncmp(path, "/data", 5)) e = esp_vfs_fat_info("/data", &tot, &fr);
+    else if (!strncmp(path, "/sd", 3)) e = esp_vfs_fat_info("/sd", &tot, &fr);
+    else return false;
+    if (e != ESP_OK) return false;
+    if (free_b) *free_b = fr;
+    if (total_b) *total_b = tot;
+    return true;
+}
+#else
+// PC simulator: "/data/x" -> "<sim root>/data/x". The root comes from JX_SIM_ROOT (default ./simfs).
+static std::string s_buf[4];
+static int s_bi;
+static const char *P(const char *p)
+{
+    const char *root = getenv("JX_SIM_ROOT");
+    std::string &b = s_buf[s_bi++ & 3];
+    b = std::string(root ? root : "simfs") + p;
+    return b.c_str();
+}
+esp_err_t init() { _mkdir(P("")); _mkdir(P("/data")); _mkdir(P("/sd")); return ESP_OK; }
+bool data_ok() { return true; }
+bool sd_ok() { return getenv("JX_SIM_NOSD") == nullptr; }
+bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
+{
+    // /data: the size of the device's internal partition. /sd: the PC disk holding the sim folder (so the link
+    // simulator accepts big uploads).
+    if (!strncmp(path, "/sd", 3)) {
+        std::error_code ec;
+        std::filesystem::space_info si = std::filesystem::space(P("/sd"), ec);
+        if (!ec) {
+            if (free_b) *free_b = si.available;
+            if (total_b) *total_b = si.capacity;
+            return true;
+        }
+    }
+    if (free_b) *free_b = 800 * 1024;
+    if (total_b) *total_b = 880 * 1024;
+    return true;
+}
+static int mkdir(const char *p, int) { return _mkdir(p); }
+static int rmdir(const char *p) { return _rmdir(p); }
+static void fsync(int) {}
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & _S_IFMT) == _S_IFDIR)
+#endif
+#define fileno _fileno
+#endif
+
+bool exists(const char *path)
+{
+    struct stat st;
+    return stat(P(path), &st) == 0;
+}
+
+long file_size(const char *path)
+{
+    struct stat st;
+    if (stat(P(path), &st) != 0) return -1;
+    return (long)st.st_size;
+}
+
+bool ensure_dir(const char *path)
+{
+    char tmp[512];
+    size_t n = strlen(path);
+    if (n == 0 || n >= sizeof tmp) return false;
+    memcpy(tmp, path, n + 1);
+    for (size_t i = 1; i <= n; i++) {
+        if (tmp[i] == '/' || tmp[i] == 0) {
+            char c = tmp[i];
+            tmp[i] = 0;
+            struct stat st;
+            if (stat(P(tmp), &st) != 0 && mkdir(P(tmp), 0775) != 0 && errno != EEXIST) return false;
+            tmp[i] = c;
+        }
+    }
+    return true;
+}
+
+bool remove(const char *path) { return ::remove(P(path)) == 0; }
+
+bool remove_dir(const char *path) { return rmdir(P(path)) == 0; }
+
+bool info(const char *path, bool *is_dir, long *size, time_t *mtime)
+{
+    struct stat st;
+    if (stat(P(path), &st) != 0) return false;
+    if (is_dir) *is_dir = S_ISDIR(st.st_mode);
+    if (size) *size = (long)st.st_size;
+    if (mtime) *mtime = st.st_mtime;
+    return true;
+}
+
+FILE *open(const char *path, const char *mode) { return fopen(P(path), mode); }
+
+bool rename(const char *from, const char *to)
+{
+    if (exists(to) && strcmp(from, to) != 0) return false;  // FAT cannot rename over a file: caller decides
+    return ::rename(P(from), P(to)) == 0;
+}
+
+bool write_atomic(const char *path, const void *data, size_t len)
+{
+    char tmp[168];
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
+    FILE *f = fopen(P(tmp), "wb");
+    if (!f) return false;
+    bool ok = len == 0 || fwrite(data, 1, len, f) == len;
+    ok = fflush(f) == 0 && ok;
+    if (ok) fsync(fileno(f));
+    ok = fclose(f) == 0 && ok;
+    if (!ok) { ::remove(P(tmp)); return false; }
+    // FAT cannot rename over an existing file. If power dies between these two calls, read_all() finds
+    // only the complete .tmp and restores it.
+    ::remove(P(path));
+    return ::rename(P(tmp), P(path)) == 0;
+}
+
+long read_all(const char *path, void *buf, size_t cap)
+{
+    FILE *f = fopen(P(path), "rb");
+    if (!f) {
+        char tmp[168];
+        snprintf(tmp, sizeof tmp, "%s.tmp", path);
+        if (::rename(P(tmp), P(path)) != 0) return -1;  // nothing to recover
+        f = fopen(P(path), "rb");
+        if (!f) return -1;
+    }
+    size_t n = cap ? fread(buf, 1, cap, f) : 0;
+    fclose(f);
+    return (long)n;
+}
+
+int list_dir(const char *path, ListFn fn, void *ctx)
+{
+    int n = 0;
+#ifdef ESP_PLATFORM
+    DIR *d = opendir(path);
+    if (!d) return -1;
+    char full[520];
+    while (struct dirent *e = readdir(d)) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        snprintf(full, sizeof full, "%s/%s", path, e->d_name);
+        struct stat st = {};
+        stat(full, &st);
+        n++;
+        if (!fn(ctx, e->d_name, e->d_type == DT_DIR, (long)st.st_size, st.st_mtime)) break;
+    }
+    closedir(d);
+#else
+    std::string pat = std::string(P(path)) + "/*";
+    struct _finddata_t fd;
+    intptr_t h = _findfirst(pat.c_str(), &fd);
+    if (h == -1) return exists(path) ? 0 : -1;
+    do {
+        if (!strcmp(fd.name, ".") || !strcmp(fd.name, "..")) continue;
+        n++;
+        if (!fn(ctx, fd.name, (fd.attrib & _A_SUBDIR) != 0, (long)fd.size, (time_t)fd.time_write)) break;
+    } while (_findnext(h, &fd) == 0);
+    _findclose(h);
+#endif
+    return n;
+}
+
+}  // namespace jx::storage

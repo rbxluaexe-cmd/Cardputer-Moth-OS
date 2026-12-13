@@ -1,0 +1,300 @@
+# Editing flows: long name, code, colour, new subject from the picker, free period, add/remove periods, clear.
+time 2026-12-14 10:20
+open
+key ENTER
+key ENTER
+type Italiano
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type Matematica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Inglese
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+type Storia
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+type Ed. Fisica
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+type Informatica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+type Scienze
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key o
+key DOWN
+key ENTER
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 14
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Palestra
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 1
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 2
+key ENTER
+key ESC
+key ESC
+key UP
+key ENTER
+key DOWN x2
+key ENTER
+type 1010
+key ENTER
+type 1100
+key ENTER
+key DOWN x2
+key ENTER
+type 1210
+key ENTER
+type 1300
+key ENTER
+key ESC
+key ESC
+# rename Informatica (list item 6) to a long name; code and colour
+key o
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key ENTER
+key BACK x12
+type Educazione Civica-X
+key ENTER
+shot long_name
+key DOWN
+key ENTER
+key BACK x3
+type lab
+key ENTER
+shot code_edit
+key DOWN x2
+key ENTER
+key RIGHT
+shot colour_picker
+key RIGHT
+key ENTER
+shot colour_set
+key ESC
+key ESC
+key ESC
+shot today_long
+key TAB
+shot week_long
+key TAB
+# new subject straight from the picker, then free period
+key DOWN
+key ENTER
+key DOWN x7
+shot picker_scroll
+key ENTER
+shot name_input
+type Religione
+key ENTER
+shot new_from_picker
+key ENTER
+key DOWN x2
+key ENTER
+shot freed
+# add periods up to 10
+key o
+key ENTER
+key DOWN x6
+key ENTER
+key ENTER
+key ENTER
+shot add_period
+key DOWN
+key ENTER
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key ENTER
+shot ten_periods
+key ESC
+key ESC
+key DOWN x6
+shot scroll_bottom
+key TAB
+shot week_ten
+key TAB
+# remove period 1 (has lessons: confirm), then an empty one
+key o
+key ENTER
+key DEL
+shot remove_confirm
+key RIGHT
+key ENTER
+shot removed
+key DOWN x8
+key DEL
+shot removed_empty
+# clear the whole timetable
+key ESC
+key DOWN x3
+key ENTER
+shot clear_confirm
+key RIGHT
+key ENTER
+shot cleared
+subtitle
+ls /data/school

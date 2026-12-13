@@ -1,0 +1,35 @@
+# Bluetooth: live list, name / company / MAC labels, details, clear, leaving stops the scanner
+face studio
+ble add Pixel Buds | -52 | E0 | 1 | 1 | 0
+ble add - | -60 | 4C | 1 | 1 | 0040
+ble add Mi Band 7 | -71 | 38F | 0 | 1 | 00C0
+ble add - | -83 | - | 1 | 0 | 0
+ble add - | -90 | 75 | 1 | 1 | 0
+open
+key DOWN
+key ENTER
+wait 1000
+expect lab ble on
+expect lab hold
+shot ble_list
+key DOWN
+key DOWN
+shot ble_sel
+key ENTER
+shot ble_details
+# the selected device gets louder and moves up the list
+ble rssi 3 -30
+wait 600
+shot ble_details_live
+key ESC
+shot ble_list2
+key c
+wait 400
+shot ble_cleared
+ble add Late Comer | -44 | - | 0 | 1 | 0
+wait 600
+shot ble_late
+key ESC
+wait 400
+expect lab ble off
+expect lab idle

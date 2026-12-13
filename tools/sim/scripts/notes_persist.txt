@@ -1,0 +1,32 @@
+# persistence: write, leave (Esc), leave the app (Esc), open again; autosave without leaving; G0 straight home
+time 2026-12-12 17:50
+open
+key ENTER
+type Geography
+key ENTER
+type Capital cities: Rome, Madrid, Lisbon.
+wait 3500
+shotnow autosaved
+ls /data/notes
+cat /data/notes/n0001.txt
+# unsaved marker: type more and look at the header before the 3 s autosave
+type  Paris
+shotnow unsaved_dot
+key ESC
+key ESC
+shot closed_app
+subtitle
+# G0 goes straight home while a note is being edited: the text must survive
+open
+shot reopened
+key DOWN
+key ENTER
+type , Berlin.
+key G0
+subtitle
+open
+key DOWN
+key ENTER
+shot after_g0
+cat /data/notes/n0001.txt
+ls /data/notes

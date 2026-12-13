@@ -1,0 +1,43 @@
+# date picker: pick a date with the calendar, change it with arrows, repeat monthly
+open
+type Pay for the school trip
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+shot calendar_open
+key RIGHT x4
+key DOWN
+shot calendar_moved
+key shift+RIGHT
+shot calendar_nextmonth
+key shift+RIGHT x3
+key LEFT x2
+shot calendar_march
+key t
+shot calendar_today
+key RIGHT x11
+key DOWN x2
+key ENTER
+shot editor_picked
+# adjust the date with the arrows on the Date row
+key RIGHT x3
+shot editor_arrows
+key DOWN x2
+key ENTER
+key DOWN x4
+key ENTER
+shot repeat_monthly
+key ESC
+shot list_monthly
+# a far date shows the year
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key shift+RIGHT x12
+key ENTER
+key ESC
+shot list_far

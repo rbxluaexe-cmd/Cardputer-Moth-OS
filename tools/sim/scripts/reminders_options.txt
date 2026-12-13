@@ -1,0 +1,26 @@
+# options: reminder sound picker (preview plays while moving), Clear done
+open
+type Water the plants
+key ENTER
+key TAB
+shot options
+key ENTER
+shot sound_picker
+key DOWN x3
+shot sound_moved
+key ENTER
+shot options_after
+key DOWN
+key ENTER
+shot nothing_to_clear
+key ESC
+key SPACE
+wait 800
+key TAB
+key DOWN
+shot options_done
+key ENTER
+shot clear_confirm
+key RIGHT
+key ENTER
+shot cleared

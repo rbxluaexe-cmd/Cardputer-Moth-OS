@@ -1,0 +1,12 @@
+{
+  "name": "Test error",
+  "author": "sim",
+  "version": 1,
+  "start": "level",
+  "script": "main.luac",
+  "scenes": ["level"],
+  "files": {
+    "main.luac": "7abe761e",
+    "level.j3d": "619b239c"
+  }
+}

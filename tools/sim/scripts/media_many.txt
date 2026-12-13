@@ -1,0 +1,17 @@
+# 650 files in one folder: the list is capped at 500 and says so; scrolling stays smooth and bounded
+face studio
+mkmany /sd/music 650 Song
+open
+wait 500
+shot top
+key DOWN x30
+shot row30
+key DOWN x5000
+wait 500
+shot end
+key UP x2
+shot end_up2
+key ENTER
+wait 800
+expect path Song 498
+shot playing_last

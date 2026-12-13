@@ -1,0 +1,15 @@
+# a folder that is not empty can never be deleted (hidden content counts)
+mkfile /sd/full/x.txt 5
+mkfile /sd/hid/.hidden 5
+open
+key ENTER
+key d
+shotnow refuse1
+wait 300
+shot refuse
+expect file /sd/full/x.txt 1
+key .
+key d
+shot refuse_hidden
+expect file /sd/hid 1
+expect file /sd/hid/.hidden 1

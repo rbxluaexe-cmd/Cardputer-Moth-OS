@@ -1,0 +1,4 @@
+# No card, no games, not enough memory (and the offer to stop the music)
+nosd
+open
+shot nosd

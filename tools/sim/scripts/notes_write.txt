@@ -1,0 +1,56 @@
+# multi-paragraph note with a long wrapped paragraph, then cursor movement and editing in the middle
+time 2026-12-12 17:50
+open
+key ENTER
+type History essay: the Roman Republic
+key ENTER
+key ENTER
+type The Roman Republic began in 509 BC when the last king was driven out of the city, and it lasted for almost five hundred years until Augustus became the first emperor. Power was shared between two consuls, the senate and the assemblies of the people.
+key ENTER
+key ENTER
+type Things to check before Friday:
+key ENTER
+key TAB
+type 1. dates of the Punic wars
+key ENTER
+key TAB
+type 2. who were the Gracchi?
+shot typed
+# ctrl+Up = top of the note; walk into the long paragraph, the column is remembered
+key ctrl+UP
+key DOWN x2
+key ctrl+RIGHT x2
+shot para_start
+key DOWN
+shot col_kept
+key DOWN
+shot col_kept2
+# insert in the middle: the paragraph re-flows from this line on
+type (509 BC) 
+shot inserted
+# word jumps and forward delete (Fn+Backspace)
+key ctrl+LEFT x3
+key DEL x6
+type fast 
+shot word_edit
+# Fn+Right at a line end continues on the next line, Fn+Left at a line start goes back
+key alt+RIGHT
+key RIGHT
+shot wrapped_right
+key LEFT x2
+shot wrapped_left
+# Backspace joins two lines
+key DOWN x2
+key alt+LEFT
+key BACK
+shot joined
+# paging
+key shift+DOWN
+shot page_down
+key shift+UP
+shot page_up
+key ctrl+DOWN
+type  [end]
+wait 3500
+shot saved
+cat /data/notes/n0001.txt

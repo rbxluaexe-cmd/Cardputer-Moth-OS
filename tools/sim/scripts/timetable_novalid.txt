@@ -1,0 +1,216 @@
+# Clock not set: days still browsable, no now markers, subtitle asks for the clock.
+time 2026-12-14 10:20
+open
+key ENTER
+key ENTER
+type Italiano
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type Matematica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Inglese
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+type Storia
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+type Ed. Fisica
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+type Informatica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+type Scienze
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key o
+key DOWN
+key ENTER
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 14
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Palestra
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 1
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 2
+key ENTER
+key ESC
+key ESC
+key UP
+key ENTER
+key DOWN x2
+key ENTER
+type 1010
+key ENTER
+type 1100
+key ENTER
+key DOWN x2
+key ENTER
+type 1210
+key ENTER
+type 1300
+key ENTER
+key ESC
+key ESC
+key ESC
+novalid
+subtitle
+open
+shot novalid_today
+key RIGHT
+shot novalid_tue
+key TAB
+shot novalid_week
+subtitle

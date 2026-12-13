@@ -1,0 +1,9 @@
+# Applied after firmware/sdkconfig.common.
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# The benchmark task runs on core 1 for seconds at a time; do not let the idle-task watchdog bite.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+# Luau is built with LUA_USE_LONGJMP=1, so C++ exceptions stay off (the IDF default).
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_STACK_CHECK_MODE_NONE=y
+# Catch native stack overflow of the benchmark task.
+CONFIG_FREERTOS_CHECK_STACKOVERFLOW_CANARY=y

@@ -1,0 +1,3 @@
+## IDF Component Manager manifest (menu app only): TinyUSB for USB drive mode.
+dependencies:
+  espressif/esp_tinyusb: "~3.0.1"

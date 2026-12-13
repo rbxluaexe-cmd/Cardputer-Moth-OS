@@ -1,0 +1,36 @@
+# Bluetooth errors: not enough memory, Wi-Fi still on (waits, then gives up), scanner dies by itself
+face studio
+ble fail mem
+open
+key DOWN
+key ENTER
+wait 600
+shot bleerr_nomem
+ble fail none
+key ENTER
+wait 600
+expect lab ble on
+# the scanner stops by itself
+ble err
+wait 600
+shot bleerr_dead
+key ENTER
+wait 800
+expect lab ble on
+key ESC
+wait 400
+expect lab idle
+# Wi-Fi radio is still on: Bluetooth waits for it, then explains; ENTER tries again
+ble fail wifi
+key ENTER
+wait 2000
+shot bleerr_wait
+wait 13000
+shot bleerr_wifi
+ble fail none
+key ENTER
+wait 800
+expect lab ble on
+key ESC
+wait 400
+expect lab idle

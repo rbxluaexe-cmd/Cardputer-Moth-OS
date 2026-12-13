@@ -1,0 +1,63 @@
+# IR custom code: protocol, hex and decimal entry, range check, saved in settings, error from the driver
+face studio
+open
+key DOWN x2
+key ENTER
+key TAB x3
+shot ircust_empty
+# protocol: RIGHT cycles NEC -> Samsung
+key RIGHT
+expect seti ir_cp 1
+key DOWN
+key ENTER
+key BACK x8
+type 0x1A
+key ENTER
+key DOWN
+key ENTER
+key BACK x8
+type 30
+key ENTER
+expect seti ir_ca 26
+expect seti ir_cc 30
+shot ircust_filled
+key DOWN
+key ENTER
+expect lab ir Samsung 0x1A 30
+shot ircust_sent
+# too big for the protocol: nothing sent
+key UP
+key ENTER
+key BACK x8
+type 0x100
+key ENTER
+key DOWN
+key ENTER
+expect lab irsends 1
+shot ircust_toobig
+# not a number
+key UP
+key ENTER
+key BACK x8
+type zz
+key ENTER
+shot ircust_nan
+key ESC
+# the transmitter fails
+ir fail 1
+key DOWN
+key ENTER
+shot ircust_fail
+ir fail 0
+key ESC
+wait 400
+expect lab idle
+# the saved values come back
+open
+key DOWN x2
+key ENTER
+key TAB x3
+shot ircust_restored
+key ESC
+wait 400
+expect lab idle

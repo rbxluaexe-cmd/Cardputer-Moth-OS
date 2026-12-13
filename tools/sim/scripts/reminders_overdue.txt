@@ -1,0 +1,55 @@
+# overdue: a reminder for 10:10, then the clock moves to 23:00 and the app is reopened
+open
+type Hand in the permission form
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type 10
+type 10
+key ENTER
+key ESC
+type Call grandma
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type 22
+type 30
+key ENTER
+key ESC
+type Return library books
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key ESC
+shot before_overdue
+subtitle
+key ESC
+time 2026-12-14 23:00
+open
+shot overdue
+subtitle
+# tick the overdue one
+key DOWN
+key SPACE
+wait 800
+shot overdue_ticked
+subtitle
+# the next morning, "yesterday" wording
+key ESC
+time 2026-12-15 08:00
+open
+shot next_day
+subtitle

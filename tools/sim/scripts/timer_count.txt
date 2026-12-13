@@ -1,0 +1,44 @@
+# Countdown: idle presets, typed time, running, paused, +1 min, cancel, running out
+open
+subtitle
+shot idle
+key RIGHT
+key RIGHT
+shot preset10
+key ENTER
+wait 3000
+shot running
+subtitle
+key ENTER
+wait 2000
+shot paused
+subtitle
+key ENTER
+key shift+=
+wait 1000
+shot plus
+subtitle
+key BACK
+shot arm
+key BACK
+shot cancelled
+subtitle
+type 130
+shot typed130
+key BACK
+key BACK
+key BACK
+type 10000
+shot typed_hour
+key ENTER
+wait 1000
+shot hour_running
+key BACK
+key BACK
+type 5
+key ENTER
+wait 5500
+shot done
+subtitle
+key ENTER
+shot after_done

@@ -1,0 +1,17 @@
+# STUDIO Code: scripts from /sd/janus/code, output on screen, a script that never ends
+open code
+shot code_empty
+key ESC
+copycode code/hello.luac
+copycode code/forever.luac
+open code
+shot code_list
+key DOWN
+key ENTER
+wait 300
+shot code_hello
+key ESC
+key UP
+key ENTER
+wait 2500
+shot code_forever

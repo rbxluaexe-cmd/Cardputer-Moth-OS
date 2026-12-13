@@ -1,0 +1,38 @@
+JANUS START HERE (this file is rewritten by the Cardputer; edit a copy if you want to keep changes)
+
+Hello! This drive is the microSD card inside your Cardputer running JANUS.
+Your own files are here too, exactly as you left them.
+
+1. INSTALL THE PC APP (JANUS Link)
+   Open the folder "PC app" next to this file.
+
+   Windows 10/11:
+     Double-click  JANUS-Link-setup.exe
+     It installs for your user only (no admin password needed).
+     If Windows SmartScreen says "Windows protected your PC", click
+     "More info" -> "Run anyway". The app is not code-signed yet.
+
+   Linux (64-bit):
+     Copy  JANUS-Link.AppImage  to your home folder, then:
+       chmod +x JANUS-Link.AppImage
+       ./JANUS-Link.AppImage
+     To talk to the Cardputer, your user must be in the "dialout" group
+     (Ubuntu/Mint: sudo usermod -aG dialout $USER, then log out and in).
+
+2. WHAT THE APP DOES
+   - Sets the Cardputer's clock from your PC (one click).
+   - Moves files between the PC and the Cardputer.
+   - Makes ringtones: write a melody or turn a song into an alarm sound.
+   - Takes screenshots of the Cardputer.
+
+3. LEAVING USB DRIVE MODE
+   First EJECT the drive on the PC:
+     Windows: click the USB icon near the clock -> Eject.
+     Linux: click the eject arrow next to the drive in the file manager.
+   The Cardputer then goes back to normal by itself (or press ESC).
+   Pulling the cable without ejecting can damage files on the card.
+
+4. GOOD TO KNOW
+   - Ringtones go in  janus/ringtones/  (.jrt, .wav or .mp3).
+   - Notes you move to the card are in  janus/notes/  (plain .txt).
+   - While in USB drive mode the Cardputer cannot use the card itself.

@@ -1,0 +1,7 @@
+mkdir /sd/empty
+open
+key ENTER
+key ENTER
+shot empty
+key ESC
+shot up

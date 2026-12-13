@@ -1,0 +1,19 @@
+# first open (empty tape), a few calculations, a fraction, a scientific result, preview
+open
+shot first
+type 2+3*4
+shot typing
+key ENTER
+type sin(30)+2^3
+shot preview
+key ENTER
+type 3/8
+key ENTER
+shot fraction
+type 2^40
+key ENTER
+type 7(4+5)
+shot scientific
+key ENTER
+type sqrt(2
+shot autoclose

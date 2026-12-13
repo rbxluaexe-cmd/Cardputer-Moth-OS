@@ -1,0 +1,17 @@
+# h:mm:ss for long tracks and "--:--" while the length is still unknown
+face studio
+mkmp3 /sd/music/long one.mp3 | A Very Long Mix | Some DJ | Marathon | 1
+mkmp3 /sd/music/nolen one.mp3 | Unknown Length | Streamer | Test | 1
+open
+key ENTER
+wait 800
+shot long_start
+key RIGHT x30
+shot long_seek
+key ESC
+key DOWN
+key ENTER
+wait 400
+shot nolen_early
+wait 1500
+shot nolen_late

@@ -1,0 +1,44 @@
+# Folders, ESC goes up, selection is remembered, long names, empty folder, 0 files, numeric sort, no tip when /sd/music exists.
+face studio
+mkmp3 /sd/music/Track 10.mp3 | | | | 
+mkmp3 /sd/music/Track 2.mp3 | | | | 
+mkmp3 /sd/music/track 1.MP3 | | | | 
+mkmp3 /sd/music/A very long file name that cannot possibly fit on a 240 pixel wide screen however hard it tries - remastered 2024 edition.mp3 | | | |
+mkfile /sd/music/notes.txt 100
+mkfile /sd/music/cover.jpg 100
+mkdir /sd/music/Rock
+mkdir /sd/music/Empty folder
+mkdir /sd/music/.hidden
+mkdir /sd/music/Rock/Deep
+mkmp3 /sd/music/Rock/Thunder.mp3 | Thunder Road | Storm Crew | Loud | 1
+mkmp3 /sd/music/Rock/Deep/Basement.wav | | | |
+mkmp3 /sd/music/Rock/Deep/Cellar.mp3 | | | |
+open
+shot root
+echo folders first, natural order: Empty folder, Rock, A very long..., track 1, Track 2, Track 10
+key ENTER
+wait 300
+shot empty_folder
+key ESC
+wait 300
+shot back_in_root
+key DOWN
+key ENTER
+wait 300
+shot rock
+key ENTER
+wait 300
+shot deep
+key ESC
+key ESC
+wait 300
+shot up_twice
+key DOWN x2
+shot long_name_selected
+key DOWN x4
+shot bottom
+key ESC
+wait 400
+echo should have left the app
+shot closed
+expect hold music 0

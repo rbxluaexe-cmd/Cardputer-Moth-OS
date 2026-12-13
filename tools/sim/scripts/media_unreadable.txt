@@ -1,0 +1,8 @@
+# the card is "mounted" but the root folder cannot be listed
+face studio
+rm /sd
+open
+shot unreadable
+key ESC
+wait 300
+shot closed

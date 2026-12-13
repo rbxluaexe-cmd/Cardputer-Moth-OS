@@ -1,0 +1,8 @@
+nosd
+open
+shot nocard
+key ENTER
+shot nocard_enter
+key DOWN
+key ENTER
+shot internal_ok

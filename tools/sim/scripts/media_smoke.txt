@@ -1,0 +1,5 @@
+face studio
+mkmp3 /sd/music/Aurora.mp3 | Aurora Borealis | The Northern Lights | Polar Nights | 1
+mkmp3 /sd/music/Beat Drop.mp3 | Beat Drop | DJ Neon | Club Tracks | 2
+open
+shot library

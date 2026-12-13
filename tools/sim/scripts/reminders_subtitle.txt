@@ -1,0 +1,50 @@
+# home subtitle in every state
+open
+echo empty:
+subtitle
+type Buy milk
+key ENTER
+echo only an undated to-do:
+subtitle
+type Dentist
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type 15
+type 30
+key ENTER
+key ESC
+wait 400
+echo one due today:
+subtitle
+type Call mum
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type 11
+type 0
+key ENTER
+key ESC
+wait 400
+echo two due today:
+subtitle
+key ESC
+time 2026-12-14 12:00
+echo one overdue (11:00 passed) and one today:
+subtitle
+time 2026-12-14 23:00
+echo two overdue:
+subtitle
+novalid
+echo clock not set, timed reminders exist:
+subtitle

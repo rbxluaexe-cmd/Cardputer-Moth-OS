@@ -1,0 +1,182 @@
+#include "jx_hal.h"
+#include <string.h>
+#include "driver/spi_master.h"
+#include "driver/ledc.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_st7789.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "driver/gpio.h"
+#include "freertos/semphr.h"
+
+namespace jx::hal {
+
+static const char *TAG = "display";
+static esp_lcd_panel_io_handle_t s_io;
+static esp_lcd_panel_handle_t s_panel;
+static uint16_t *s_fb;
+static SemaphoreHandle_t s_done;   // counting: one give per finished color transfer
+static int s_inflight;  // only touched by the drawing task
+static uint32_t s_frames;
+static uint8_t s_bl;
+
+static constexpr int kRowsPerChunk = 34;  // 240*34*2 = 16320 bytes per DMA transaction
+
+static bool IRAM_ATTR on_trans_done(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *)
+{
+    BaseType_t hp = pdFALSE;
+    xSemaphoreGiveFromISR(s_done, &hp);
+    return hp == pdTRUE;
+}
+
+// Backlight: LEDC 12-bit at 256 Hz (the frequency M5Stack uses on this board).
+static void bl_init()
+{
+    ledc_timer_config_t t = {};
+    t.speed_mode = LEDC_LOW_SPEED_MODE;
+    t.duty_resolution = LEDC_TIMER_12_BIT;
+    t.timer_num = LEDC_TIMER_3;
+    t.freq_hz = 256;
+    t.clk_cfg = LEDC_AUTO_CLK;
+    ledc_timer_config(&t);
+    ledc_channel_config_t c = {};
+    c.gpio_num = pin::LCD_BL;
+    c.speed_mode = LEDC_LOW_SPEED_MODE;
+    c.channel = LEDC_CHANNEL_7;
+    c.timer_sel = LEDC_TIMER_3;
+    c.duty = 0;
+    ledc_channel_config(&c);
+    ledc_fade_func_install(0);
+}
+
+static uint32_t bl_duty(uint8_t level)
+{
+    if (level == 0) return 0;
+    // Perceptual curve; the panel's LED driver needs ~6% duty to light at all (M5: offset 16/255).
+    float x = level / 255.0f;
+    float d = 0.06f + 0.94f * x * x;
+    return (uint32_t)(d * 4095.0f);
+}
+
+void backlight_set(uint8_t level, uint32_t fade_ms)
+{
+    s_bl = level;
+    uint32_t duty = bl_duty(level);
+    if (fade_ms == 0) {
+        ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_7, duty);
+        ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_7);
+    } else {
+        ledc_set_fade_with_time(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_7, duty, fade_ms);
+        ledc_fade_start(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_7, LEDC_FADE_NO_WAIT);
+    }
+}
+
+uint8_t backlight_get() { return s_bl; }
+
+esp_err_t display_init()
+{
+    if (s_panel) return ESP_OK;
+    s_done = xSemaphoreCreateCounting(16, 0);
+    s_fb = (uint16_t *)heap_caps_calloc(W * H, 2, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    if (!s_fb) return ESP_ERR_NO_MEM;
+    gpio_hold_dis((gpio_num_t)pin::LCD_BL);  // was held low through deep sleep
+    bl_init();
+
+    spi_bus_config_t bus = {};
+    bus.mosi_io_num = pin::LCD_MOSI;
+    bus.miso_io_num = -1;
+    bus.sclk_io_num = pin::LCD_SCK;
+    bus.quadwp_io_num = -1;
+    bus.quadhd_io_num = -1;
+    bus.max_transfer_sz = W * kRowsPerChunk * 2;
+    ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &bus, SPI_DMA_CH_AUTO));
+
+    esp_lcd_panel_io_spi_config_t io = {};
+    io.cs_gpio_num = pin::LCD_CS;
+    io.dc_gpio_num = pin::LCD_DC;
+    io.spi_mode = 0;
+    io.pclk_hz = 40 * 1000 * 1000;
+    io.trans_queue_depth = 8;
+    io.on_color_trans_done = on_trans_done;
+    io.lcd_cmd_bits = 8;
+    io.lcd_param_bits = 8;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI3_HOST, &io, &s_io));
+
+    esp_lcd_panel_dev_config_t pc = {};
+    pc.reset_gpio_num = pin::LCD_RST;
+    pc.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
+    pc.bits_per_pixel = 16;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(s_io, &pc, &s_panel));
+    esp_lcd_panel_reset(s_panel);
+    esp_lcd_panel_init(s_panel);
+    esp_lcd_panel_invert_color(s_panel, true);
+    // Landscape: 135x240 portrait panel at (52,40) in 240x320 ST7789 RAM -> MV|MX with gap (40,53).
+    esp_lcd_panel_swap_xy(s_panel, true);
+    esp_lcd_panel_mirror(s_panel, true, false);
+    esp_lcd_panel_set_gap(s_panel, 40, 53);
+    // Clear panel RAM before turning it on so no garbage flashes.
+    memset(s_fb, 0, W * H * 2);
+    display_push_rows(0, H);
+    display_wait();
+    esp_lcd_panel_disp_on_off(s_panel, true);
+    ESP_LOGI(TAG, "ST7789 240x135 @40MHz ready");
+    return ESP_OK;
+}
+
+uint16_t *framebuffer() { return s_fb; }
+
+void display_push_rows(int y0, int y1)
+{
+    if (!s_panel) return;
+    if (y0 < 0) y0 = 0;
+    if (y1 > H) y1 = H;
+    for (int y = y0; y < y1; y += kRowsPerChunk) {
+        int ye = y + kRowsPerChunk < y1 ? y + kRowsPerChunk : y1;
+        s_inflight++;
+        esp_lcd_panel_draw_bitmap(s_panel, 0, y, W, ye, s_fb + y * W);
+    }
+    s_frames++;
+}
+
+void display_push_buf(int y0, int y1, const uint16_t *rows)
+{
+    if (!s_panel || !rows) return;
+    if (y0 < 0) y0 = 0;
+    if (y1 > H) y1 = H;
+    // Count finished pushes now (without waiting): a game pushes 10 bands a frame and calls display_wait() only at
+    // the end, so the done-semaphore (max 16) would overflow and the count would drift.
+    while (s_inflight > 0 && xSemaphoreTake(s_done, 0) == pdTRUE) s_inflight--;
+    for (int y = y0; y < y1; y += kRowsPerChunk) {
+        int ye = y + kRowsPerChunk < y1 ? y + kRowsPerChunk : y1;
+        s_inflight++;
+        esp_lcd_panel_draw_bitmap(s_panel, 0, y, W, ye, rows + (size_t)(y - y0) * W);
+    }
+    if (y1 >= H) s_frames++;  // the bottom band ends a frame (display_frames() keeps counting during a game)
+}
+
+void display_wait()
+{
+    while (s_inflight > 0) {
+        if (xSemaphoreTake(s_done, pdMS_TO_TICKS(100)) == pdTRUE) s_inflight--;
+        else { ESP_LOGW(TAG, "push timeout"); s_inflight = 0; }
+    }
+}
+
+void display_sleep(bool sleep)
+{
+    if (!s_panel) return;
+    display_wait();
+    if (sleep) {
+        backlight_set(0);
+        esp_lcd_panel_disp_on_off(s_panel, false);
+        esp_lcd_panel_disp_sleep(s_panel, true);
+    } else {
+        esp_lcd_panel_disp_sleep(s_panel, false);
+        esp_lcd_panel_disp_on_off(s_panel, true);
+    }
+}
+
+uint32_t display_frames() { return s_frames; }
+
+}  // namespace jx::hal

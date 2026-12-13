@@ -1,0 +1,14 @@
+# the clock is not set: dates can't be chosen, plain to-dos still work
+novalid
+open
+shot empty_novalid
+type Buy a notebook
+key ENTER
+key ENTER
+key DOWN
+shot editor_novalid
+key ENTER
+shot toast_novalid
+key ESC
+shot list_novalid
+subtitle

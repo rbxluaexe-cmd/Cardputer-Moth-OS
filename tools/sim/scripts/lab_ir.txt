@@ -1,0 +1,54 @@
+# IR remote: presets, every button, hold-to-repeat, nothing is sent without a key press, release on leaving
+face studio
+open
+key DOWN x2
+key ENTER
+wait 300
+expect lab irsends 0
+shot ir_samsung
+# Samsung TV: power 0x02, then Vol+ (RIGHT) 0x07
+key ENTER
+expect lab ir Samsung 7 2
+shot ir_sent
+key RIGHT
+key ENTER
+expect lab ir Samsung 7 7
+key DOWN
+key ENTER
+expect lab ir Samsung 7 0x0B
+key LEFT
+key ENTER
+expect lab ir Samsung 7 0x0F
+key UP
+key RIGHT x2
+key ENTER
+expect lab ir Samsung 7 0x12
+key DOWN
+key ENTER
+expect lab ir Samsung 7 0x10
+shot ir_chdown
+# LG TV
+key TAB
+key UP
+key LEFT x2
+key ENTER
+expect lab ir NEC 4 8
+shot ir_lg
+key RIGHT
+key ENTER
+expect lab ir NEC 4 2
+# holding ENTER repeats (each repeat sends again, with a repeat code)
+expect lab irsends 8
+holdenter 4
+shot ir_hold
+expect lab irrep 1
+# Sony TV
+key TAB
+key UP
+key LEFT x2
+key ENTER
+expect lab ir Sony12 1 21
+shot ir_sony
+key ESC
+wait 400
+expect lab idle

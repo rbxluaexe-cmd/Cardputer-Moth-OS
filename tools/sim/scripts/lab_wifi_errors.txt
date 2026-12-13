@@ -1,0 +1,23 @@
+# Wi-Fi errors: radio does not start, no memory, nothing found; leaving cleans up
+face studio
+wifi fail start
+open
+key ENTER
+wait 3200
+shot wifierr_nostart
+wifi fail mem
+key r
+wait 3200
+shot wifierr_nomem
+wifi fail none
+key r
+wait 3200
+shot wifierr_empty
+wifi add Solo | -70 | 6 | 3
+key r
+wait 3200
+shot wifierr_one
+key ESC
+key ESC
+wait 100
+expect lab idle

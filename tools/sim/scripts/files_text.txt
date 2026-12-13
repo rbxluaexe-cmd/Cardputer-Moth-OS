@@ -1,0 +1,46 @@
+# text viewer: plain, UTF-8, invalid bytes, wrapping, big file (32 KB cap), empty, binary-ish
+mktext /sd/t/short.txt | Hello world\nsecond line\tindented\r\nthird after CRLF\n\nlast
+mktext /sd/t/utf.txt | Caff\xC3\xA8 \xC3\xA0 la cr\xC3\xA8me, \xE2\x82\xAC5, \xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E smile \xF0\x9F\x98\x80 end\nbad \xFF\xFE bytes \xC3 here \xE0\x80\x80 and \x01 ctrl
+mktext /sd/t/long.txt | This is one very long paragraph without any newline so it must be word wrapped by the viewer across several lines of the small screen; Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious is a long word that must break inside. Bye.
+mklines /sd/t/big.txt 3000
+mkfile /sd/t/empty.txt 0
+mktext /sd/t/bin.json | {"a":\x00\x01\x02\xFF\xFF binary\x00}
+open
+key ENTER
+key ENTER
+shot t_list
+key ENTER
+wait 2500
+shot big_top
+key . x3
+shot big_down3
+key DOWN
+shot big_page
+key RIGHT
+shot big_page2
+key DOWN x2000
+shot big_end
+key ;
+shot big_end_up
+key ESC
+key .
+key ENTER
+shot t_binary
+key ESC
+key .
+key ENTER
+shot t_empty
+key ESC
+key .
+key ENTER
+shot t_long
+key ESC
+key .
+key ENTER
+shot t_short
+key ESC
+key .
+key ENTER
+shot t_utf
+key ESC
+shot t_back

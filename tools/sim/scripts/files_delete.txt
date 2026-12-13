@@ -1,0 +1,28 @@
+# delete: ENTER=yes deletes, ESC=no keeps; an empty folder can go
+mkfile /sd/a/keep.txt 10
+mkfile /sd/a/gone.txt 10
+mkdir /sd/a/emptydir
+open
+key ENTER
+key ENTER
+shot start
+key d
+shot confirm_empty_dir
+key ESC
+expect file /sd/a/emptydir 1
+key d
+key ENTER
+wait 300
+shot deleted_dir
+expect file /sd/a/emptydir 0
+key d
+shot confirm_file
+key ESC
+shot no_kept
+expect file /sd/a/gone.txt 1
+key d
+key ENTER
+wait 300
+shot deleted_file
+expect file /sd/a/gone.txt 0
+expect file /sd/a/keep.txt 1

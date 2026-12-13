@@ -1,0 +1,35 @@
+# DEG / RAD toggle, trig exactness, studio face
+open
+type sin(30)
+key ENTER
+type tan(45)
+key ENTER
+type cos(pi
+shot deg
+key TAB
+shot rad_preview
+key ENTER
+type sin(pi/6)
+key ENTER
+type asin(1)
+key ENTER
+shot rad
+face studio
+key TAB
+type 1/3
+key ENTER
+type 0.0000123*10^-3
+key ENTER
+shot studio_tape
+type 5/0
+key ENTER
+shot studio_error
+key DEL
+key F1
+shot studio_help
+key RIGHT
+key DOWN x4
+shot studio_help_sel
+key ESC
+key UP
+shot studio_pick

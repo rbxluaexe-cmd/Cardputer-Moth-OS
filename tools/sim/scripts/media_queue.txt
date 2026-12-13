@@ -1,0 +1,57 @@
+# Auto-advance, end of queue, repeat all / one, a long track with h:mm:ss, a track whose length is unknown at first.
+face studio
+mkmp3 /sd/music/a short.mp3 | Short A | Tester | Beeps | 1
+mkmp3 /sd/music/b short.mp3 | Short B | Tester | Beeps | 2
+mkmp3 /sd/music/c short.mp3 | Short C | Tester | Beeps | 3
+open
+key ENTER
+wait 500
+expect path a short
+shot a_playing
+wait 6200
+expect path b short
+expect music playing
+wait 6200
+expect path c short
+shot c_playing
+wait 6200
+echo end of queue, repeat off: stops
+expect music ended
+expect hold music 0
+shot end_of_queue
+key ENTER
+wait 500
+echo ENTER restarts the last track
+expect path c short
+expect music playing
+expect hold music 1
+key r
+shot repeat_all
+wait 6200
+echo repeat all wraps to the first
+expect path a short
+key r
+shot repeat_one
+wait 6200
+echo repeat one restarts the same track
+expect path a short
+expect music playing
+key r
+key n
+wait 500
+expect path b short
+key n
+wait 500
+expect path c short
+key n
+wait 500
+echo manual next wraps to the first
+expect path a short
+key p
+wait 500
+echo previous inside the first 3 s of the first track restarts it (repeat off)
+expect path a short
+wait 4000
+key p
+wait 300
+expect pos <=1000

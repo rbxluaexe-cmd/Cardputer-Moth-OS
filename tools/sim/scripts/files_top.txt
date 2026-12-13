@@ -1,0 +1,15 @@
+# top level: two places with used/free space; ENTER opens one; ESC at the top leaves the app
+open
+shot top
+key DOWN
+shot top_internal
+key ENTER
+shot internal_root
+key ESC
+key UP
+key ENTER
+shot sd_root
+key ESC
+shot back_top
+key ESC
+shot closed

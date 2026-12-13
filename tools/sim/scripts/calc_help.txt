@@ -1,0 +1,21 @@
+# help overlay: keys page, functions page (insert sqrt), symbols page
+open
+type 5+
+key F1
+shot help_keys
+key DOWN x5
+shot help_keys_scrolled
+key RIGHT
+shot help_functions
+key DOWN x9
+shot help_functions_sel
+key ENTER
+shot inserted
+type 16)
+shot inserted_preview
+key ENTER
+type ?
+key RIGHT x2
+shot help_symbols
+key ESC
+shot back

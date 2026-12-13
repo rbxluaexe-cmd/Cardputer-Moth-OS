@@ -1,0 +1,44 @@
+# Glowmaze to the end: collect every gem (teleport shortcut), the portal opens, win, best time saved, play again
+copygame glowmaze
+open
+key ENTER
+wait 300
+expect game running
+gamepos ball
+hold up 1500
+wait 1500
+gamepos ball
+gametp ball mesh:gem
+wait 200
+expect beep 970
+gametp ball mesh:gem
+wait 200
+gametp ball mesh:gem
+wait 200
+gametp ball mesh:gem
+wait 200
+gametp ball mesh:gem
+wait 200
+gametp ball mesh:gem
+wait 200
+gametp ball mesh:gem
+wait 200
+shot seven
+gametp ball mesh:gem
+wait 300
+expect beep 520
+shot portal_open
+gametp ball portal
+wait 300
+expect beep 1320
+shot won
+key ESC
+key DOWN x2
+key ENTER
+wait 300
+expect game ended
+cat /sd/janus/games/glowmaze/save.dat
+key ENTER
+wait 300
+expect game running
+shot best_shown

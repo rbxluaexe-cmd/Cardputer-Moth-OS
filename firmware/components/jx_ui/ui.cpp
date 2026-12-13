@@ -1,0 +1,380 @@
+#include "jx_ui.h"
+#include <math.h>
+#include <string.h>
+
+namespace jx::ui {
+
+// ---------------- easing ----------------
+float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+float ease(Ease e, float t)
+{
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    switch (e) {
+        case Ease::Linear: return t;
+        case Ease::OutCubic: { float u = 1 - t; return 1 - u * u * u; }
+        case Ease::InOutCubic: return t < 0.5f ? 4 * t * t * t : 1 - powf(-2 * t + 2, 3) / 2;
+        case Ease::OutQuint: { float u = 1 - t; return 1 - u * u * u * u * u; }
+        case Ease::OutBack: { const float c1 = 1.70158f, c3 = c1 + 1; float u = t - 1; return 1 + c3 * u * u * u + c1 * u * u; }
+        case Ease::Spring: return 1 - cosf(t * 4.5f * 3.14159265f) * expf(-t * 6.0f);
+    }
+    return t;
+}
+
+void Tween::start(float target, uint16_t ms, Ease ease_fn)
+{
+    from = value;
+    to = target;
+    dur_ms = ms ? ms : 1;
+    t_ms = 0;
+    e = ease_fn;
+}
+
+bool Tween::step(uint32_t dt_ms)
+{
+    if (t_ms >= dur_ms) { value = to; return false; }
+    uint32_t t = t_ms + dt_ms;
+    t_ms = (uint16_t)(t > dur_ms ? dur_ms : t);
+    value = lerp(from, to, ease(e, (float)t_ms / dur_ms));
+    return t_ms < dur_ms;
+}
+
+// ---------------- theme / status ----------------
+static const Theme *s_theme;
+static Status s_status;
+void set_theme(const Theme *t) { s_theme = t; request_redraw(); }
+const Theme &theme() { return *s_theme; }
+
+void set_status(const Status &st)
+{
+    if (memcmp(&st, &s_status, sizeof st) != 0) {
+        s_status = st;
+        request_redraw();
+    }
+}
+const Status &status() { return s_status; }
+
+// ---------------- stack ----------------
+static constexpr int kMaxDepth = 12;
+static Screen *s_stack[kMaxDepth];
+static int s_depth;
+static bool s_dirty = true;
+static KeyHook s_hook;
+
+// transition state
+static Screen *s_from;          // screen being covered or popped
+static bool s_from_owned;       // delete s_from when the transition ends (pop)
+static Transition s_tr = Transition::None;
+static bool s_tr_back;          // pop direction
+static Tween s_tr_t;
+
+// toast
+static char s_toast[64];
+static uint32_t s_toast_until, s_toast_start;
+static uint32_t s_now;
+
+void Screen::invalidate() { s_dirty = true; }
+void request_redraw() { s_dirty = true; }
+Screen *top() { return s_depth ? s_stack[s_depth - 1] : nullptr; }
+int depth() { return s_depth; }
+void set_key_hook(KeyHook h) { s_hook = h; }
+
+// Screens are never deleted while one of their own methods may still be running (a dialog that pops
+// itself from key(), a busy screen from update()): they are parked here and freed at the next step().
+static Screen *s_dead[kMaxDepth + 2];
+static int s_ndead;
+static void retire(Screen *s)
+{
+    if (!s) return;
+    if (s_ndead < (int)(sizeof s_dead / sizeof s_dead[0])) s_dead[s_ndead++] = s;
+    else delete s;  // cannot happen in practice (bounded by stack depth)
+}
+static void flush_dead()
+{
+    while (s_ndead) delete s_dead[--s_ndead];
+}
+
+static void finish_transition()
+{
+    if (s_from && s_from_owned) retire(s_from);
+    s_from = nullptr;
+    s_from_owned = false;
+    s_tr = Transition::None;
+    s_dirty = true;  // the last transition step must still produce one final, exact frame
+}
+
+static void begin(Screen *from, bool owned, Transition t, bool back)
+{
+    finish_transition();
+    if (!from || t == Transition::None || !s_theme) {
+        if (from && owned) retire(from);
+        s_dirty = true;
+        return;
+    }
+    s_from = from;
+    s_from_owned = owned;
+    s_tr = t;
+    s_tr_back = back;
+    s_tr_t.snap(0);
+    s_tr_t.start(1, s_theme->anim_ms, s_theme->ease);
+    s_dirty = true;
+}
+
+void push(Screen *s, Transition t)
+{
+    if (!s) return;
+    if (s_depth >= kMaxDepth) { delete s; return; }
+    Screen *prev = top();
+    if (prev) prev->leave();
+    s_stack[s_depth++] = s;
+    s->enter();
+    begin(prev, false, s->modal() ? Transition::None : t, false);
+}
+
+void pop(Transition t)
+{
+    if (s_depth <= 1) return;  // never pop the home screen
+    Screen *old = s_stack[--s_depth];
+    old->leave();
+    top()->enter();
+    begin(old, true, old->modal() ? Transition::None : t, true);
+}
+
+void replace(Screen *s, Transition t)
+{
+    if (!s) return;
+    if (!s_depth) { push(s, t); return; }
+    Screen *old = s_stack[s_depth - 1];
+    old->leave();
+    s_stack[s_depth - 1] = s;
+    s->enter();
+    begin(old, true, t, false);
+}
+
+void pop_to_root()
+{
+    if (s_depth <= 1) return;
+    Screen *old = s_stack[s_depth - 1];
+    old->leave();
+    for (int i = s_depth - 2; i >= 1; i--) retire(s_stack[i]);
+    s_depth = 1;
+    top()->enter();
+    begin(old, true, Transition::Slide, true);
+}
+
+void toast(const char *msg, uint16_t ms)
+{
+    strncpy(s_toast, msg, sizeof s_toast - 1);
+    s_toast[sizeof s_toast - 1] = 0;
+    s_toast_start = s_now;
+    s_toast_until = s_now + ms;
+    s_dirty = true;
+}
+
+bool needs_frame()
+{
+    if (s_dirty || s_tr != Transition::None) return true;
+    if (s_toast_until && s_now < s_toast_until + 200) return true;
+    Screen *t = top();
+    return t && t->animating();
+}
+
+// ---------------- drawing ----------------
+void draw_bg(Canvas &c, Rect r, uint32_t t_ms)
+{
+    const Theme &th = theme();
+    if (th.paint_bg) th.paint_bg(c, r, t_ms);
+    else c.fillRect(r.x, r.y, r.w, r.h, th.bg);
+}
+
+void draw_battery(Canvas &c, int x, int y, uint8_t pct, bool charging, Color fg)
+{
+    // 18x9 body + 2px nub, rounded; fill level; bolt when charging.
+    const Theme &th = theme();
+    Color fill = pct <= 15 ? th.danger : (charging ? th.ok : fg);
+    c.roundRect(x, y, 18, 9, 2, fg, 1);
+    c.fillRect(x + 18, y + 3, 2, 3, fg);
+    int w = (pct * 14 + 50) / 100;
+    if (w > 0) c.fillRoundRect(x + 2, y + 2, w, 5, 1, fill);
+    if (charging) {
+        float bx = x + 9, by = y + 4.5f;
+        const float bolt[] = {bx + 1, by - 4, bx - 3, by + 0.5f, bx, by + 0.5f, bx - 1, by + 4, bx + 3, by - 0.5f, bx, by - 0.5f};
+        c.fillPolygon(bolt, 6, th.bg);
+        c.fillPolygon(bolt, 6, fg, 220);
+    }
+}
+
+void draw_status_bar(Canvas &c, Rect r)
+{
+    const Theme &th = theme();
+    const Status &st = s_status;
+    const Font &f = *th.f_status;
+    int ty = r.y + (r.h - f.line_height) / 2;
+    Color fg = th.text;
+    // time (left)
+    if (st.time_valid) {
+        int w = c.text(f, r.x + 6, ty, st.time, fg);
+        if (st.ampm[0]) c.text(f, r.x + 8 + w, ty, st.ampm, th.text_dim);
+    } else {
+        c.text(f, r.x + 6, ty, "--:--", th.text_dim);
+    }
+    // right cluster: battery %, battery icon, indicators
+    int x = r.x + r.w - 6 - 20;
+    draw_battery(c, x, r.y + (r.h - 9) / 2, st.battery, st.charging, fg);
+    char pct[6];
+    int n = 0;
+    int v = st.battery;
+    if (v >= 100) pct[n++] = '1', pct[n++] = '0', pct[n++] = '0';
+    else { if (v >= 10) pct[n++] = (char)('0' + v / 10); pct[n++] = (char)('0' + v % 10); }
+    pct[n++] = '%';
+    pct[n] = 0;
+    x -= Canvas::textWidth(f, pct) + 4;
+    c.text(f, x, ty, pct, th.text_dim);
+    float cy = r.y + r.h / 2.0f;
+    if (st.alarm) {  // small bell
+        x -= 12;
+        c.fillCircle(x + 5, cy - 0.5f, 3.5f, th.text_dim);
+        c.fillRect(x + 1, (int)cy, 9, 2, th.text_dim);
+        c.fillCircle(x + 5, cy + 3, 1.2f, th.text_dim);
+    }
+    if (st.timer) {  // small hourglass: the countdown timer is running
+        x -= 11;
+        c.fillTriangle(x + 1, cy - 4.5f, x + 9, cy - 4.5f, x + 5, cy, th.text_dim);
+        c.fillTriangle(x + 5, cy, x + 1, cy + 4.5f, x + 9, cy + 4.5f, th.text_dim);
+    }
+    if (st.wifi) {  // three arcs
+        x -= 13;
+        for (int i = 0; i < 3; i++) c.arc(x + 6, cy + 4, 2.0f + i * 2.6f, 1.3f, -45, 45, th.text_dim);
+    }
+    // title (center)
+    Screen *t = top();
+    if (t && t->title()) {
+        const char *ti = t->title();
+        int tw = Canvas::textWidth(f, ti);
+        c.text(f, r.x + (r.w - tw) / 2, ty, ti, th.text_dim);
+    }
+}
+
+static Rect content_rect(Screen *s)
+{
+    const Theme &th = theme();
+    if (!s || s->fullscreen()) return {0, 0, 240, 135};
+    return {0, (int16_t)th.status_h, 240, (int16_t)(135 - th.status_h)};
+}
+
+static void draw_screen(Canvas &c, Screen *s, int dx, int dy)
+{
+    if (!s) return;
+    Rect a = content_rect(s);
+    a.x = (int16_t)(a.x + dx);
+    a.y = (int16_t)(a.y + dy);
+    c.pushClip(a);
+    s->draw(c, a);
+    c.popClip();
+}
+
+static void draw_stack_top(Canvas &c, Screen *s, int dx, int dy)
+{
+    // While a screen is offset by a transition it needs its own backdrop (the frame's bg only covers 0,0).
+    if (s && !s->modal() && (dx || dy)) {
+        Rect r = {(int16_t)dx, (int16_t)dy, 240, 135};
+        c.pushClip(r);
+        draw_bg(c, r, s_now);
+        c.popClip();
+    }
+    // Modal screens draw over the one below them (dimmed).
+    if (s && s->modal() && s_depth >= 2 && s == top()) {
+        draw_screen(c, s_stack[s_depth - 2], dx, dy);
+        c.darken({0, 0, 240, 135}, 110);
+    }
+    draw_screen(c, s, dx, dy);
+}
+
+static void draw_toast(Canvas &c)
+{
+    if (!s_toast_until) return;
+    if (s_now > s_toast_until + 200) { s_toast_until = 0; return; }
+    const Theme &th = theme();
+    float in = (s_now - s_toast_start) / 160.0f;
+    float out = (s_toast_until + 200 - s_now) / 200.0f;
+    float k = ease(Ease::OutCubic, in < 1 ? in : 1) * (out < 1 ? out : 1);
+    const Font &f = *th.f_body;
+    int tw = Canvas::textWidth(f, s_toast);
+    int w = tw + 20, h = f.line_height + 8;
+    int x = (240 - w) / 2;
+    int y = (int)(135 - (h + 6) * k);
+    c.fillRoundRect(x, y, w, h, h / 2, th.text, (uint8_t)(235 * k));
+    c.text(f, x + 10, y + 4, s_toast, th.bg, Align::Left, (uint8_t)(255 * k));
+}
+
+void feed(const KeyEvent &k)
+{
+    flush_dead();  // safe here: no screen code is on the stack, and a burst of keys never fills the list
+    if (!s_theme || !s_depth) return;
+    bool used = s_hook && s_hook(k);
+    if (!used && s_tr != Transition::None && (k.flags & KF_DOWN)) {
+        s_tr_t.t_ms = s_tr_t.dur_ms;  // a key during a transition finishes it instantly (no lag)
+        finish_transition();
+    }
+    if (!used && top()) used = top()->key(k);
+    s_dirty = true;
+}
+
+bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms)
+{
+    s_now = now_ms;
+    if (key) feed(*key);
+    flush_dead();
+    if (!s_theme || !s_depth) return false;
+    if (top()) top()->update(dt_ms);
+    if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
+    if (!needs_frame()) return false;
+    s_dirty = false;
+
+    Screen *cur = top();
+    c.resetClip();
+    if (s_tr == Transition::None) {
+        draw_bg(c, {0, 0, 240, 135}, now_ms);
+        draw_stack_top(c, cur, 0, 0);
+    } else {
+        float p = s_tr_t.value;  // 0 -> 1
+        draw_bg(c, {0, 0, 240, 135}, now_ms);
+        switch (s_tr) {
+            case Transition::Slide: {
+                // push: new slides in from the right, old drifts left (parallax); pop mirrors it.
+                int W = 240;
+                if (!s_tr_back) {
+                    draw_stack_top(c, s_from, (int)(-W * 0.35f * p), 0);
+                    c.darken({0, 0, 240, 135}, (uint8_t)(90 * p));
+                    draw_stack_top(c, cur, (int)(W * (1 - p)), 0);
+                } else {
+                    draw_stack_top(c, cur, (int)(-W * 0.35f * (1 - p)), 0);
+                    c.darken({0, 0, 240, 135}, (uint8_t)(90 * (1 - p)));
+                    draw_stack_top(c, s_from, (int)(W * p), 0);
+                }
+                break;
+            }
+            case Transition::SlideUp: {
+                int H = 135;
+                if (!s_tr_back) { draw_stack_top(c, s_from, 0, 0); draw_stack_top(c, cur, 0, (int)(H * (1 - p))); }
+                else { draw_stack_top(c, cur, 0, 0); draw_stack_top(c, s_from, 0, (int)(H * p)); }
+                break;
+            }
+            default: {  // Fade / Zoom: dip through the background
+                if (p < 0.5f) { draw_stack_top(c, s_from, 0, 0); c.darken({0, 0, 240, 135}, (uint8_t)(255 * p * 2)); }
+                else { draw_stack_top(c, cur, 0, 0); c.darken({0, 0, 240, 135}, (uint8_t)(255 * (1 - p) * 2)); }
+                break;
+            }
+        }
+    }
+    if (!cur->fullscreen()) {
+        const Theme &th = theme();
+        Rect sb = {0, 0, 240, (int16_t)th.status_h};
+        draw_status_bar(c, sb);
+    }
+    draw_toast(c);
+    return true;
+}
+
+}  // namespace jx::ui

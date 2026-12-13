@@ -1,0 +1,16 @@
+# first use: empty state, then write a first note
+time 2026-12-12 17:50
+open
+shot empty
+key ENTER
+wait 300
+shot editor_blank
+type Shopping list
+key ENTER
+type milk, eggs; flour
+wait 400
+shot first_text
+key ESC
+wait 400
+shot back_in_list
+subtitle

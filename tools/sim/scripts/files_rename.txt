@@ -1,0 +1,59 @@
+# rename (text prompt), case-only rename, clash, bad characters, new folder
+mkfile /sd/old.txt 10
+mkfile /sd/other.txt 10
+open
+key ENTER
+key ;
+key ;
+key r
+shot prompt
+key BACK x7
+type new name.txt
+shot typed
+key ENTER
+wait 300
+shot renamed
+expect file /sd/new name.txt 1
+expect file /sd/old.txt 0
+# case only
+key r
+key BACK x12
+type NEW Name.TXT
+key ENTER
+wait 300
+shot case_only
+expect file /sd/NEW Name.TXT 1
+# clash with other.txt
+key r
+key BACK x12
+type other.txt
+key ENTER
+shot clash
+expect file /sd/NEW Name.TXT 1
+# bad character
+key r
+key BACK x12
+type a:b
+key ENTER
+shot badchar
+# cancel
+key r
+key ESC
+expect file /sd/NEW Name.TXT 1
+# new folder
+key m
+type Photos
+shot mkdir_prompt
+key ENTER
+wait 300
+shot mkdir_done
+expect file /sd/Photos 1
+# duplicate folder
+key m
+type photos
+key ENTER
+shot mkdir_dup
+# empty name
+key m
+key ENTER
+shot mkdir_empty

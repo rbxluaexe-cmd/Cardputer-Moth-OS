@@ -1,0 +1,248 @@
+# STUDIO face: everything again, bold.
+time 2026-12-14 10:20
+open
+key ENTER
+key ENTER
+type Italiano
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type Matematica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Inglese
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+type Storia
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+type Ed. Fisica
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+type Informatica
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+type Scienze
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x4
+key ENTER
+key DOWN
+key ENTER
+key DOWN x5
+key ENTER
+key RIGHT
+key UP x5
+key ENTER
+key DOWN x6
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key RIGHT
+key UP x4
+key ENTER
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+key o
+key DOWN
+key ENTER
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 14
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type 12
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Palestra
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 1
+key ENTER
+key ESC
+key DOWN
+key ENTER
+key DOWN x2
+key ENTER
+type Lab 2
+key ENTER
+key ESC
+key ESC
+key UP
+key ENTER
+key DOWN x2
+key ENTER
+type 1010
+key ENTER
+type 1100
+key ENTER
+key DOWN x2
+key ENTER
+type 1210
+key ENTER
+type 1300
+key ENTER
+key ESC
+key ESC
+face studio
+shot s_today
+key DOWN x2
+shot s_cursor
+key TAB
+shot s_week
+key ENTER
+shot s_picker
+key ESC
+key ESC
+key o
+shot s_setup
+key DOWN
+key ENTER
+shot s_subjects
+key ENTER
+shot s_subject_editor
+key DOWN x3
+key ENTER
+shot s_colour
+key ESC
+key ESC
+key ESC
+key UP
+key ENTER
+shot s_bell
+key ESC
+key ESC
+key ESC
+time 2026-12-14 10:05
+open
+shot s_break
+key ESC
+time 2026-12-14 10:20
+open
+key DOWN
+shot s_now
+key ESC
+face school
+time 2026-12-14 07:40
+open
+shot x_before

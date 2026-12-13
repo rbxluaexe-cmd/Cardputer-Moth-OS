@@ -1,0 +1,23 @@
+# Every GAME_API.md call once (tests/api fixture prints "API OK"), input.pressed / input.down, the save file
+copygame tests/api
+open
+key ENTER
+wait 300
+expect game running
+expect gameprint API OK
+expect beep 440
+shot api
+key p
+wait 50
+expect gameprint pressed p
+hold o 100
+wait 200
+expect gameprint down o
+gamestat
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0
+cat /sd/janus/games/api/save.dat

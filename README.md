@@ -1,0 +1,193 @@
+# Moth OS (working name: JANUS)
+
+<img src="brand/moth-clean.jpg" alt="Moth OS logo" width="360">
+
+Custom firmware for the M5Stack Cardputer ADV. Early work in progress: the screens and the PC app still say JANUS,
+and the single-system Lite edition described in [MOTH.md](MOTH.md) is not built yet.
+
+JANUS turns the Cardputer ADV into a pocket computer with two separate systems behind one boot menu:
+
+- **SCHOOL**: calm and quiet. Paper look, thin line icons, soft motion, silent keys by default.
+- **STUDIO**: bold. Workbench look, chunky icons, snappy motion, for experiments, media, games and code.
+
+Status: **phases 1 to 6 of 7 run on the device** (dual boot, school apps, file transfer, media player, hardware
+experiments, 3D engine and Luau games). Phase 7 (Scratch, micro:bit) is not started; see "Not done yet".
+
+## Boot menu and system basics (phase 1)
+
+| Feature | Notes |
+|---|---|
+| Boot menu | Both faces on one screen, split by a diagonal. First frame about 0.2 s after power-on. Auto-starts the last used (or default) system after 5 s; any key stops the countdown. |
+| Two systems | SCHOOL and STUDIO are separate firmware images. Switching restarts into the other one (about 1 s). |
+| Clock + battery on every screen | Status bar: time, battery %, charging, alarm bell, Wi-Fi. |
+| Alarms | Up to 8, each with time, repeat days, label, ringtone (10 built-in or files on the SD card, previewed as you scroll), snooze, volume, fade-in. They ring in both systems. |
+| Deep sleep | Screen, radios and CPU off; only the clock keeps running. An alarm or a key press wakes it, straight back into the system that went to sleep. |
+| Night clock | Big dim warm digits, very low backlight, slower CPU. Up/Down change brightness. |
+| Settings | Wi-Fi (scan, join with password, saved networks), date and time (internet, manual, time zone, 12/24 h), display, sound, power, startup, about. |
+| Console tools | `fs ls <dir>`, `fs rm <path>` (only inside JANUS's own `/data/` and `/sd/janus/`), `timer`, `rem`, `usb`. |
+| Time from the PC | Over USB: `python -I tools/jx.py cmd "time set <epoch>"`. The PC app (phase 3) will do this with one click. |
+| Safety | A missing SD card or Wi-Fi gives a clear message, never a freeze. Slow Wi-Fi work runs in the background with a spinner. A crash restarts into the boot menu with a notice. |
+
+## SCHOOL apps (phase 2)
+
+| App | What it does |
+|---|---|
+| Notes | Plain-text notes with word wrap, word-by-word moves (Ctrl+arrows), page up/down, autosave. Saved in internal storage (about 850 KB, room for hundreds of notes); a note can be moved to the SD card's `janus/notes/` folder. Your own files on the card are never touched. |
+| Calculator | Type a whole expression (`sin(30)+2^3`), result preview as you type, fractions (`3/8 = 0.375 = 3/8`), powers of ten, DEG/RAD, history that survives restarts, a help page of functions. |
+| Timer | Countdown with presets or typed time, stopwatch with laps, Pomodoro (focus/short/long break, count per day). It keeps running when you leave the app or switch systems, and rings even after deep sleep. |
+| Timetable | A week of lessons with subjects, rooms and colours; "now" and "next" on the home screen. |
+| Reminders | To-dos and dated reminders, repeats (daily, weekdays, weekly, monthly), overdue list, snooze. A time set in the past shows as overdue instead of ringing at once. |
+
+Alarm, timer and reminder share one ring screen, and the device wakes from deep sleep for whichever is next.
+
+## PC app: JANUS Link (phase 3)
+
+Installers are in `dist/` and on the Cardputer's card in `JANUS/PC app/`:
+`JANUS-Link-setup.exe` (Windows, installs for your user only, no admin needed) and `JANUS-Link.AppImage` (Linux:
+`chmod +x JANUS-Link.AppImage`, then run it; your user needs to be in the `dialout` group for the serial port).
+
+- **Connect**: plug the Cardputer in, pick its port (only USB ports are listed) and Connect. Shows system, version,
+  battery, storage and the time.
+- **Files**: browse internal storage (`/data`) and the microSD card (`/sd`), upload, download, rename, new folder,
+  delete (asks first). Every transfer is checked with a CRC; an interrupted upload never replaces the old file.
+  Speed over USB: upload about 70 KB/s, download about 130 KB/s (the Cardputer's USB is 12 Mbit/s and the card is
+  written over SPI, so a 3-minute MP3 takes about a minute to upload).
+- **Device tab**: set the Cardputer's time and time zone from the PC, take a screenshot of its screen (save as PNG).
+- **Ringtones**: write a melody on a piano roll (saved as a small `.jrt` file the Cardputer plays with its own
+  synthesiser), or import a WAV/MP3/FLAC/OGG clip: trim it, it is converted to a 22 kHz mono WAV (max 30 s),
+  normalised and faded. Preview on the PC, play on the Cardputer, send to `/sd/janus/ringtones`.
+
+- **Media converter**: drop MP3, WAV, FLAC, OGG or M4A files; they become MP3s sized for the Cardputer ("Small":
+  mono 64 kbps, about 0.5 MB a minute, about 7 s of upload per minute of music; "Good": stereo 128 kbps), keep
+  their title/artist/album, and go to `/sd/music/<artist>/` on the card, or are saved on the PC.
+  The MP3 encoder is LAME (LGPL, see `pc/THIRD_PARTY_NOTICES.md`).
+
+**USB drive mode is not ready.** It shows the card as a normal USB drive, but leaving it did not give the serial
+port back without switching the Cardputer off and on, and one large copy was cut short. It is hidden from the
+menus until it passes on the device; see `PROGRESS.md`. Use the Files tab meanwhile.
+
+## Media player (STUDIO, phase 4)
+
+STUDIO -> **Media** plays MP3 and WAV files from the microSD card. Put music in a folder named `music` on the card
+(the PC app's Media converter sends it there); without one, Media starts at the card's top folder.
+
+- Library: folders first, then tracks; ENTER opens a folder or plays a track, ESC goes back up. The first line offers
+  to resume the last track where you stopped.
+- Now playing: title / artist / album from the file's tags, a progress bar, elapsed and total time.
+  Keys: ENTER or space play/pause, `,` `/` seek 10 s back/forward, `;` `.` volume up/down, `n` next, `p` previous
+  (restarts the track in its first 3 s), `s` shuffle, `r` repeat (off / all / one), ESC back to the library.
+- The music keeps playing when you leave Media and use the rest of STUDIO; the home screen shows what plays, and
+  the next track starts by itself. An alarm stops the music; open Media and press ENTER to carry on.
+- The Cardputer does not deep-sleep while music plays (the screen still dims).
+- Measured on the device: MP3 at 32-320 kbps (CBR and VBR), mono or stereo, up to 48 kHz; WAV PCM 8/16-bit, 8-48
+  kHz. Track length is exact for VBR files with a Xing/Info header and for CBR files, an estimate for VBR files
+  without one. Seeking jumps there in well under a second. About 58 KB of memory stays free while an MP3 plays.
+- Limits: one small mono speaker (stereo files are mixed down), no FLAC/OGG/AAC on the device (convert them with
+  the PC app), file paths up to 159 characters, folders show the first 500 entries.
+
+## Lab and Files (STUDIO, phase 5)
+
+STUDIO -> **Lab** has hardware experiments. Each one starts its hardware when you open it and switches it off again
+when you leave.
+- **Wi-Fi**: nearby networks with signal, channel and security; TAB shows a channel graph. `r` scans again.
+- **Bluetooth**: Bluetooth LE devices nearby (name, maker, signal); ENTER shows details. The ESP32-S3 has Bluetooth
+  LE only, so old classic-only devices do not show. Not available while music plays (not enough memory) and never at
+  the same time as Wi-Fi.
+- **IR remote**: Samsung, LG and Sony TV buttons plus your own codes (NEC, Samsung, Sony 12/15/20, RC5). Point the
+  top of the Cardputer at the TV. The Cardputer has no IR receiver, so it cannot learn remotes.
+- **Motion**: tilt (bubble level), acceleration, rotation and chip temperature from the BMI270 sensor.
+- **Grove pins**: G1/G2 as input, output, analog (mV) or PWM. **3.3 V only.** The port reads about 3.1 V with
+  nothing connected.
+- **I2C scan**: finds chips plugged into the Grove port and names the usual ones.
+- The **Sound meter** is built but hidden: the microphone does not give a real signal yet (see "Not done yet").
+
+STUDIO -> **Files** browses the microSD card and the internal storage: text viewer, play MP3/WAV, info card,
+rename (`r`), new folder (`m`) and delete (`d`, always asks first; folders only when empty).
+
+## Games, 3D and Code (STUDIO, phase 6)
+
+- **Games**: runs games from `/sd/janus/games/<name>/` (a low-poly 3D scene plus Luau scripts). ESC pauses
+  (Resume / Restart / Quit). The demo game is in `tools/demo_games/glowmaze`.
+- **3D**: a built-in low-poly village to fly around (about 42 fps, 708 triangles).
+- **Code**: runs compiled Luau scripts from `/sd/janus/code`; ESC stops one.
+- **JANUS Link -> Games**: scene editor, script editor and Send to device. Script API: `docs/GAME_API.md`.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| `;` `.` `,` `/` (the printed arrows) | Up, down, left, right. Holding Fn works too. |
+| Shift + arrow | Page up/down in lists |
+| Enter | Open / select / confirm |
+| `` ` `` or Backspace | Back |
+| Left / Right on a setting | Change its value in place |
+| 1-9 on a home screen | Jump to that app |
+| G0 (side button), short | Home |
+| G0, hold 1 s | Power menu: night clock, sleep now, switch system, boot menu, restart |
+| Alarm ringing | Enter stops it, any other key snoozes |
+
+## Build and flash (Windows)
+
+Requirements: ESP-IDF v5.5.6 at `C:\Espressif\esp-idf-v5.5.6`, Python 3 with `esptool` and `pyserial`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
+powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash menu school studio
+```
+
+`flash menu` writes the bootloader, partition table and boot menu. `school` and `studio` go to their own slots
+(0x190000 and 0x390000), so you can update one system without touching the other.
+If esptool cannot connect: switch the Cardputer off, hold G0, plug in USB, and try again.
+
+Flash layout (8 MB): boot menu 1.5 MB, SCHOOL 2 MB, STUDIO 3.5 MB, system storage 896 KB, settings (NVS), crash dump.
+
+## Restore the original firmware
+
+The original 8 MB flash was backed up and verified against the chip before anything was changed (the backup file is
+private and not part of the repository):
+
+```powershell
+esptool --port COM7 --chip esp32s3 write-flash 0x0 C:\Janus\backup\cardputer-original-full-flash-2026-12-12.bin
+```
+
+SHA-256 of the backup: `B4059C7802FB775A24541CF1F4700D0EFBAF8FE8F9A58B8DE12842797A120BE0`.
+This does not touch the microSD card.
+
+## Honest limits (measured on the device)
+
+- **No clock chip on the board.** Time survives restarts and deep sleep, but not a fully empty battery; then the
+  status bar shows `--:--` until you set it (Wi-Fi, PC or manually), and alarms wait for it.
+- **Clock drift in deep sleep**: the chip times itself with an internal oscillator (no 32 kHz crystal), measured
+  about 0.4 % (roughly 6 minutes a day if it slept all day). Syncing over Wi-Fi or from the PC fixes it.
+- **Memory**: about 110 KB free in SCHOOL, 117 KB in STUDIO. Wi-Fi uses about 50 KB while on and is switched off after each use.
+- **Screen speed**: a full-screen redraw takes 13.5 ms to send to the panel, so animated screens run at 43-52 fps.
+- **Deep sleep only on battery.** With USB connected it just turns the screen off, so the PC can still talk to it.
+
+## Tested on
+
+- Device: Cardputer ADV (ESP32-S3FN8 rev 0.2, 8 MB flash, no PSRAM).
+- PC: Windows 11 Pro (build tools, flashing, test scripts, JANUS Link: installer installed and started).
+  Linux: the AppImage was built and started only in WSL Ubuntu 24.04 on a virtual display (xvfb), not on a real
+  Linux desktop yet. Windows 10 and macOS: not tested.
+
+## Not done yet
+
+- USB drive mode (see above).
+- Lab Sound meter: the ES8311 microphone input reads only noise-floor dither (+-1 of 32768) at every gain setting,
+  so the meter is hidden on the device. Needs a test with someone making sound next to it.
+- The JANUS Link 0.3.0 installers (with the Games tab) are not built yet, and Send to device has not been clicked
+  in the real window (its packaging code was tested on the device).
+- Phase 7 (Scratch, micro:bit) not started.
+See `PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
+
+## Licences
+
+Moth OS / JANUS: Copyright (C) 2026 rbxluaexe-cmd. Licensed under the GNU Affero General Public License v3.0, see
+[LICENSE](LICENSE). Third-party parts keep their own licences:
+
+
+Fonts: Atkinson Hyperlegible, Chakra Petch and Space Mono (SIL Open Font License). MP3 decoding: minimp3 (CC0).
+ESP-IDF and its NimBLE Bluetooth stack: Apache-2.0. BMI270 motion-sensor configuration: Bosch Sensortec SensorAPI
+(BSD-3-Clause), taken from M5Unified (MIT), which is also the source of the ES8311 microphone and BMI270 start-up
+register values. PC app: see pc/THIRD_PARTY_NOTICES.md (LAME is LGPL and statically linked).
+Luau (phase 6): MIT.

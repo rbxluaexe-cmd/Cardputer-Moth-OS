@@ -1,0 +1,20 @@
+# persistence: leave with ESC, reopen, history / variables / mode still there
+open
+type a=7
+key ENTER
+type 2a+1/4
+key ENTER
+key TAB
+type sin(pi/2)
+key ENTER
+key ESC
+cat /data/school/calc.txt
+open
+shot reopened
+type a*2
+shot var_kept
+key ENTER
+key ESC
+open
+key TAB
+shot deg_again

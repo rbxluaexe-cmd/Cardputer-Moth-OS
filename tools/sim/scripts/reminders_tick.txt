@@ -1,0 +1,59 @@
+# ticking off: a one-off to-do, a repeating reminder (moves to its next date), the Done section, Clear done
+open
+type Buy milk
+key ENTER
+type Return library book
+key ENTER
+type Piano practice
+key ENTER
+# open editor of Piano practice: date today, time 17:00, repeat weekly
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+key DOWN
+key ENTER
+type 17
+type 0
+key ENTER
+key DOWN
+key ENTER
+key DOWN x3
+key ENTER
+key ESC
+shot before
+# tick the repeating one (selected): mid animation, then the toast with its next date
+key SPACE
+wait 120
+shotnow tick_start
+wait 160
+shotnow tick_mid
+wait 400
+shot repeat_ticked
+# now the to-dos: move down to Buy milk and tick it
+key DOWN
+shot sel_milk
+key SPACE
+wait 150
+shotnow tick_one_mid
+wait 700
+shot one_ticked
+# tick the other to-do too: two done
+key SPACE
+wait 700
+shot two_done
+shot done_collapsed
+key ENTER
+shot done_open
+key DOWN
+key SPACE
+shot untick
+key DOWN x3
+shot clear_row
+key ENTER
+shot clear_confirm
+key RIGHT
+key ENTER
+shot cleared
+subtitle

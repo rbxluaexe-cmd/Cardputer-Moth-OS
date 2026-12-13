@@ -1,0 +1,57 @@
+# Grove pins: every mode, live values, output toggle, PWM duty + frequency, release on leaving
+face studio
+open
+key DOWN x5
+key ENTER
+shot grove_off
+# G1: Off -> Input
+key m
+expect lab grove 1 Input 0
+grove in 1 1
+wait 200
+expect lab grove 1 Input 1
+shot grove_in
+key m
+expect lab grove 1 InputPullUp 1
+key m
+expect lab grove 1 InputPullDown
+# G1: Output, ENTER toggles
+key m
+expect lab grove 1 Output 0
+key ENTER
+expect lab grove 1 Output 1
+shot grove_out
+key ENTER
+expect lab grove 1 Output 0
+# G2: Analog
+key TAB
+key m x5
+grove mv 2 1650
+wait 200
+expect lab grove 2 Analog 1650
+shot grove_analog
+# G2: PWM, duty and frequency
+key m
+expect lab pwm 2 0 1000
+key ENTER
+expect lab pwm 2 500 1000
+key UP x3
+expect lab pwm 2 650 1000
+key DOWN x2
+expect lab pwm 2 550 1000
+key f
+expect lab pwm 2 550 10000
+key f
+expect lab pwm 2 550 50
+shot grove_pwm
+key UP x20
+expect lab pwm 2 1000 50
+# a pin mode that fails
+grove fail 1 1
+key TAB
+key m
+shot grove_fail
+expect lab grove 1 Off
+key ESC
+wait 400
+expect lab idle

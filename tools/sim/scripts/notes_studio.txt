@@ -1,0 +1,39 @@
+# the bold STUDIO face: empty state, editor, list, filter, menu
+face studio
+time 2026-12-12 17:50
+open
+shot empty
+key ENTER
+type Sprint planning
+key ENTER
+type Goals: finish the parser, fix the wrap bug in the editor, write tests for the line cache and ship it before the weekend.
+key ENTER
+key ENTER
+type TODO
+key ENTER
+key TAB
+type - review pull requests
+key ENTER
+key TAB
+type - update the docs
+shot editor
+key ESC
+key ENTER
+type Shopping
+key ENTER
+type bread, cheese, apples
+key ESC
+key DOWN
+shot list
+key TAB
+shot menu
+key ESC
+type spr
+shot filter
+key ESC
+key ESC
+key DOWN
+key TAB
+key DOWN x2
+key ENTER
+shot delete

@@ -1,0 +1,14 @@
+# no microSD card: no section and no "Copy to microSD" entry
+nosd
+time 2026-12-12 17:50
+open
+key ENTER
+type Only on the device
+key ENTER
+type No card in this Cardputer.
+key ESC
+key DOWN
+key TAB
+shot menu_no_card
+key ESC
+subtitle

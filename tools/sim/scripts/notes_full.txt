@@ -1,0 +1,254 @@
+# a note near the 16 KB limit: filled with one repeated long type line, then typing is refused with "Note is full"; nothing is corrupted
+time 2026-12-12 17:50
+open
+key ENTER
+type Stress test: a very long note
+key ENTER
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+type The quick brown fox jumps over the lazy dog while the school bell rings. 
+shot near_limit
+# fill the remainder, then try to type more
+type abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz
+shotnow full_message
+key ENTER
+type more text that must be refused
+shotnow still_full
+# deleting makes room again
+key BACK x5
+type ok
+wait 3500
+ls /data/notes
+# jump around in the long note
+key ctrl+UP
+shot full_top
+key shift+DOWN x10
+shot full_paged
+key ESC
+shot full_list
+# reopen: it loads whole and the cursor is at the end
+key DOWN
+key ENTER
+shot full_reopened
+key ESC

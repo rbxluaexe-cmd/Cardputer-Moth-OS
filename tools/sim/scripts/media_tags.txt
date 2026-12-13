@@ -1,0 +1,33 @@
+# Tag variants in the now-playing screen: ID3v2.3 Latin-1, v2.4 UTF-8, UTF-16, no tag (file name), long title/artist/album.
+face studio
+mkmp3 /sd/music/1 latin1.mp3 | Caf\xE9 | Artist One | Album One | 1
+mkmp3 /sd/music/2 utf16.mp3 | Utf16 Title | Zoe Artist | Some Album | 2 | utf16
+mkmp3 /sd/music/3 v24.mp3 | Four Point Zero | Wide Artist | Wide Album | 3 | v24
+mkmp3 /sd/music/4 notag.mp3 | | | |
+mkmp3 /sd/music/5 long.mp3 | An Extraordinarily Long Track Title That Needs The Marquee To Scroll Across | The Artist Formerly Known As Someone With A Very Long Name | The Album With Equally Long Title Of Doom | 5
+mkfile /sd/music/6 plain.wav 4000
+open
+key ENTER
+wait 500
+shot t1
+key n
+wait 500
+shot t2_utf16
+key n
+wait 500
+shot t3_v24
+key n
+wait 500
+shot t4_notag
+expect path 4 notag
+key n
+wait 500
+shot t5_long_a
+wait 2000
+shot t5_long_b
+wait 2500
+shot t5_long_c
+key n
+wait 500
+echo wav file without tags: the file name
+shot t6_wav

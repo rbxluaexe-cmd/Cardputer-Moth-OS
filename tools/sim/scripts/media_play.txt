@@ -1,0 +1,64 @@
+# Library -> now playing -> seek, volume, pause, shuffle, repeat, next/prev, back to the library with the strip.
+face studio
+mkmp3 /sd/music/01 Aurora.mp3 | Aurora Borealis | The Northern Lights | Polar Nights | 1
+mkmp3 /sd/music/02 Beat Drop.mp3 | Beat Drop | DJ Neon | Club Tracks | 2
+mkmp3 /sd/music/03 Quiet Harbour.mp3 | Quiet Harbour | Mara Venn | Salt and Rope | 3/10 | v24
+mkmp3 /sd/music/04 Wide Skies.mp3 | Wide Skies | Orchard Hill | Fields | 4 | utf16
+mkdir /sd/music/Rock
+mkdir /sd/music/Chill Mix
+open
+shot lib_start
+expect hold music 0
+key DOWN x2
+shot lib_sel
+key ENTER
+wait 1500
+shot now_playing
+expect music playing
+expect hold music 1
+expect path 01 Aurora
+expect vol 60
+key RIGHT
+wait 300
+shot seek_fwd
+expect pos >=11000
+key LEFT x3
+expect pos >=0
+wait 300
+key ;
+shot vol_up
+expect vol 65
+wait 2000
+shot after_vol
+key .
+key .
+key .
+expect vol 50
+wait 100
+key SPACE
+wait 400
+expect music paused
+shot paused
+key ENTER
+wait 300
+expect music playing
+key s
+key r
+shot shuffle_repeat
+key r
+key r
+key n
+wait 800
+shot next
+key p
+wait 800
+shot prev
+key ESC
+wait 600
+shot lib_strip
+key ESC
+wait 300
+echo left the app
+music
+expect music playing
+expect hold music 1

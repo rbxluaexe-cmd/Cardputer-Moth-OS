@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="r"><rect x="64" y="64" width="896" height="896" rx="200"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="1024" height="1024" fill="#0B0C10"/>
+    <polygon points="0,0 1024,0 0,1024" fill="#F5F1E8"/>
+    <!-- ruled lines on the paper half -->
+    <g stroke="#E6DFCF" stroke-width="14">
+      <line x1="64" y1="300" x2="700" y2="300"/>
+      <line x1="64" y1="440" x2="560" y2="440"/>
+      <line x1="64" y1="580" x2="420" y2="580"/>
+    </g>
+    <!-- night dots on the dark half -->
+    <g fill="#2A2E3B">
+      <circle cx="860" cy="480" r="14"/><circle cx="860" cy="620" r="14"/><circle cx="720" cy="760" r="14"/>
+      <circle cx="860" cy="760" r="14"/><circle cx="580" cy="860" r="14"/><circle cx="720" cy="860" r="14"/>
+    </g>
+    <!-- the bridge: a link between the two faces -->
+    <g fill="none" stroke-linecap="round" stroke-width="84">
+      <path d="M 330 330 L 470 470" stroke="#4E8A76"/>
+      <path d="M 554 554 L 694 694" stroke="#FF5A1F"/>
+    </g>
+    <circle cx="330" cy="330" r="92" fill="#4E8A76"/>
+    <circle cx="694" cy="694" r="92" fill="#FF5A1F"/>
+    <circle cx="330" cy="330" r="36" fill="#F5F1E8"/>
+    <circle cx="694" cy="694" r="36" fill="#0B0C10"/>
+    <circle cx="512" cy="512" r="46" fill="#C6FF3D"/>
+  </g>
+</svg>

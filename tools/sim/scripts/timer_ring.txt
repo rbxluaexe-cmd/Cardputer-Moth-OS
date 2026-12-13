@@ -1,0 +1,24 @@
+# Ringtone picker + label + pomodoro settings
+open
+key o
+shot options
+key DOWN
+key ENTER
+type Laundry
+key ENTER
+shot label
+key DOWN x2
+key ENTER
+key UP x3
+key ENTER
+key DOWN
+key ENTER
+shot settings_done
+key UP x3
+key ENTER
+key DOWN x3
+shot picker
+key ENTER
+key ESC
+key ESC
+shot back

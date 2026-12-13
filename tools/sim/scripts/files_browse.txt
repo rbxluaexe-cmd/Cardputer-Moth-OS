@@ -1,0 +1,25 @@
+# folders first, natural order, hidden entries not shown, details line
+mkdir /sd/Zeta
+mkdir /sd/alpha
+mkdir /sd/System Volume Information
+mkdir /sd/.hidden
+mkfile /sd/file10.bin 1500
+mkfile /sd/file2.bin 40
+mkfile /sd/File1.bin 3000000
+mkfile /sd/.secret.txt 5
+mkfile /sd/big.dat 123456789
+mkfile /sd/alpha/inner.txt 20
+open
+key ENTER
+shot root
+key . x2
+shot third
+key ENTER
+shot inside_alpha
+key ESC
+shot back_selected
+key . x4
+shot files
+key ENTER
+shot info_file2
+key ESC

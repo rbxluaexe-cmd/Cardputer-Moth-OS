@@ -1,0 +1,72 @@
+# several notes: list, filter, options menu, rename, delete confirm, relative dates
+time 2026-12-12 17:50
+open
+key ENTER
+type Maths homework
+key ENTER
+type Page 42, exercises 3 to 9. Ask Mr Rossi about the last one.
+key ESC
+key ENTER
+type Chemistry lab
+key ENTER
+type Bring goggles and the finished report on Thursday.
+key ESC
+key ENTER
+type Ideas for the school trip
+key ENTER
+type Museum in the morning, park after lunch, back by 4 pm.
+key ESC
+key ENTER
+type Pancakes
+key ENTER
+type 2 eggs, 200 g flour, 300 ml milk, a pinch of salt
+key ESC
+key ENTER
+type Book list
+key ESC
+shot list_new_row
+key DOWN
+shot list_first
+key DOWN x2
+shot list_scrolled
+subtitle
+# filter: typing letters; ; and . are typed characters once there is filter text
+type chem
+shot filter_chem
+key BACK x4
+shot filter_cleared_by_backspace
+type zz
+shot filter_nomatch
+key ESC
+type school
+shot filter_school
+key ESC
+shot filter_esc
+# options menu on the selected note (Tab)
+key DOWN
+key TAB
+shot menu
+key ENTER
+shot rename_input
+key BACK x30
+type Class trip ideas
+key ENTER
+wait 2300
+shot renamed
+# delete with confirmation (default button is Cancel)
+key TAB
+key DOWN x2
+shot menu2
+key ENTER
+shot delete_confirm
+key LEFT
+key ENTER
+wait 400
+shot deleted
+ls /data/notes
+subtitle
+# the same list on later days
+time 2026-12-13 09:00
+shot yesterday
+time 2026-12-20 09:00
+shot older_date

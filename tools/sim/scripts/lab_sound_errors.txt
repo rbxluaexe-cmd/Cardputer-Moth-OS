@@ -1,0 +1,29 @@
+# Sound meter errors: speaker busy at start, then ENTER tries again; a sound takes the speaker over while running
+face studio
+mic busy 1
+open
+key DOWN x4
+key ENTER
+wait 800
+shot sounderr_busy
+expect lab mic off
+mic busy 0
+key ENTER
+wait 800
+expect lab mic on
+mic level -50
+wait 500
+shot sounderr_running
+# an alarm or a timer starts: the driver takes the codec back and the mic stops
+mic takeover
+wait 600
+shot sounderr_paused
+expect lab mic off
+expect lab loop 0
+key ENTER
+wait 800
+expect lab mic on
+shot sounderr_back
+key ESC
+wait 400
+expect lab idle

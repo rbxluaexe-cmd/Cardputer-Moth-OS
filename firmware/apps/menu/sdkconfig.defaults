@@ -1,0 +1,15 @@
+# menu-specific options
+
+# USB drive mode (drive_usb.cpp): TinyUSB mass storage, no CDC (the console stays on USB-Serial-JTAG until
+# drive mode takes the PHY).
+CONFIG_TINYUSB_MSC_ENABLED=y
+# Bytes per SD transfer (8 sectors): 4 KB static endpoint buffer + 4 KB heap write buffer while in drive mode.
+CONFIG_TINYUSB_MSC_BUFSIZE=4096
+# Never mounted to the app (auto mount is off); set anyway so it can never collide with our /data.
+CONFIG_TINYUSB_MSC_MOUNT_PATH="/usbsd"
+# TinyUSB debug output goes to printf = the console that drive mode has just disconnected.
+CONFIG_TINYUSB_DEBUG_LEVEL=0
+CONFIG_TINYUSB_DESC_MANUFACTURER_STRING="JANUS"
+CONFIG_TINYUSB_DESC_PRODUCT_STRING="JANUS Cardputer"
+CONFIG_TINYUSB_DESC_MSC_STRING="JANUS microSD"
+CONFIG_TINYUSB_MSC_ASYNC_IO=y

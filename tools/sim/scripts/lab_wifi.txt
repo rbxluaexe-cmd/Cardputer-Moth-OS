@@ -1,0 +1,42 @@
+# Wi-Fi scan: list, details, channel graph, rescan, leaving mid-scan
+face studio
+wifi add HomeNet | -48 | 6 | 3 | saved
+wifi add Cafe Guest | -61 | 1 | 0
+wifi add TP-LINK_7F2A | -72 | 11 | 6
+wifi add Office-5G-with-a-long-name | -80 | 6 | 5
+wifi add FRITZ!Box 7590 | -55 | 1 | 4
+wifi add Neighbour | -88 | 3 | 7
+wifi add - | -91 | 13 | 3
+wifi add Printer | -66 | 9 | 0
+open
+key ENTER
+wait 500
+shot wifi_scanning
+wait 3000
+shot wifi_list
+key DOWN x2
+shot wifi_list_sel
+key ENTER
+shot wifi_details
+key ESC
+key TAB
+shot wifi_channels
+key TAB
+# a new network appears, rescan by hand
+wifi add NewNet | -40 | 4 | 3
+key r
+wait 3200
+shot wifi_list_new
+# auto rescan after 10 s
+wifi add Late | -45 | 8 | 0
+wait 12000
+shot wifi_list_auto
+# leave in the middle of a scan: the radio is stopped when the scan task ends
+key r
+wait 500
+key ESC
+labstate
+key ESC
+expect lab wifi on
+wait 3000
+expect lab idle

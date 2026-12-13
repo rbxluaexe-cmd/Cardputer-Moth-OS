@@ -1,0 +1,15 @@
+mkmany /sd/many 650 Item
+open
+key ENTER
+key ENTER
+wait 300
+shot top
+key DOWN x5000
+wait 500
+shot end
+key UP x2
+shot end_up2
+key .
+key ENTER
+wait 300
+shot info

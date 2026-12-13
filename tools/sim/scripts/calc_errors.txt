@@ -1,0 +1,32 @@
+# errors: syntax with caret, divide by zero, math error, unknown variable; fixing the input afterwards
+open
+type 2+(3*)4
+key ENTER
+shot syntax
+key DEL
+type 5/(3-3)
+key ENTER
+shot divzero
+key DEL
+type sqrt(-4)
+key ENTER
+shot math
+key DEL
+type 10^400
+key ENTER
+shot toobig
+key DEL
+type 2y+1
+key ENTER
+shot unknown
+key DEL
+type 2 3
+key ENTER
+shot syntax2
+# fix: remove the space-separated digit and the error disappears
+key DEL
+type 2*3
+shot fixed
+key ENTER
+type *4
+shot continued

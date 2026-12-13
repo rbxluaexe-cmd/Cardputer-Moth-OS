@@ -1,0 +1,11 @@
+# long text, 71 characters, ellipsis in list and editor
+open
+type Remember to bring the signed permission slip and the money for the science museum trip
+key ENTER
+shot long_list
+key ENTER
+shot long_editor
+key ESC
+type 1234567890123456789012345678901234567890123456789012345678901234567890123456789
+key ENTER
+shot max71

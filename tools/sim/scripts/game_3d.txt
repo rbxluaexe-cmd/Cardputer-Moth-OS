@@ -1,0 +1,16 @@
+# STUDIO "3D": the built-in demo (bench scene + script), tour, then fly
+open 3d
+wait 400
+expect game running
+shot demo_tour
+wait 1000
+gamestat
+hold up 800
+hold left 400
+wait 800
+shot demo_fly
+key ESC
+shot demo_pause
+key ENTER
+wait 100
+expect game running

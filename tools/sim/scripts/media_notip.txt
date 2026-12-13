@@ -1,0 +1,18 @@
+# no /sd/music folder: the library starts at /sd and shows the tip; 0 files at all, then with some files + a folder
+face studio
+open
+shot nothing
+key ESC
+wait 300
+mkmp3 /sd/Song One.mp3 | | | |
+mkdir /sd/Albums
+mkmp3 /sd/Albums/Inside.mp3 | | | |
+open
+shot some_files
+key DOWN
+key ENTER
+wait 300
+shot albums
+key ESC
+wait 300
+shot back

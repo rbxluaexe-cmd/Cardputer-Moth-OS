@@ -1,0 +1,54 @@
+Total sizes:,,,
+Used stat D/IRAM,78651 bytes (263109 remain 23.0% used),,,
+.data size,13108 bytes,,,
+.bss  size,5704 bytes,,,
+.text size,58811 bytes,,,
+.vectors size,1028 bytes,,,
+Used Flash size ,495920 bytes,,,
+.text,398816 bytes,,,
+.rodata,96848 bytes,,,
+Total image size,568867 bytes (.bin may be padded larger),,,
+Per-archive contributions to ELF file:
+Archive File,DRAM .data,& 0.bss,.rtc.text,IRAM0 .text,& 0.vectors,ram_st_total,Flash .text,& .rodata,& .appdesc
+libluau_vm.a,0,1714,0,0,0,1714,242834,6909,0
+libc.a,360,356,0,0,0,716,67181,4171,0
+libesp_app_format.a,0,10,0,0,0,10,358,68563,256
+libesp_hw_support.a,472,123,27,7973,0,8595,19421,1029,0
+libm.a,0,0,0,0,0,0,20732,1595,0
+libfreertos.a,4228,764,0,13364,0,18356,531,1039,0
+libspi_flash.a,2227,56,0,11320,0,13603,2105,1200,0
+libesp_system.a,437,326,0,3732,0,4495,9510,786,0
+libhal.a,3544,4,0,7628,0,11176,2193,52,0
+libmain.a,0,681,0,0,0,681,5541,4503,0
+libheap.a,5,8,0,6161,0,6174,2986,834,0
+libespcoredump.a,112,796,0,0,0,908,6969,658,0
+libvfs.a,192,44,0,0,0,236,3514,143,0
+libxtensa.a,1060,0,0,2065,427,3552,99,48,0
+libnewlib.a,172,200,0,1573,0,1945,1356,109,0
+libesp_mm.a,87,48,0,765,0,900,2060,166,0
+libesp_driver_usb_serial,56,17,0,103,0,176,1909,173,0
+libesp_driver_gpio.a,36,0,0,0,0,36,1577,277,0
+libsoc.a,0,0,0,0,0,0,0,1873,0
+libesp_common.a,0,0,0,0,0,0,47,1822,0
+libesp_timer.a,32,36,0,442,0,510,1307,52,0
+libesp_pm.a,28,121,0,671,0,820,915,17,0
+libesp_partition.a,0,8,0,0,0,8,1284,75,0
+libbootloader_support.a,0,0,0,934,0,934,34,40,0
+liblog.a,8,276,0,377,0,661,496,24,0
+libesp_rom.a,4,0,0,443,0,447,197,0,0
+libcxx.a,8,16,0,0,0,24,607,0,0
+libesp_vfs_console.a,0,16,0,0,0,16,424,180,0
+libxt_hal.a,0,0,0,405,0,405,0,32,0
+libefuse.a,0,0,0,0,0,0,229,24,0
+libgcc.a,0,0,0,0,0,0,219,0,0
+libesp_ringbuf.a,0,0,0,159,0,159,0,45,0
+libapp_update.a,0,4,0,0,0,4,158,30,0
+libpthread.a,8,4,0,0,0,12,102,0,0
+libstdc++.a,0,5,0,0,0,5,77,4,0
+libesp_security.a,0,0,0,0,0,0,12,8,0
+libesp_phy.a,0,0,0,0,0,0,5,0,0
+libnvs_sec_provider.a,0,0,0,0,0,0,5,0,0
+(exe),0,0,0,0,0,0,0,0,0
+libesp_driver_spi.a,0,0,0,0,0,0,0,0,0
+libmbedcrypto.a,0,0,0,0,0,0,0,0,0
+libnvs_flash.a,0,0,0,0,0,0,0,0,0

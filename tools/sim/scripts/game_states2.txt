@@ -1,0 +1,21 @@
+# Empty card, then memory: low heap, and music holding memory (stop it -> the game starts)
+open
+shot nogames
+key ESC
+copygame glowmaze
+heap 50000
+open
+key ENTER
+wait 300
+shot lowmem
+key ENTER
+wait 100
+heap 89700
+fakemusic
+key ENTER
+wait 300
+shot music_mem
+key ENTER
+wait 400
+expect game running
+shot started_after_stop

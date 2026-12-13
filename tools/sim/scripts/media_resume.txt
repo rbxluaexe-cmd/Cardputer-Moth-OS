@@ -1,0 +1,50 @@
+# Resume: the position is saved every 5 s, an alarm replaces the music, reopening offers "Resume <title>".
+face studio
+set i m_vol 40
+mkmp3 /sd/music/Chapter One.mp3 | The Long Story, Part One of Several | Narrator | Book | 1
+mkmp3 /sd/music/Chapter Two.mp3 | The Long Story, Part Two | Narrator | Book | 2
+open
+key ENTER
+wait 21000
+expect vol 40
+expect music playing
+shot playing_21s
+get m_pos
+get m_trk
+get m_ttl
+get m_dir
+echo an alarm rings: the music is replaced
+ring
+wait 300
+expect music idle
+expect hold music 0
+shot stopped_by_alarm
+echo ENTER resumes from the stopped position
+key ENTER
+wait 500
+expect music playing
+expect pos >=20000
+key ESC
+wait 100
+ring
+wait 300
+key ESC
+wait 300
+key ESC
+wait 300
+echo app closed while stopped: queue released
+open
+wait 300
+shot resume_offer
+key ENTER
+wait 800
+expect music playing
+expect pos >=20000
+expect path Chapter One
+shot resumed
+key ESC
+key DOWN
+key ENTER
+wait 300
+echo playing another track in the same folder
+expect path Chapter Two

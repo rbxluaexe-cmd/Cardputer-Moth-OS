@@ -1,0 +1,31 @@
+# Pomodoro: idle, focus running, paused, settings
+open
+key TAB
+key TAB
+shot idle
+key ENTER
+wait 4000
+shot focus
+subtitle
+key ENTER
+shot paused
+key ENTER
+wait 1000000
+shot later
+subtitle
+wait 500000
+shot over
+subtitle
+key o
+shot options
+key ENTER
+shot ringpicker
+key DOWN x2
+shot ringpicker2
+key ENTER
+key DOWN
+key ENTER
+key UP
+shot work_picker
+key ENTER
+shot options_after

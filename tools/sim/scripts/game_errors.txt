@@ -1,0 +1,47 @@
+# Script errors (file:line on screen, restart), a stuck update() (time limit), damaged games, bad game.json
+copygame tests/err
+copygame tests/loop
+copygame glowmaze
+open
+shot list3
+# list order: Glowmaze, Test error, Test loop
+key DOWN
+key ENTER
+wait 500
+expect game ended
+expect gamemsg main.luau:11
+expect gameprint about to fail
+shot error
+key ENTER
+wait 500
+expect gamemsg main.luau:11
+key ESC
+wait 300
+key DOWN
+key ENTER
+wait 1200
+expect game ended
+expect gamemsg 250 ms
+shot timeout
+key ESC
+wait 300
+# damaged: the bytecode does not match its CRC any more
+mktext /sd/janus/games/glowmaze/main.luac | garbage
+key UP x2
+key ENTER
+wait 300
+shot damaged_crc
+key ENTER
+rm /sd/janus/games/glowmaze/level1.j3d
+key ENTER
+wait 300
+shot damaged_missing
+key ENTER
+mktext /sd/janus/games/glowmaze/game.json | {"name": "Glowmaze", "start": 
+key ESC
+wait 300
+open
+shot list_damaged_json
+key ENTER
+wait 300
+shot damaged_json

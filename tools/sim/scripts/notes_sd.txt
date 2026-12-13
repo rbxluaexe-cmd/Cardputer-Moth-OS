@@ -1,0 +1,50 @@
+# microSD: no card folder = no section; Copy to microSD; edit a card note; delete it; copy back
+time 2026-12-12 17:50
+open
+key ENTER
+type Physics formulas
+key ENTER
+type v = d / t, F = m a, E = m c squared
+key ESC
+key ENTER
+type Packing list
+key ENTER
+type charger, notebook, passport
+key ESC
+shot no_sd_folder_yet
+key DOWN
+key TAB
+shot menu_with_card
+key DOWN
+key ENTER
+wait 2300
+shot copied
+ls /sd/janus/notes
+# leave and reopen: the card notes are listed in their own section
+key ESC
+open
+key DOWN x3
+shot sd_section
+key ENTER
+type  [edited on card]
+wait 3500
+key ESC
+shot sd_after_edit
+cat /sd/janus/notes/n0003.txt
+# options on a card note: copy back to the device, then delete the card copy
+key TAB
+shot sd_menu
+key DOWN
+key ENTER
+wait 2300
+shot copied_back
+ls /data/notes
+key DOWN x3
+key TAB
+key DOWN x2
+key ENTER
+key LEFT
+key ENTER
+wait 2300
+shot sd_deleted
+ls /sd/janus/notes

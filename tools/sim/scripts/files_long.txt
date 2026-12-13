@@ -1,0 +1,11 @@
+mkfile /sd/An extremely long file name that goes on and on and on and on forever and ever.txt 123
+mkdir /sd/A very long folder name that also never seems to end at all really
+mkfile /sd/x.bin 5
+open
+key ENTER
+shot long
+key .
+shot long2
+key .
+key ENTER
+shot long_info

@@ -1,0 +1,46 @@
+# The app is closed: media_service() advances the queue; hold is released at the end. Paused for 5 minutes releases the hold.
+face studio
+mkmp3 /sd/music/a short.mp3 | A | | |
+mkmp3 /sd/music/b short.mp3 | B | | |
+mkmp3 /sd/music/c long.mp3 | C | | |
+open
+key ENTER
+wait 500
+key ESC
+key ESC
+wait 200
+expect music playing
+expect hold music 1
+bg 6300
+echo advanced to track 2 with the app closed
+expect path b short
+expect hold music 1
+bg 6300
+echo track 3 (long)
+expect path c long
+bg 3000
+expect music playing
+echo reopening goes to the playing folder with the strip
+open
+wait 400
+shot reopen_strip
+key SPACE
+wait 300
+expect music paused
+shot paused_strip
+wait 299000
+expect hold music 1
+wait 2000
+echo paused for over 5 minutes: the wake lock is released
+expect hold music 0
+key SPACE
+wait 300
+expect music playing
+expect hold music 1
+echo n/p in the library
+key n
+wait 300
+expect path a short
+key p
+wait 300
+expect path a short

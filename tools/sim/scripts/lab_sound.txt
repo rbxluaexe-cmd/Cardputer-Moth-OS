@@ -1,0 +1,42 @@
+# Sound meter: quiet room, a 1 kHz tone, a loud burst with peak hold, gain keys (saved), leaving stops the mic
+face studio
+mic level -62
+open
+key DOWN x4
+key ENTER
+wait 1500
+expect lab mic on
+expect lab hold
+shot sound_quiet
+mic tone 1000 -18
+wait 1000
+shot sound_tone
+mic tone 250 -30
+mic tone 4000 -26
+wait 800
+shot sound_chord
+mic notones
+mic level -3
+wait 300
+mic level -55
+wait 800
+shot sound_peak
+# gain: 21 dB by default, 3 dB steps, saved
+key UP
+expect lab gain 24
+expect seti mic_gain 24
+key DOWN x3
+expect lab gain 15
+key =
+key -
+key +
+expect lab gain 18
+key DOWN x20
+expect lab gain 0
+key UP x20
+expect lab gain 30
+shot sound_gain
+key ESC
+wait 400
+expect lab mic off
+expect lab idle
