@@ -88,8 +88,8 @@ with Luau games, and phase 7 (micro:bit MicroPython and simple Scratch projects 
 native runtimes in `game_mb.cpp` / `game_scratch.cpp`: Luau versions of them did not fit in memory).
 
 Open work, most useful first:
-1. Rebuild the Linux AppImage for Moth Link 0.3.0 (`tools/build_appimage.sh` in WSL); the Windows installer is built
-   and Send to device was clicked in the real window.
+1. Publish the 0.3.0 installers as a GitHub release once the owner says so (Windows NSIS built and its Send to device
+   clicked in the real window; the AppImage built in WSL and stays running on a virtual display, untested on a desktop).
 2. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
 3. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.

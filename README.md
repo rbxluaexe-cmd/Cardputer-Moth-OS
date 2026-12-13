@@ -195,7 +195,8 @@ M5Burner.
 - Phase 7 has real limits: Scratch clones, the pen, touching a colour and extensions cannot be converted, backdrops
   are one colour, and only small programs fit in memory (`docs/SCRATCH.md`, `docs/MICROBIT.md`).
 - The Moth Link 0.3.0 Windows installer was built and Send to device was clicked in the real window (a micro:bit
-  and a Scratch project arrived and ran). The Linux AppImage for 0.3.0 was not rebuilt.
+  and a Scratch project arrived and ran). The Linux AppImage for 0.3.0 was built in WSL and starts on a
+  virtual display; it has not been tried on a real Linux desktop.
 See `docs/dev/PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for the design.
 
 ## Support the project
