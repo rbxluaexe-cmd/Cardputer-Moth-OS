@@ -30,6 +30,18 @@ static void paint_menu(Canvas &c, Rect r, uint32_t)
     c.fillRect(r.x, r.y, r.w, r.h, theme_menu.bg);
 }
 
+// MOTH: charcoal like the logo's wings, faint diagonal veins.
+static void paint_moth(Canvas &c, Rect r, uint32_t)
+{
+    const Theme &t = theme_moth;
+    c.fillRect(r.x, r.y, r.w, r.h, t.bg);
+    for (int y = r.y + ((16 - r.y % 16) % 16); y < r.y + r.h; y += 16)
+        for (int x = r.x + ((16 - r.x % 16) % 16); x < r.x + r.w; x += 16) {
+            c.pixel(x, y, t.bg2);
+            c.pixel(x + 1, y, t.bg2);
+        }
+}
+
 const Theme theme_school = {
     "school",
     hex(0xF5F1E8), hex(0xE6DFCF),          // paper, ruled line
@@ -67,6 +79,19 @@ const Theme theme_menu = {
     6, 16, 220, Ease::OutCubic, Ease::OutBack,
     IconStyle::Line, false,
     paint_menu,
+};
+
+const Theme theme_moth = {
+    "moth",
+    hex(0x141515), hex(0x272A2A),          // charcoal, vein dots
+    hex(0x1F2121), hex(0x2D3030),
+    hex(0xF2F1EE), hex(0x8E9391), hex(0x2E3131),
+    hex(0xFF6A2B), hex(0xFFB15C), hex(0x141515),  // ember orange, warm amber
+    hex(0x3DDC84), hex(0xFFC53D), hex(0xFF3D5A),
+    &studio_12, &studio_b16, &studio_b16, &studio_b22, &studio_clock, &mono_11, &status_10,
+    6, 16, 230, Ease::OutQuint, Ease::OutBack,
+    IconStyle::Solid, true,
+    paint_moth,
 };
 
 }  // namespace jx::ui

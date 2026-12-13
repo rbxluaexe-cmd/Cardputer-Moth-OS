@@ -296,8 +296,8 @@ public:
         if (me == JX_APP_SCHOOL) items_[n_++] = {"Switch to STUDIO", 2};
         if (me == JX_APP_STUDIO) items_[n_++] = {"Switch to SCHOOL", 3};
         // USB drive mode lives in the menu app: restart into it (the SD card becomes a drive on the PC).
-        if (JX_DRIVE_MODE_VISIBLE && me != JX_APP_MENU) items_[n_++] = {"USB drive", 6};
-        items_[n_++] = {"Boot menu", 4};
+        if (JX_DRIVE_MODE_VISIBLE && me != JX_APP_MENU && me != JX_APP_MOTH) items_[n_++] = {"USB drive", 6};
+        if (me != JX_APP_MOTH) items_[n_++] = {"Boot menu", 4};
         items_[n_++] = {"Restart", 5};
         sel_.snap(0);
         open_.snap(0);

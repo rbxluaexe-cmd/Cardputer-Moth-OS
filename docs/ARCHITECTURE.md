@@ -48,6 +48,24 @@ the time is lost.
 | sys | data/fat | 0x710000 | 896 KB | internal storage `/data` (FAT + wear levelling): notes, timetable, reminders, calculator; formatted automatically on first use |
 | coredump | data/coredump | 0x7F0000 | 64 KB | last crash, shown in the menu |
 
+## Moth OS Lite: one system
+
+`firmware/apps/moth` is the single-system edition: every SCHOOL and STUDIO app in one image, the Moth theme
+(charcoal and ember orange, from the logo), and no boot menu. Its `main/CMakeLists.txt` compiles the app files
+straight from `apps/school/main` and `apps/studio/main`, so both editions always run the same app code.
+
+- Flash (`firmware/partitions_lite.csv`): `nvs` 0x9000, one 7 MB `factory` app at 0x10000, `sys` (/data) 0x710000,
+  coredump 0x7F0000. `nvs` and `sys` are at the same offsets as in the dual-boot layout, so moving between the
+  editions keeps settings, notes, timetable and reminders. The standard ESP-IDF bootloader starts the one app;
+  deep-sleep wake and restarts land in it too. The boot mailbox still works (`JX_APP_MOTH`).
+- Flash with `tools\fw.ps1 flash moth` (bootloader + table + app). To go back to dual boot, flash
+  `menu school studio` again.
+- Memory (measured 2026-12-13): image 2.0 MB of 7 MB; static RAM +2 KB over STUDIO plus 4 KB more main stack for
+  the calculator. Idle heap 82 KB (largest block 69 KB), about 10 KB below STUDIO. Glowmaze 42.7 fps with 26 KB
+  left, the editor's starter game 62 fps, Bluetooth scan with 28 KB left, a 128 kbps MP3 with 31 KB left after a
+  Wi-Fi scan. No leak after games, Bluetooth or Wi-Fi.
+- Not in Lite yet: USB drive mode (it lives in the menu app; the link command `drive` does nothing in Lite).
+
 ## Dual boot: how a system is chosen
 
 A small mailbox lives in RTC fast memory reserved for this purpose

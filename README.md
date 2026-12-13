@@ -2,13 +2,19 @@
 
 <img src="brand/moth-clean.jpg" alt="Moth OS logo" width="360">
 
-Custom firmware for the M5Stack Cardputer ADV. Early work in progress: the screens and the PC app still say JANUS,
-and the single-system Lite edition described in [MOTH.md](MOTH.md) is not built yet.
+Custom firmware for the M5Stack Cardputer ADV. Some screens and the PC app still say JANUS, the working name.
 
-JANUS turns the Cardputer ADV into a pocket computer with two separate systems behind one boot menu:
+It comes in two editions built from the same apps:
 
-- **SCHOOL**: calm and quiet. Paper look, thin line icons, soft motion, silent keys by default.
-- **STUDIO**: bold. Workbench look, chunky icons, snappy motion, for experiments, media, games and code.
+- **Moth OS Lite** (`firmware/apps/moth`): one system with every app below on one home screen, in the Moth look
+  (charcoal and ember orange). Flash it with `tools\fw.ps1 build moth` and `tools\fw.ps1 flash moth`.
+- **Dual boot**: two separate systems behind a boot menu:
+  - **SCHOOL**: calm and quiet. Paper look, thin line icons, soft motion, silent keys by default.
+  - **STUDIO**: bold. Workbench look, chunky icons, snappy motion, for experiments, media, games and code.
+
+Both editions keep their settings and notes in the same places, so you can flash one over the other without losing
+them. Lite has about 10 KB less free memory than STUDIO (measured: every game and the Bluetooth scanner still run);
+USB drive mode exists only in the dual-boot edition for now.
 
 Status: **phases 1 to 6 of 7 run on the device** (dual boot, school apps, file transfer, media player, hardware
 experiments, 3D engine and Luau games). Phase 7 (Scratch, micro:bit) is not started; see "Not done yet".

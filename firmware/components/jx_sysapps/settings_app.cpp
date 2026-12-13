@@ -215,7 +215,8 @@ public:
 private:
     static const char *uisnd_key()
     {
-        return jx_boot_mailbox()->running == JX_APP_STUDIO ? "snd_ui_st" : "snd_ui_sc";
+        uint8_t r = jx_boot_mailbox()->running;
+        return (r == JX_APP_STUDIO || r == JX_APP_MOTH) ? "snd_ui_st" : "snd_ui_sc";
     }
     static const char *label(Key k)
     {

@@ -1,0 +1,8 @@
+# Moth OS Lite flash layout (8 MB): one system, standard ESP-IDF bootloader. See docs/ARCHITECTURE.md.
+# nvs (settings) and sys (/data: notes, timetable, ...) sit at the SAME offsets as the dual-boot layout, so moving
+# between the two editions keeps settings and notes.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+moth,     app,  factory,  0x10000,  0x700000
+sys,      data, fat,      0x710000, 0xE0000
+coredump, data, coredump, 0x7F0000, 0x10000
