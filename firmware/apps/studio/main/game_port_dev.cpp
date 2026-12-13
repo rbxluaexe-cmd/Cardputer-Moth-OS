@@ -27,6 +27,7 @@
 #include "jx_core.h"
 #include "jx_hal.h"
 #include "media_app.h"
+#include "jx_lab.h"
 
 namespace studio::game {
 using namespace jx;
@@ -35,6 +36,18 @@ static const char *TAG = "game";
 
 size_t port_heap_free() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 int port_battery_percent() { return hal::battery_read().percent; }
+bool port_imu_start() { return jx::lab::imu_start() == ESP_OK; }
+void port_imu_stop() { jx::lab::imu_stop(); }
+bool port_imu_read(float a[3], float *temp_c)
+{
+    jx::lab::Imu m;
+    if (!jx::lab::imu_read(&m)) return false;
+    a[0] = m.ax;
+    a[1] = m.ay;
+    a[2] = m.az;
+    *temp_c = m.temp_c;
+    return true;
+}
 size_t port_heap_largest() { return heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 void port_print(const char *s, size_t n) { ESP_LOGI(TAG, "print: %.*s", (int)n, s); }
 

@@ -76,6 +76,16 @@ size_t port_heap_free()
     return s_heap_base > used ? s_heap_base - used : 0;
 }
 size_t port_heap_largest() { return port_heap_free(); }
+bool port_imu_start() { return true; }
+void port_imu_stop() {}
+bool port_imu_read(float a[3], float *temp_c)   // lying flat on a table, room temperature
+{
+    a[0] = 0;
+    a[1] = 0;
+    a[2] = 1;
+    *temp_c = 24;
+    return true;
+}
 int port_battery_percent() { return 78; }   // the simulator's status bar shows 78 %
 void port_print(const char *s, size_t n)
 {

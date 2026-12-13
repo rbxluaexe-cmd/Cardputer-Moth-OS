@@ -26,6 +26,32 @@ using namespace jx::g3d;
 
 bool g_bind_loading = false;
 
+void hud_push_text(int x, int y, const char *s, size_t len, uint16_t col, int size)
+{
+    Runtime &R = *g_rt;
+    if (R.nhud_ >= Runtime::kHudItems) return;   // full: later items are dropped this frame
+    int room = Runtime::kHudChars - R.nchars_ - 1;
+    if (room <= 0) return;
+    if ((int)len > room) len = (size_t)room;
+    if (len > 80) len = 80;
+    char *dst = R.hud_chars_ + R.nchars_;
+    memcpy(dst, s, len);
+    dst[len] = 0;
+    const Font &f = size <= 1 ? fonts::studio_12 : size >= 3 ? fonts::studio_b22 : fonts::studio_b16;
+    Runtime::HudItem &h = R.hud_[R.nhud_++];
+    h.x = (int16_t)x;
+    h.y = (int16_t)y;
+    h.w = (int16_t)(Canvas::textWidth(f, dst) + 1);
+    h.h = (int16_t)(f.line_height + 1);
+    h.color = col;
+    h.back = 0x0000;
+    h.kind = 0;
+    h.font = (uint8_t)size;
+    h.str = (uint16_t)R.nchars_;
+    h.frac = 0;
+    R.nchars_ += (int)len + 1;
+}
+
 namespace {
 
 constexpr int kTagObj = 1, kTagCam = 2;
@@ -324,33 +350,12 @@ int clampi(double v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : (int)l
 
 int hud_text(lua_State *L)
 {
-    Runtime &R = RT();
     int x = clampi(luaL_checknumber(L, 1), -1000, 1000), y = clampi(luaL_checknumber(L, 2), -1000, 1000);
     uint16_t col = to565(luaL_optnumber(L, 4, 0xFFFFFF));
     int size = clampi(luaL_optnumber(L, 5, 2), 1, 3);
     size_t len = 0;
     const char *s = luaL_tolstring(L, 3, &len);   // pushes: read the other arguments first
-    if (R.nhud_ >= Runtime::kHudItems) return 0;   // full: later items are dropped this frame
-    int room = Runtime::kHudChars - R.nchars_ - 1;
-    if (room <= 0) return 0;
-    if ((int)len > room) len = (size_t)room;
-    if (len > 80) len = 80;
-    char *dst = R.hud_chars_ + R.nchars_;
-    memcpy(dst, s, len);
-    dst[len] = 0;
-    const Font &f = size <= 1 ? fonts::studio_12 : size >= 3 ? fonts::studio_b22 : fonts::studio_b16;
-    Runtime::HudItem &h = R.hud_[R.nhud_++];
-    h.x = (int16_t)x;
-    h.y = (int16_t)y;
-    h.w = (int16_t)(Canvas::textWidth(f, dst) + 1);
-    h.h = (int16_t)(f.line_height + 1);
-    h.color = col;
-    h.back = 0x0000;
-    h.kind = 0;
-    h.font = (uint8_t)size;
-    h.str = (uint16_t)R.nchars_;
-    h.frac = 0;
-    R.nchars_ += (int)len + 1;
+    hud_push_text(x, y, s, len, col, size);
     return 0;
 }
 
@@ -372,6 +377,76 @@ int hud_bar(lua_State *L)
     h.str = 0;
     return 0;
 }
+
+// hud.rect(x, y, w, h, color): a filled rectangle (a bar that is always full).
+int hud_rect(lua_State *L)
+{
+    Runtime &R = RT();
+    if (R.nhud_ >= Runtime::kHudItems) return 0;
+    Runtime::HudItem &h = R.hud_[R.nhud_++];
+    h.x = (int16_t)clampi(luaL_checknumber(L, 1), -1000, 1000);
+    h.y = (int16_t)clampi(luaL_checknumber(L, 2), -1000, 1000);
+    h.w = (int16_t)clampi(luaL_checknumber(L, 3), 0, 240);
+    h.h = (int16_t)clampi(luaL_checknumber(L, 4), 0, 135);
+    h.frac = 1;
+    h.color = h.back = to565(luaL_optnumber(L, 5, 0xFFFFFF));
+    h.kind = 1;
+    h.font = 0;
+    h.str = 0;
+    return 0;
+}
+
+// hud.sprite(i, x, y [, mirror]): sprite i (0-based) of the game's sprite sheet, top-left corner at x, y.
+int hud_sprite(lua_State *L)
+{
+    Runtime &R = RT();
+    int i = (int)luaL_checkinteger(L, 1);
+    const Runtime::Sprite *s = R.sprite(i);
+    if (!s) luaL_error(L, "no sprite %d (the sheet has %d)", i, R.nspr_);
+    int x = clampi(luaL_checknumber(L, 2), -1000, 1000), y = clampi(luaL_checknumber(L, 3), -1000, 1000);
+    bool mirror = lua_toboolean(L, 4);
+    if (R.nhud_ >= Runtime::kHudItems) return 0;
+    if (x >= kW || y >= kH || x + s->w <= 0 || y + s->h <= 0) return 0;   // off screen
+    Runtime::HudItem &h = R.hud_[R.nhud_++];
+    h.x = (int16_t)x;
+    h.y = (int16_t)y;
+    h.w = (int16_t)s->w;
+    h.h = (int16_t)s->h;
+    h.kind = 2;
+    h.font = mirror ? 1 : 0;
+    h.str = (uint16_t)i;
+    h.color = h.back = 0;
+    h.frac = 0;
+    return 0;
+}
+
+// hud.sprite_size(i) -> w, h (pixels)
+int hud_sprite_size(lua_State *L)
+{
+    const Runtime::Sprite *s = RT().sprite((int)luaL_checkinteger(L, 1));
+    if (!s) return 0;
+    lua_pushinteger(L, s->w);
+    lua_pushinteger(L, s->h);
+    return 2;
+}
+
+// ---- sensor (game.json "sensors": true) -----------------------------------------------------------------------
+int sensor_read(lua_State *L, bool temp)
+{
+    if (!RT().imu_on_) luaL_error(L, "sensor: add \"sensors\": true to game.json");
+    float a[3] = {0, 0, 0}, t = 0;
+    port_imu_read(a, &t);
+    if (temp) {
+        lua_pushnumber(L, t);
+        return 1;
+    }
+    lua_pushnumber(L, a[0]);
+    lua_pushnumber(L, a[1]);
+    lua_pushnumber(L, a[2]);
+    return 3;
+}
+int sensor_accel(lua_State *L) { return sensor_read(L, false); }
+int sensor_temp(lua_State *L) { return sensor_read(L, true); }
 
 int hud_width(lua_State *L)
 {
@@ -586,13 +661,17 @@ void bind_open(lua_State *L, void *)
 
     static const luaL_Reg scene[] = {{"find", scene_find}, {"spawn", scene_spawn}, {nullptr, nullptr}};
     static const luaL_Reg input[] = {{"down", input_down}, {"pressed", input_pressed}, {nullptr, nullptr}};
-    static const luaL_Reg hud[] = {{"text", hud_text}, {"bar", hud_bar}, {"width", hud_width}, {nullptr, nullptr}};
+    static const luaL_Reg hud[] = {{"text", hud_text},     {"bar", hud_bar},       {"rect", hud_rect},
+                                   {"sprite", hud_sprite}, {"sprite_size", hud_sprite_size}, {"width", hud_width},
+                                   {nullptr, nullptr}};
+    static const luaL_Reg sen[] = {{"accel", sensor_accel}, {"temp", sensor_temp}, {nullptr, nullptr}};
     static const luaL_Reg snd[] = {{"beep", sound_beep}, {"play", sound_play}, {nullptr, nullptr}};
     static const luaL_Reg tim[] = {{"now", time_now}, {nullptr, nullptr}};
     static const luaL_Reg sav[] = {{"get", save_get}, {"set", save_set}, {nullptr, nullptr}};
     lib(L, "scene", scene);
     lib(L, "input", input);
     lib(L, "hud", hud);
+    lib(L, "sensor", sen);
     lib(L, "sound", snd);
     lib(L, "time", tim);
     lib(L, "save", sav);
@@ -604,6 +683,7 @@ void bind_open(lua_State *L, void *)
     lua_setglobal(L, "ray");
     lua_pushcfunction(L, f_require, "require");
     lua_setglobal(L, "require");
+    if (RT().launch_.microbit) mb_open(L);
 }
 
 }  // namespace studio::game
