@@ -1017,8 +1017,13 @@ ImgV check_img(lua_State *L, int i)
     lua_rawgetfield(L, i, "h");
     v.h = (int)lua_tointeger(L, -1);
     lua_rawgetfield(L, i, "s");
-    v.s = lua_tostring(L, -1);   // stays alive: the image holds it
+    size_t n = 0;
+    v.s = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &n) : nullptr;   // stays alive: the image holds it
     lua_pop(L, 3);
+    // the fields are plain table fields a program can change (img.w = 30): every method copies w * h bytes of s
+    // into a kImgMax * kImgMax buffer, so they must still agree
+    if (!v.s || v.w < 1 || v.h < 1 || v.w > kImgMax || v.h > kImgMax || n != (size_t)(v.w * v.h))
+        luaL_error(L, "this Image was damaged (its w, h or s were changed)");
     return v;
 }
 char digit(double v) { return (char)('0' + (v < 0 ? 0 : v > 9 ? 9 : (int)v)); }
