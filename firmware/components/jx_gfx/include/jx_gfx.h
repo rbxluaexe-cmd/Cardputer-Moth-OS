@@ -113,6 +113,8 @@ public:
     // Word-wrapped text inside box, returns the number of lines drawn (stops at the box bottom, last line
     // ends with an ellipsis if it overflows).
     int textBox(const Font &f, Rect box, const char *utf8, Color c, Align a = Align::Left, int line_gap = 0);
+    // Lines textBox() needs for utf8 in a box w px wide (any height): size a box so nothing is cut off.
+    static int textBoxLines(const Font &f, int w, const char *utf8);
     // Draws a single line, truncating with "…" (or "...") to fit max_w. x is the LEFT edge of the max_w box; a
     // selects the alignment inside that box. Returns the drawn width.
     int textFit(const Font &f, int x, int y, int max_w, const char *utf8, Color c, Align a = Align::Left);
