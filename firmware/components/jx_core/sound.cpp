@@ -1,5 +1,5 @@
 // Sound: one task owns the codec. One "voice" (JRT synth / WAV / MP3) + short UI blips are mixed into
-// 256-frame stereo chunks. Codec is powered while something plays and ~300 ms after.
+// 256-frame stereo chunks. Codec is powered while something plays and kIdleOffMs after. Every cut is faded out.
 #include "jx_core.h"
 #include <string.h>
 #include <stdlib.h>
@@ -24,10 +24,13 @@ static constexpr int kChunk = 256;            // frames per write (1 KB)
 static constexpr uint32_t kSynthRate = 22050;
 static constexpr int kMaxNotes = 640;         // 2.5 KB while a JRT plays
 static constexpr size_t kMaxJrtFile = 8192;
-static constexpr uint32_t kIdleOffMs = 300;
+// The codec stays powered this long after the last sound. Powering its analog side down (and up) clicks, so
+// it should not happen after every key click: typing keeps the codec on, a pause turns it off.
+static constexpr uint32_t kIdleOffMs = 4000;
+static constexpr int kFadeMs = 4;             // fade-out wherever a sound is cut (stop, pause, end of file, swap)
 static constexpr int kLoopGapMs = 450;
 
-enum CmdType : uint8_t { C_PLAY, C_STOP, C_BLIP, C_TONE, C_SETVOL, C_MUSIC, C_PAUSE, C_RESUME, C_SEEK };
+enum CmdType : uint8_t { C_PLAY, C_STOP, C_BLIP, C_TONE, C_SETVOL, C_MUSIC, C_PAUSE, C_RESUME, C_SEEK, C_RELEASE };
 struct Cmd {
     uint8_t type, loop, vol, blip;
     uint16_t hz, ms;
@@ -44,6 +47,41 @@ static std::atomic<int> s_voice_vol{100};  // software gain 0..100 (set_voice_vo
 static bool s_powered;
 static uint32_t s_rate = kSynthRate;
 static int16_t s_out[kChunk * 2];
+// De-click. A sound cut at a non-zero sample makes the speaker cone jump back to rest: a pop. So wherever a
+// sound is cut, its last value goes into s_tail and the next chunk ramps it down to zero over kFadeMs.
+static int16_t s_last[2];  // last frame of the voice (music / ringtone, without blips) sent to the codec
+static int s_tail[2];      // fade-outs due in the next chunk
+
+static int fade_frames()
+{
+    int n = (int)(s_rate * kFadeMs / 1000);
+    return n < 1 ? 1 : n > kChunk ? kChunk : n;
+}
+
+static inline int16_t clamp16(int v) { return (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+
+// Adds a ramp from (l, r) down to zero over frames [from, from + fade_frames()) of out. "Adds": a sound that
+// starts in the same chunk (fading in) crossfades with the end of the old one.
+static void add_ramp(int16_t *out, int from, int frames, int l, int r)
+{
+    if (!l && !r) return;
+    int n = fade_frames();
+    for (int i = 0; i < n && from + i < frames; i++) {
+        int k = n - i;  // n .. 1
+        int j = from + i;
+        out[2 * j] = clamp16(out[2 * j] + l * k / (n + 1));
+        out[2 * j + 1] = clamp16(out[2 * j + 1] + r * k / (n + 1));
+    }
+}
+
+static void cut_voice()  // the voice stops where it is: fade it out in the next chunk
+{
+    s_tail[0] += s_last[0];
+    s_tail[1] += s_last[1];
+    s_last[0] = s_last[1] = 0;
+}
+
+static bool tail_due() { return s_tail[0] || s_tail[1]; }
 
 static int sys_volume()
 {
@@ -114,7 +152,7 @@ struct Voice {
     uint32_t note_frames = 0, gate_frames = 0, pos = 0, rel_frames = 0, gap = 0;
     bool gate = false, done = false;
     int stage = 0;  // 0 attack 1 decay 2 sustain 3 release
-    float level = 0, a_step = 0, d_step = 0, s_lvl = 0, r_step = 0, inc = 0;
+    float level = 0, a_step = 0, d_step = 0, s_lvl = 0, r_step = 0, r_cur = 0, inc = 0;
     Osc osc;
     // wav
     FILE *f = nullptr;
@@ -142,6 +180,7 @@ static std::atomic<uint32_t> s_mpos{0}, s_mlen{0};
 struct Step { uint16_t hz; uint16_t ms; jrt::Wave wave; float gain; };
 struct BlipState {
     bool active = false;
+    int last = 0;  // last sample sent
     Step steps[4];
     int n = 0, idx = 0;
     uint32_t pos = 0, step_frames = 0;
@@ -151,6 +190,8 @@ static BlipState B;
 
 static void blip_start(const Step *st, int n)
 {
+    if (B.active) { s_tail[0] += B.last; s_tail[1] += B.last; }  // a blip cut by the next one (key repeat)
+    B.last = 0;
     for (int i = 0; i < n && i < 4; i++) B.steps[i] = st[i];
     B.n = n > 4 ? 4 : n;
     B.idx = 0;
@@ -182,15 +223,48 @@ static void render_blip(int16_t *out, int frames)
             v = osc_next(B.osc, s.wave, (float)s.hz / s_rate) * s.gain * att * dec * dec;
         }
         int m = (int)(v * 32000.0f);
+        B.last = m;
         int l = out[2 * i] + m, r = out[2 * i + 1] + m;
         out[2 * i] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
         out[2 * i + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
         if (++B.pos >= B.step_frames) {
             B.pos = 0;
             B.step_frames = 0;
-            if (++B.idx >= B.n) B.active = false;
+            if (++B.idx >= B.n) { B.active = false; B.last = 0; }
         }
     }
+}
+
+// ======================= output =======================
+// Call once the voice part of s_out is final, before blips are mixed in.
+static void voice_mixed()
+{
+    s_last[0] = s_out[2 * kChunk - 2];
+    s_last[1] = s_out[2 * kChunk - 1];
+    if (tail_due()) {
+        add_ramp(s_out, 0, kChunk, s_tail[0], s_tail[1]);
+        s_tail[0] = s_tail[1] = 0;
+    }
+}
+
+static void send_chunk()
+{
+    size_t w = jx::hal::audio_write(s_out, kChunk, pdMS_TO_TICKS(200));
+    if (w == 0) vTaskDelay(pdMS_TO_TICKS(10));
+}
+
+// Plays the pending fade and a running blip out, then silence until the I2S DMA (6 x 256 frames) holds
+// nothing else, so the clock can be changed or stopped without cutting a sound mid-wave.
+static void flush_silence()
+{
+    cut_voice();
+    for (int i = 0; i < 7 || B.active; i++) {
+        memset(s_out, 0, sizeof s_out);
+        voice_mixed();
+        if (B.active) render_blip(s_out, kChunk);
+        send_chunk();
+    }
+    s_last[0] = s_last[1] = 0;
 }
 
 // ======================= power =======================
@@ -199,13 +273,18 @@ static void apply_volume(int v) { jx::hal::audio_set_volume((uint8_t)v); }
 static void power_off()
 {
     if (!s_powered) return;
+    flush_silence();  // normally the DMA already plays zeros here; this makes sure
     jx::hal::audio_power(false);
     s_powered = false;
+    s_tail[0] = s_tail[1] = 0;
 }
 
 static bool ensure_power(uint32_t rate)
 {
     if (s_powered && rate == s_rate) return true;
+    // New sample rate: the HAL stops the I2S channel to change its clock. Let the old sound fade out and the DMA
+    // run empty first, or its last ~70 ms are cut off mid-wave.
+    if (s_powered) flush_silence();
     if (jx::hal::audio_power(true, rate) != ESP_OK) {
         ESP_LOGW(TAG, "audio_power failed (audio not initialised?)");
         s_powered = false;
@@ -242,6 +321,7 @@ static void end_voice(Music music_after = Music::Idle)
         V.music = V.paused = false;
     }
     voice_free();
+    if (was) cut_voice();  // fade out from wherever the sound was cut
     if (was && s_powered) apply_volume(sys_volume());
     if (!s_q || uxQueueMessagesWaiting(s_q) == 0) s_playing = false;
 }
@@ -266,6 +346,7 @@ static void synth_begin_note()
     } else {
         V.gate = false;
         V.stage = 3;
+        V.r_cur = V.level / (float)V.note_frames;  // a rest: whatever still sounds is gone by its end
     }
 }
 
@@ -313,11 +394,20 @@ static bool render_synth(int16_t *out, int frames)
                 }
             }
             if (!V.done && !V.gap) {
-                if (V.gate && V.pos >= V.gate_frames) { V.gate = false; V.stage = 3; }
+                if (V.gate && V.pos >= V.gate_frames) {
+                    // Release, reaching exactly zero at the end of the note. The fixed release rate left short
+                    // notes still sounding at the note end; the last note of a song (or of a loop) then stopped
+                    // at a non-zero level: a click.
+                    V.gate = false;
+                    V.stage = 3;
+                    uint32_t left = V.note_frames - V.pos;
+                    float r = V.level / (float)(left ? left : 1);
+                    V.r_cur = r > V.r_step ? r : V.r_step;
+                }
                 switch (V.stage) {
                     case 0: V.level += V.a_step; if (V.level >= 1.0f) { V.level = 1.0f; V.stage = V.s_lvl < 1.0f ? 1 : 2; } break;
                     case 1: V.level -= V.d_step; if (V.level <= V.s_lvl) { V.level = V.s_lvl; V.stage = 2; } break;
-                    case 3: V.level -= V.r_step; if (V.level < 0) V.level = 0; break;
+                    case 3: V.level -= V.r_cur; if (V.level < 0) V.level = 0; break;
                     default: break;
                 }
                 float x = V.level > 0.0001f ? osc_next(V.osc, V.song.wave, V.inc) : 0.0f;
@@ -405,7 +495,7 @@ static bool start_wav(const char *path, bool loop)
     return false;
 }
 
-static bool render_wav(int16_t *out, int frames)
+static bool render_wav(int16_t *out, int frames, int *valid)
 {
     const int fb = V.ch * (V.bits / 8);  // bytes per frame
     int got = 0;
@@ -442,6 +532,7 @@ static bool render_wav(int16_t *out, int frames)
         }
     }
     if (got < frames) memset(out + 2 * got, 0, (size_t)(frames - got) * 4);
+    *valid = got;
     return ended;
 }
 
@@ -458,11 +549,12 @@ static bool start_mp3(const char *path, bool loop)
 
 static std::atomic<uint32_t> s_underruns{0};  // chunks the decoder could not fill in time (console: music stat)
 
-static bool render_mp3(int16_t *out, int frames)
+static bool render_mp3(int16_t *out, int frames, int *valid)
 {
     size_t n = mp3::read(V.mp3, out, (size_t)frames);
     if (n < (size_t)frames && !mp3::finished(V.mp3)) s_underruns++;
     if (n < (size_t)frames) memset(out + 2 * n, 0, ((size_t)frames - n) * 4);
+    *valid = (int)n;
     return n == 0 && mp3::finished(V.mp3);
 }
 
@@ -549,12 +641,17 @@ static void handle(const Cmd &c)
         case C_MUSIC: start_voice(c); break;
         case C_STOP: end_voice(); break;
         case C_PAUSE:
-            if (V.music && !V.paused) { V.paused = true; s_mstate = (uint8_t)Music::Paused; }
+            if (V.music && !V.paused) {
+                V.paused = true;
+                s_mstate = (uint8_t)Music::Paused;
+                cut_voice();
+            }
             break;
         case C_RESUME:
             if (V.music && V.paused) {
                 V.paused = false;
                 s_mstate = (uint8_t)(V.kind == Kind::Mp3 && !V.mp3_ready ? Music::Loading : Music::Playing);
+                V.gain = 0;  // fade back in
                 if (V.rate && !ensure_power(V.rate)) end_voice(Music::Error);
             }
             break;
@@ -591,6 +688,9 @@ static void handle(const Cmd &c)
             if (!ensure_power(V.kind == Kind::None ? kSynthRate : s_rate)) B.active = false;
             break;
         }
+        case C_RELEASE:  // someone else (the microphone) wants the codec: power down now if nothing sounds
+            if ((V.kind == Kind::None || V.paused) && !B.active) power_off();
+            break;
         case C_SETVOL:
             if (V.kind != Kind::None) { V.vol = c.vol; if (s_powered) apply_volume(c.vol ? c.vol : sys_volume()); }
             break;
@@ -601,9 +701,10 @@ static void render_chunk()
 {
     memset(s_out, 0, sizeof s_out);
     bool ended = false;
+    int valid = kChunk;  // frames of signal; a file that ends (or an MP3 underrun) leaves the rest at zero
     switch (V.kind) {
         case Kind::Synth: ended = render_synth(s_out, kChunk); break;
-        case Kind::Wav: ended = render_wav(s_out, kChunk); break;
+        case Kind::Wav: ended = render_wav(s_out, kChunk, &valid); break;
         case Kind::Mp3: {
             if (!V.mp3_ready) {
                 uint32_t rate = 0;
@@ -630,12 +731,13 @@ static void render_chunk()
                     ESP_LOGW(TAG, "MP3 could not be decoded");
                     if (V.music) { end_voice(Music::Error); return; }
                     ended = true;
-                } else if (!B.active) {
+                } else if (!B.active && !tail_due()) {
                     vTaskDelay(pdMS_TO_TICKS(5));
                     return;
                 }
+                valid = 0;  // still decoding: silence (with the old sound's fade-out, if one is due)
             }
-            if (V.mp3_ready) ended = render_mp3(s_out, kChunk);
+            if (V.mp3_ready) ended = render_mp3(s_out, kChunk, &valid);
             break;
         }
         default: break;
@@ -648,14 +750,17 @@ static void render_chunk()
             float r = el >= V.ramp_ms ? 1.0f : 0.08f + 0.92f * ((float)el / (float)V.ramp_ms);
             target *= r;
         }
+        // V.gain is 0 on the first chunk after a start or a resume: the sound fades in over that chunk
+        // (6-12 ms) instead of starting with a jump.
         float g0 = V.gain, g1 = target;
-        if (V.gain == 0 && V.start_ms) g0 = g1;  // first chunk: no fade from zero
         for (int i = 0; i < kChunk; i++) {
             float g = g0 + (g1 - g0) * (float)i / kChunk;
             s_out[2 * i] = (int16_t)(s_out[2 * i] * g);
             s_out[2 * i + 1] = (int16_t)(s_out[2 * i + 1] * g);
         }
         V.gain = g1 > 0 ? g1 : 0.0001f;
+        if (valid == 0) cut_voice();  // ended (or ran dry) right at the start of this chunk
+        else if (valid < kChunk) add_ramp(s_out, valid, kChunk, s_out[2 * valid - 2], s_out[2 * valid - 1]);
     }
     if (V.music && V.rate && (V.kind == Kind::Wav || V.mp3_ready)) {
         V.played += kChunk;
@@ -663,13 +768,10 @@ static void render_chunk()
         uint32_t len = s_mlen;
         s_mpos = len && pos > len ? len : pos;
     }
+    voice_mixed();
     if (B.active) render_blip(s_out, kChunk);
-    if (s_powered) {
-        size_t w = jx::hal::audio_write(s_out, kChunk, pdMS_TO_TICKS(200));
-        if (w == 0) vTaskDelay(pdMS_TO_TICKS(10));
-    } else {
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
+    if (s_powered) send_chunk();
+    else vTaskDelay(pdMS_TO_TICKS(10));
     if (ended) end_voice(V.music ? Music::Ended : Music::Idle);
 }
 
@@ -677,18 +779,20 @@ static void sound_task(void *)
 {
     Cmd c;
     for (;;) {
-        bool active = (V.kind != Kind::None && !V.paused) || B.active;
+        if (!s_powered) s_tail[0] = s_tail[1] = 0;
+        bool active = (V.kind != Kind::None && !V.paused) || B.active || tail_due();
         if (!active) {
             if (xQueueReceive(s_q, &c, s_powered ? pdMS_TO_TICKS(kIdleOffMs) : portMAX_DELAY) == pdTRUE) handle(c);
             else power_off();
             continue;
         }
         while (xQueueReceive(s_q, &c, 0) == pdTRUE) handle(c);
-        if ((V.kind == Kind::None || V.paused) && !B.active) continue;
-        if (V.paused) {  // a blip while the music is paused: render only the blip
+        if ((V.kind == Kind::None || V.paused) && !B.active && !tail_due()) continue;
+        if (V.paused) {  // paused music: only the pause's fade-out and blips
             memset(s_out, 0, sizeof s_out);
-            render_blip(s_out, kChunk);
-            if (s_powered) jx::hal::audio_write(s_out, kChunk, pdMS_TO_TICKS(200));
+            voice_mixed();
+            if (B.active) render_blip(s_out, kChunk);
+            if (s_powered) send_chunk();
             continue;
         }
         render_chunk();
@@ -839,6 +943,17 @@ void stop()
 }
 
 bool playing() { return s_playing; }
+
+bool release_codec(uint32_t wait_ms)
+{
+    if (!s_q) return !jx::hal::audio_is_on();
+    if (!jx::hal::audio_is_on()) return true;
+    Cmd c = {};
+    c.type = C_RELEASE;
+    if (xQueueSend(s_q, &c, pdMS_TO_TICKS(50)) != pdTRUE) return false;
+    for (uint32_t t = 0; t < wait_ms && jx::hal::audio_is_on(); t += 10) vTaskDelay(pdMS_TO_TICKS(10));
+    return !jx::hal::audio_is_on();
+}
 
 int builtins(const char **names, int max)
 {
