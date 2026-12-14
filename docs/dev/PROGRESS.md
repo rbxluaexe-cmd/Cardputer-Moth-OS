@@ -213,3 +213,13 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
   - Mic re-check (Lite, 2026-12-14 00:40, nobody in the room): three reads in a row gave -29.5, -32.8, -32.8 dBFS
     (dc -336/+244), a minute later -91.6 dBFS (dc 0). A 1 kHz PC beep gave -79 / -76 dBFS. Still drifting between
     runs; meter stays hidden. Needs the owner present for a controlled sound test.
+- 2026-12-14: UI SMOOTHNESS + ICONS (branch claude/project-thread-n6snud, on top of PR 5). Built and checked in the
+  Linux simulator gallery only; NOT yet run on the device.
+  - Animation jump fixed: the shell fed a key and then stepped the UI by the whole idle gap (up to 1 s), so a push,
+    pop or carousel move started after a pause finished in its first frame. ui::advance() now spends the idle time
+    before the key is fed. The simulator never showed it (it steps keys with dt 0).
+  - display_push_changed(): per-row hash (540 B); only changed rows go over SPI (full push every 2 s, and after
+    any display_push_rows / display_push_buf, e.g. a game). Device check: `fps` push_us on a list move and idle.
+  - Icons: strokes on whole pixels (width-aware snapping, also for the solid style; solid strokes at least 2 px from
+    12 px up). Status bar alarm / timer indicators use the icon set instead of hand-drawn blobs.
+  - Gallery also renders the Moth (Lite) theme: tools/sim/out/gallery_moth_*.png.

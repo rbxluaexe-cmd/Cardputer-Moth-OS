@@ -445,61 +445,76 @@ int Canvas::textFit(const Font &f, int x, int y, int max_w, const char *s, Color
     return fitDraw(*this, f, x, y, max_w, s, strlen(s), c, a);
 }
 
+// One line of word-wrapped text starting at p: [p, *lineEnd) is drawn (trailing spaces trimmed), the next line
+// starts at *next. Breaks at the last run of spaces that fits, inside a word only when the word alone is too wide.
+// Shared by textBox() and textBoxLines(), so a measured box always matches what is drawn.
+static void wrapLine(const Font &f, int box_w, const char *p, const char **lineEnd_out, const char **next_out) {
+    const char *q = p;
+    int w = 0;
+    const char *breakPos = nullptr;  // start of the last run of spaces (candidate break)
+    const char *lineEnd = nullptr;
+    const char *next = nullptr;
+    bool prevSpace = true;  // leading spaces are never break candidates
+    while (true) {
+        const char *before = q;
+        uint32_t cp = utf8_next(&q, nullptr);
+        if (cp == 0) {
+            lineEnd = before;
+            next = before;
+            break;
+        }
+        if (cp == '\n') {
+            lineEnd = before;
+            next = q;
+            break;
+        }
+        const Glyph *g = findGlyph(f, cp);
+        int adv = g ? g->advance : 0;
+        bool isSpace = (cp == ' ');
+        if (w + adv > box_w && !isSpace && before != p) {
+            if (breakPos) {
+                lineEnd = breakPos;
+                next = breakPos;
+                while (*next == ' ') ++next;
+            } else {
+                lineEnd = before;  // hard break inside a long word
+                next = before;
+            }
+            break;
+        }
+        if (isSpace && !prevSpace) breakPos = before;
+        prevSpace = isSpace;
+        w += adv;
+    }
+    // trim trailing spaces
+    while (lineEnd > p && lineEnd[-1] == ' ') --lineEnd;
+    *lineEnd_out = lineEnd;
+    *next_out = next;
+}
+
+int Canvas::textBoxLines(const Font &f, int w, const char *s) {
+    if (!s || w <= 0) return 0;
+    int lines = 0;
+    const char *p = s;
+    while (*p) {
+        const char *lineEnd, *next;
+        wrapLine(f, w, p, &lineEnd, &next);
+        ++lines;
+        p = next;
+    }
+    return lines;
+}
+
 int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, int line_gap) {
     if (!s || box.empty()) return 0;
     const int lh = f.line_height + line_gap;
     const int maxLines = (box.h + line_gap) / lh;
     if (maxLines < 1) return 0;
-    const Glyph *spaceG = findGlyphExact(f, ' ');
-    (void)spaceG;
     const char *p = s;
     int y = box.y, lines = 0;
     while (*p && lines < maxLines) {
-        // ---- find the end of this line ----
-        const char *q = p;
-        int w = 0;
-        const char *breakPos = nullptr;  // start of the last run of spaces (candidate break)
-        int breakW = 0;
-        const char *lineEnd = nullptr;
-        const char *next = nullptr;
-        bool prevSpace = true;  // leading spaces are never break candidates
-        while (true) {
-            const char *before = q;
-            uint32_t cp = utf8_next(&q, nullptr);
-            if (cp == 0) {
-                lineEnd = before;
-                next = before;
-                break;
-            }
-            if (cp == '\n') {
-                lineEnd = before;
-                next = q;
-                break;
-            }
-            const Glyph *g = findGlyph(f, cp);
-            int adv = g ? g->advance : 0;
-            bool isSpace = (cp == ' ');
-            if (w + adv > box.w && !isSpace && before != p) {
-                if (breakPos) {
-                    lineEnd = breakPos;
-                    next = breakPos;
-                    while (*next == ' ') ++next;
-                    w = breakW;
-                } else {
-                    lineEnd = before;  // hard break inside a long word
-                    next = before;
-                }
-                break;
-            }
-            if (isSpace && !prevSpace) {
-                breakPos = before;
-                breakW = w;
-            }
-            prevSpace = isSpace;
-            w += adv;
-        }
-        // trim trailing spaces
-        while (lineEnd > p && lineEnd[-1] == ' ') --lineEnd;
+        const char *lineEnd, *next;
+        wrapLine(f, box.w, p, &lineEnd, &next);
         size_t len = (size_t)(lineEnd - p);
         // ---- more text after this line? ----
         const char *r = next;

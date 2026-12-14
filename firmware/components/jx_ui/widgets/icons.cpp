@@ -33,7 +33,9 @@ struct Pen {
         : c(cv), cx(x), cy(y), k(size / 24.0f), col(color), cut(cutc), solid(is_solid)
     {
         sw = solid ? size * 0.10f : (0.9f + size * 0.025f);
-        if (sw < 1.1f) sw = 1.1f;
+        // Whole-pixel strokes: a 1.4 px or 2.5 px line always lands half on a pixel and looks soft on this screen.
+        sw = sw < 1.0f ? 1.0f : roundf(sw);
+        if (solid && sw < 2.0f && size >= 12.0f) sw = 2.0f;  // a 1 px solid glyph reads as the line style
         rg = rot_deg;
         cg = cosf(rot_deg * kD2R);
         sg = sinf(rot_deg * kD2R);
@@ -49,7 +51,17 @@ struct Pen {
         rotated = fabsf(deg) > 0.01f || fabsf(rg) > 0.01f;
     }
     float rotDeg() const { return rl + rg; }
-    bool snapOK() const { return !rotated && !solid; }
+    bool snapOK() const { return !rotated; }
+    // Stroke width in px for a multiplier: whole pixels when the icon is upright, so edges are crisp.
+    float px(float wm) const
+    {
+        float w = sw * wm;
+        if (rotated) return w;
+        w = roundf(w);
+        return w < 1.0f ? 1.0f : w;
+    }
+    // Centre coordinate of an axis-aligned stroke of width w px: odd widths on a pixel centre, even on an edge.
+    static float snapC(float v, float w) { return ((int)w & 1) ? floorf(v) + 0.5f : roundf(v); }
 
     void P(float x, float y, float &ox, float &oy) const
     {
@@ -67,11 +79,12 @@ struct Pen {
         float a, b, d, e;
         P(x0, y0, a, b);
         P(x1, y1, d, e);
+        float w = px(wm);
         if (snapOK()) {
-            if (x0 == x1) a = d = floorf(a) + 0.5f;
-            if (y0 == y1) b = e = floorf(b) + 0.5f;
+            if (x0 == x1) a = d = snapC(a, w);
+            if (y0 == y1) b = e = snapC(b, w);
         }
-        c.line(a, b, d, e, cc, sw * wm);
+        c.line(a, b, d, e, cc, w);
     }
     void ln(float x0, float y0, float x1, float y1, float wm = 1.f) { lnC(x0, y0, x1, y1, wm, col); }
     void discC(float x, float y, float r, Color cc, uint8_t a = 255)
@@ -85,14 +98,14 @@ struct Pen {
     {
         float a, b;
         P(x, y, a, b);
-        float s = sw * wm;
+        float s = px(wm);
         c.ring(a, b, r * k + s * 0.5f, s, col);
     }
     void arcS(float x, float y, float r, float a0, float a1, float wm, bool cap, Color cc)
     {
         float a, b;
         P(x, y, a, b);
-        float s = sw * wm;
+        float s = px(wm);
         c.arc(a, b, r * k + s * 0.5f, s, a0 + rotDeg(), a1 + rotDeg(), cc, cap);
     }
     void arc(float x, float y, float r, float a0, float a1, float wm = 1.f) { arcS(x, y, r, a0, a1, wm, true, col); }
@@ -178,13 +191,11 @@ struct Pen {
         float x0, y0, x1, y1;
         P(x, y, x0, y0);
         P(x + w, y + h, x1, y1);
-        float s = sw * wm, rr = r * k;
-        if (!solid) {
-            x0 = floorf(x0) + 0.5f;
-            y0 = floorf(y0) + 0.5f;
-            x1 = floorf(x1) + 0.5f;
-            y1 = floorf(y1) + 0.5f;
-        }
+        float s = px(wm), rr = r * k;
+        x0 = snapC(x0, s);
+        y0 = snapC(y0, s);
+        x1 = snapC(x1, s);
+        y1 = snapC(y1, s);
         if (rr < 1.0f) {
             c.line(x0, y0, x1, y0, cc, s);
             c.line(x1, y0, x1, y1, cc, s);

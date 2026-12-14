@@ -97,7 +97,7 @@ static Img vstack(const std::vector<Img> &v, int gap = 4)
 // ------------------------------------------------------------------------------------------
 static Img iconSheet(float size)
 {
-    const Theme *th[2] = {&theme_school, &theme_studio};
+    const Theme *th[2] = {&theme_school, &theme_moth};
     const IconStyle st[2] = {IconStyle::Line, IconStyle::Solid};
     int cell = (int)size + 8, cols = 8, rows = ((int)IconId::Count - 1 + cols - 1) / cols;
     int pw = cols * cell, ph = rows * cell;
@@ -156,6 +156,7 @@ static void set_fake_status()
     strcpy(st.time, "07:42");
     st.battery = 76;
     st.alarm = true;
+    st.timer = true;
     st.wifi = true;
     st.sd = true;
     st.time_valid = true;
@@ -431,6 +432,7 @@ int main(int argc, char **argv)
     save(iconSheet(40), "gallery_icons_40", 2);
     scenes(theme_school, "school");
     scenes(theme_studio, "studio");
+    scenes(theme_moth, "moth");  // Moth OS Lite: the STUDIO widgets in the moth colours
     // menu theme: list + dialog must look fine too
     {
         set_theme(&theme_menu);

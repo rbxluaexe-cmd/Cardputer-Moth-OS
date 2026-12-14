@@ -5,6 +5,10 @@
 // Script: one command per line, '#' starts a comment.
 //   time 2026-12-14 08:30     set the fake local clock (default Mon 14 Dec 2026 10:05)
 //   novalid                   clock not set (as after a flat battery)
+//   home                      push a home carousel (ENTER launches the app with a slide); after "open"
+//   fullscreen fade|slide     push a full-screen test screen (no status bar); ESC leaves it the same way
+//   dialog Title | message | OK [| Cancel]   push a message box (\n in the message = a line break)
+//   trace name / trace off    save every drawn frame (the panel, see panel_push) to out/trace_name_NNN.png
 //   nosd                      no microSD card
 //   face school|studio        theme (default school)
 //   open                      push the app (required; everything before it is setup)
@@ -52,7 +56,9 @@
 
 #include "jx_core.h"
 #include "jx_themes.h"
+#include "jx_rowhash.h"
 #include "jx_ui.h"
+#include "jx_widgets.h"
 #include "png.h"
 #include "school_apps.h"
 #include "sim_core.h"
@@ -65,6 +71,9 @@
 #ifdef SIM_HAS_LAB
 #include "lab_app.h"
 #endif
+#ifdef SIM_HAS_SETTINGS
+#include "jx_sysapps.h"
+#endif
 #ifdef SIM_HAS_GAME
 #include "game_app.h"
 #endif
@@ -73,7 +82,7 @@ using namespace jx;
 using namespace jx::ui;
 namespace fs = std::filesystem;
 
-static uint16_t g_fb[240 * 135];
+alignas(4) static uint16_t g_fb[240 * 135];
 static Canvas g_cv(g_fb, 240, 135);
 static uint32_t g_now = 1000;
 static std::string g_app, g_root;
@@ -99,6 +108,44 @@ static void status_tick()
     set_status(st);
 }
 
+static void save_png(const std::string &base, const uint16_t *fb, bool x3);
+
+// What the panel shows: the device pushes only the rows inside the canvas's dirty rect whose hash changed
+// (hal::display_push_changed). The simulator copies the same rows, so a frame that would leave stale rows on the
+// device shows up here as a difference between the panel and the framebuffer.
+static uint16_t g_panel[240 * 135];
+static uint32_t g_row_hash[135];
+static bool g_hash_ok;
+static std::string g_trace;  // "trace name": every drawn frame goes to out/trace_<name>_NNN.png
+static int g_trace_n, g_stale_frames;
+
+static void panel_push()
+{
+    Rect d = g_cv.takeDirty();
+    if (d.empty()) return;
+    int y0 = g_hash_ok ? d.y : 0, y1 = g_hash_ok ? d.y + d.h : 135;
+    for (int y = y0; y < y1; ++y) {
+        const uint16_t *row = g_fb + y * 240;
+        uint32_t h = hal::row_hash(row, 240);
+        if (!g_hash_ok || h != g_row_hash[y]) memcpy(g_panel + y * 240, row, 240 * 2);
+        g_row_hash[y] = h;
+    }
+    g_hash_ok = true;
+    if (memcmp(g_panel, g_fb, sizeof g_panel) != 0) {
+        g_stale_frames++;
+        int r0 = -1, r1 = -1;
+        for (int y = 0; y < 135; ++y)
+            if (memcmp(g_panel + y * 240, g_fb + y * 240, 480)) { if (r0 < 0) r0 = y; r1 = y; }
+        fprintf(stderr, "stale: rows %d-%d of the panel differ from the framebuffer after a push (t=%u, pushed %d-%d)\n",
+                r0, r1, (unsigned)g_now, y0, y1 - 1);
+    }
+    if (!g_trace.empty()) {
+        char n[16];
+        snprintf(n, sizeof n, "_%03d", g_trace_n++);
+        save_png(std::string(SIM_OUT_DIR) + "/trace_" + g_trace + n, g_panel, false);
+    }
+}
+
 static void frame(uint32_t dt, const KeyEvent *k = nullptr)
 {
     uint32_t before = g_now / 1000;
@@ -109,7 +156,8 @@ static void frame(uint32_t dt, const KeyEvent *k = nullptr)
     studio::media_service(dt);  // the shell calls it every frame on the device
 #endif
     if (g_now / 1000 != before) status_tick();
-    step(g_cv, k, dt, g_now);
+    bool drew = step(g_cv, k, dt, g_now);
+    if (drew) panel_push();
 }
 
 static void run(uint32_t ms)
@@ -210,17 +258,16 @@ static bool press_named(const std::string &n0)
     return false;
 }
 
-static void save_shot(const std::string &name)
+static void save_png(const std::string &base, const uint16_t *fb, bool x3)
 {
-    std::string base = std::string(SIM_OUT_DIR) + "/app_" + g_app + "_" + name;
-    static uint16_t px[240 * 135];
-    g_cv.readRect(Rect{0, 0, 240, 135}, px);  // the framebuffer is byte-swapped; readRect gives plain RGB565
     for (int scale : {1, 3}) {
+        if (scale == 3 && !x3) break;
         int ow = 240 * scale, oh = 135 * scale;
         std::vector<uint8_t> rgb((size_t)ow * oh * 3);
         for (int y = 0; y < oh; ++y)
             for (int x = 0; x < ow; ++x) {
-                uint16_t c = px[(size_t)(y / scale) * 240 + x / scale];
+                uint16_t c = fb[(size_t)(y / scale) * 240 + x / scale];
+                c = (uint16_t)((c >> 8) | (c << 8));  // the framebuffer is byte-swapped
                 uint8_t r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
                 uint8_t *o = &rgb[((size_t)y * ow + x) * 3];
                 o[0] = (uint8_t)((r << 3) | (r >> 2));
@@ -230,9 +277,14 @@ static void save_shot(const std::string &name)
         std::string p = base + (scale == 1 ? "" : "_x3") + ".png";
         if (!writePng(p.c_str(), ow, oh, rgb.data())) fprintf(stderr, "cannot write %s\n", p.c_str());
     }
-    printf("shot %s.png\n", base.c_str());
 }
 
+static void save_shot(const std::string &name)
+{
+    std::string base = std::string(SIM_OUT_DIR) + "/app_" + g_app + "_" + name;
+    save_png(base, g_panel, true);  // what the device's panel would show
+    printf("shot %s.png\n", base.c_str());
+}
 
 // ---------------------------------------------------------------- fake card helpers (STUDIO Media)
 static std::vector<std::string> split_bar(const std::string &s)
@@ -316,10 +368,48 @@ public:
     }
 };
 
+// "fullscreen fade|slide|slideup": a full-screen screen with no status bar (like the night clock or a game), so the
+// changes between screens with and without a status bar can be traced. ESC leaves it the same way it came.
+class FullTest : public Screen {
+public:
+    explicit FullTest(Transition t) : t_(t) {}
+    bool fullscreen() const override { return true; }
+    bool key(const KeyEvent &e) override
+    {
+        if (e.down() && e.key == K_ESC) pop(t_);
+        return true;
+    }
+    void draw(Canvas &c, Rect a) override
+    {
+        c.fillRect(a.x, a.y, a.w, a.h, hex(0x000000));
+        c.text(*theme().f_clock, a.x + a.w / 2, a.y + 40, "10:05", hex(0x803020), Align::Center);
+    }
+
+private:
+    Transition t_;
+};
+
+static Screen *make(const std::string &app);
+
+// "home": a home carousel like the systems' own, ENTER launches the app with the normal slide
+class Home : public CarouselScreen {
+public:
+    Home() : CarouselScreen(3)
+    {
+        add(g_app.c_str(), "the app under test", IconId::Notes);
+        add("Settings", "Wi-Fi, time, display", IconId::Settings);
+        add("Alarms", "None set", IconId::Alarm);
+        set_on_open(nullptr, [](void *, int) { push(make(g_app)); });
+    }
+};
+
 static Screen *make(const std::string &app)
 {
 #ifdef SIM_HAS_NOTES
     if (app == "notes") return school::make_notes();
+#endif
+#ifdef SIM_HAS_SETTINGS
+    if (app == "settings") return sysapps::make_settings();
 #endif
 #ifdef SIM_HAS_CALC
     if (app == "calc") return school::make_calculator();
@@ -434,6 +524,23 @@ int main(int argc, char **argv)
         }
         else if (cmd == "shot") { run(350); save_shot(arg); }
         else if (cmd == "shotnow") save_shot(arg);
+        else if (cmd == "home") push(new Home(), Transition::None);
+        else if (cmd == "dialog") {  // dialog Title | message | Button [| Button ...]: any message box, as an app shows it
+            auto v = split_bar(arg);
+            for (auto &f : v) {  // \n in the message = a line break
+                size_t q;
+                while ((q = f.find("\\n")) != std::string::npos) f.replace(q, 2, "\n");
+            }
+            const char *b[3] = {"OK", nullptr, nullptr};
+            int nb = 0;
+            for (size_t i = 2; i < v.size() && nb < 3; i++) b[nb++] = v[i].c_str();
+            push(new DialogScreen(v.size() > 0 ? v[0].c_str() : "", v.size() > 1 ? v[1].c_str() : "", b, nb ? nb : 1,
+                                  nullptr, nullptr, 0), Transition::None);
+        }
+        else if (cmd == "fullscreen") {
+            Transition t = arg == "slide" ? Transition::Slide : arg == "slideup" ? Transition::SlideUp : Transition::Fade;
+            push(new FullTest(t), t);
+        } else if (cmd == "trace") { g_trace = arg == "off" ? "" : arg; g_trace_n = 0; }
         else if (cmd == "subtitle") print_subtitle(g_app);
         else if (cmd == "echo") printf("%s\n", arg.c_str());
         else if (cmd == "home") { if (!top()->modal()) pop_to_root(); run(50); }  // G0 as the shell handles it
@@ -570,6 +677,7 @@ int main(int argc, char **argv)
             if (lr < 0) { fprintf(stderr, "line %d: bad lab command '%s %s'\n", ln, cmd.c_str(), arg.c_str()); g_errors++; }
                 } else { fprintf(stderr, "line %d: unknown command '%s'\n", ln, cmd.c_str()); g_errors++; }
     }
+    if (g_stale_frames) { fprintf(stderr, "%d frame(s) left stale rows on the panel\n", g_stale_frames); g_errors++; }
     printf("app_sim %s: %d script error(s)\n", g_app.c_str(), g_errors);
     return g_errors ? 1 : 0;
 }

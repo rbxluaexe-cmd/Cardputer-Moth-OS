@@ -1,4 +1,5 @@
 #include "jx_ui.h"
+#include "jx_icons.h"
 #include <math.h>
 #include <string.h>
 
@@ -205,7 +206,19 @@ void draw_battery(Canvas &c, int x, int y, uint8_t pct, bool charging, Color fg)
     }
 }
 
+// Status bar with a title that can fade from one screen's to the next (a transition between two screens that both
+// have the bar keeps the bar still and crossfades only the title).
+static void draw_status_bar_titled(Canvas &c, Rect r, const char *title, uint8_t title_alpha, const char *title2,
+                                   uint8_t title2_alpha);
+
 void draw_status_bar(Canvas &c, Rect r)
+{
+    Screen *t = top();
+    draw_status_bar_titled(c, r, t ? t->title() : nullptr, 255, nullptr, 0);
+}
+
+static void draw_status_bar_titled(Canvas &c, Rect r, const char *title, uint8_t title_alpha, const char *title2,
+                                   uint8_t title2_alpha)
 {
     const Theme &th = theme();
     const Status &st = s_status;
@@ -232,27 +245,27 @@ void draw_status_bar(Canvas &c, Rect r)
     x -= Canvas::textWidth(f, pct) + 4;
     c.text(f, x, ty, pct, th.text_dim);
     float cy = r.y + r.h / 2.0f;
-    if (st.alarm) {  // small bell
-        x -= 12;
-        c.fillCircle(x + 5, cy - 0.5f, 3.5f, th.text_dim);
-        c.fillRect(x + 1, (int)cy, 9, 2, th.text_dim);
-        c.fillCircle(x + 5, cy + 3, 1.2f, th.text_dim);
+    // Indicators use the shared icon set (same shapes as the apps), in the theme's style, on whole pixels.
+    float icy = (float)(int)cy;
+    if (st.alarm) {  // bell
+        x -= 15;
+        icon(c, IconId::Alarm, x + 6.0f, icy, 12.0f, th.text_dim, th.icons, 0, th.bg);
     }
-    if (st.timer) {  // small hourglass: the countdown timer is running
-        x -= 11;
-        c.fillTriangle(x + 1, cy - 4.5f, x + 9, cy - 4.5f, x + 5, cy, th.text_dim);
-        c.fillTriangle(x + 5, cy, x + 1, cy + 4.5f, x + 9, cy + 4.5f, th.text_dim);
+    if (st.timer) {  // hourglass: the countdown timer is running
+        x -= 13;
+        icon(c, IconId::Timer, x + 6.0f, icy, 12.0f, th.text_dim, th.icons, 0, th.bg);
     }
     if (st.wifi) {  // three arcs
         x -= 13;
         for (int i = 0; i < 3; i++) c.arc(x + 6, cy + 4, 2.0f + i * 2.6f, 1.3f, -45, 45, th.text_dim);
     }
     // title (center)
-    Screen *t = top();
-    if (t && t->title()) {
-        const char *ti = t->title();
-        int tw = Canvas::textWidth(f, ti);
-        c.text(f, r.x + (r.w - tw) / 2, ty, ti, th.text_dim);
+    const char *ts[2] = {title, title2};
+    const uint8_t ta[2] = {title_alpha, title2_alpha};
+    for (int i = 0; i < 2; i++) {
+        if (!ts[i] || !ts[i][0] || !ta[i]) continue;
+        int tw = Canvas::textWidth(f, ts[i]);
+        c.text(f, r.x + (r.w - tw) / 2, ty, ts[i], th.text_dim, Align::Left, ta[i]);
     }
 }
 
@@ -291,6 +304,20 @@ static void draw_stack_top(Canvas &c, Screen *s, int dx, int dy)
     draw_screen(c, s, dx, dy);
 }
 
+static bool has_bar(const Screen *s) { return s && !s->fullscreen(); }
+
+// A screen during a transition between a screen with the status bar and one without: the bar belongs to the screen
+// and moves (and dims) with it. Drawing one bar for the whole frame instead made it vanish or appear at once over
+// the other screen, a one-frame flash of the wrong chrome at the start of every such change.
+static void draw_layer(Canvas &c, Screen *s, int dx, int dy, bool own_bar)
+{
+    draw_stack_top(c, s, dx, dy);
+    if (own_bar && has_bar(s)) {
+        Rect sb = {(int16_t)dx, (int16_t)dy, 240, (int16_t)theme().status_h};
+        draw_status_bar_titled(c, sb, s->title(), 255, nullptr, 0);
+    }
+}
+
 static void draw_toast(Canvas &c)
 {
     if (!s_toast_until) return;
@@ -321,57 +348,84 @@ void feed(const KeyEvent &k)
     s_dirty = true;
 }
 
+void advance(uint32_t dt_ms, uint32_t now_ms)
+{
+    s_now = now_ms;
+    flush_dead();
+    if (!s_theme || !s_depth || !dt_ms) return;
+    if (top()) top()->update(dt_ms);
+    if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
+}
+
 bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms)
 {
     s_now = now_ms;
     if (key) feed(*key);
-    flush_dead();
+    advance(dt_ms, now_ms);
     if (!s_theme || !s_depth) return false;
-    if (top()) top()->update(dt_ms);
-    if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
     if (!needs_frame()) return false;
     s_dirty = false;
 
     Screen *cur = top();
     c.resetClip();
+    // One still status bar when both screens of a transition have it; otherwise each screen carries its own.
+    const bool shared_bar = has_bar(cur) && (s_tr == Transition::None || has_bar(s_from));
+    const bool own = !shared_bar;
+    float p = s_tr_t.value;  // 0 -> 1
+    draw_bg(c, {0, 0, 240, 135}, now_ms);
     if (s_tr == Transition::None) {
-        draw_bg(c, {0, 0, 240, 135}, now_ms);
         draw_stack_top(c, cur, 0, 0);
     } else {
-        float p = s_tr_t.value;  // 0 -> 1
-        draw_bg(c, {0, 0, 240, 135}, now_ms);
         switch (s_tr) {
             case Transition::Slide: {
                 // push: new slides in from the right, old drifts left (parallax); pop mirrors it.
                 int W = 240;
+                // Screens draw on the background without filling it, so the screen on top gets fresh background
+                // under it first: otherwise the one below shows through it (the old menu over the new screen).
                 if (!s_tr_back) {
-                    draw_stack_top(c, s_from, (int)(-W * 0.35f * p), 0);
+                    int x = (int)(W * (1 - p));
+                    draw_layer(c, s_from, (int)(-W * 0.35f * p), 0, own);
                     c.darken({0, 0, 240, 135}, (uint8_t)(90 * p));
-                    draw_stack_top(c, cur, (int)(W * (1 - p)), 0);
+                    draw_bg(c, {(int16_t)x, 0, (int16_t)(W - x), 135}, now_ms);
+                    draw_layer(c, cur, x, 0, own);
                 } else {
-                    draw_stack_top(c, cur, (int)(-W * 0.35f * (1 - p)), 0);
+                    int x = (int)(W * p);
+                    draw_layer(c, cur, (int)(-W * 0.35f * (1 - p)), 0, own);
                     c.darken({0, 0, 240, 135}, (uint8_t)(90 * (1 - p)));
-                    draw_stack_top(c, s_from, (int)(W * p), 0);
+                    draw_bg(c, {(int16_t)x, 0, (int16_t)(W - x), 135}, now_ms);
+                    draw_layer(c, s_from, x, 0, own);
                 }
                 break;
             }
             case Transition::SlideUp: {
                 int H = 135;
-                if (!s_tr_back) { draw_stack_top(c, s_from, 0, 0); draw_stack_top(c, cur, 0, (int)(H * (1 - p))); }
-                else { draw_stack_top(c, cur, 0, 0); draw_stack_top(c, s_from, 0, (int)(H * p)); }
+                int y = (int)(H * (s_tr_back ? p : 1 - p));
+                draw_layer(c, s_tr_back ? cur : s_from, 0, 0, own);
+                draw_bg(c, {0, (int16_t)y, 240, (int16_t)(H - y)}, now_ms);
+                draw_layer(c, s_tr_back ? s_from : cur, 0, y, own);
                 break;
             }
             default: {  // Fade / Zoom: dip through the background
-                if (p < 0.5f) { draw_stack_top(c, s_from, 0, 0); c.darken({0, 0, 240, 135}, (uint8_t)(255 * p * 2)); }
-                else { draw_stack_top(c, cur, 0, 0); c.darken({0, 0, 240, 135}, (uint8_t)(255 * (1 - p) * 2)); }
+                if (p < 0.5f) { draw_layer(c, s_from, 0, 0, own); c.darken({0, 0, 240, 135}, (uint8_t)(255 * p * 2)); }
+                else { draw_layer(c, cur, 0, 0, own); c.darken({0, 0, 240, 135}, (uint8_t)(255 * (1 - p) * 2)); }
                 break;
             }
         }
     }
-    if (!cur->fullscreen()) {
+    if (shared_bar) {
         const Theme &th = theme();
         Rect sb = {0, 0, 240, (int16_t)th.status_h};
-        draw_status_bar(c, sb);
+        if (s_tr == Transition::None) {
+            draw_status_bar(c, sb);
+        } else {
+            // The bar stays put: fresh background under it (not the dimmed, half-slid screens) and the title fades
+            // from the old screen's to the new one's.
+            draw_bg(c, sb, now_ms);
+            const char *a = s_from->title(), *b = cur->title();
+            uint8_t k = (uint8_t)(255 * (p < 0 ? 0 : p > 1 ? 1 : p));
+            if (a && b && !strcmp(a, b)) draw_status_bar_titled(c, sb, b, 255, nullptr, 0);
+            else draw_status_bar_titled(c, sb, a, (uint8_t)(255 - k), b, k);
+        }
     }
     draw_toast(c);
     return true;

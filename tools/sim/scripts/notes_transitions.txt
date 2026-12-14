@@ -1,0 +1,41 @@
+# Every kind of screen change, frame by frame (trace = every pushed frame to out/trace_<name>_NNN.png).
+# The run fails if any frame would leave stale rows on the panel (the device pushes only changed rows).
+time 2026-12-12 17:50
+open
+key ENTER
+type Maths homework
+key ENTER
+type Page 42, exercises 3 to 9.
+key ESC
+key ENTER
+type Chemistry lab
+key ESC
+shot base
+trace push
+key DOWN
+key ENTER
+wait 400
+trace pop
+key ESC
+wait 400
+trace menu
+key TAB
+wait 400
+trace menu_close
+key ESC
+wait 400
+trace dialog
+key TAB
+key DOWN x2
+key ENTER
+wait 400
+trace dialog_close
+key ESC
+wait 400
+trace app_close
+key ESC
+wait 400
+trace app_open
+open
+wait 400
+trace off

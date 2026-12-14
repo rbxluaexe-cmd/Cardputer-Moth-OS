@@ -163,11 +163,14 @@ private:
 
 // ------------------------------------------------------------------------------------------
 // DialogScreen: modal, 1-3 buttons
+// The whole message is always shown: it word-wraps (with a smaller font and a wider box if that is what it takes)
+// and, when it is still taller than the screen, scrolls with Up/Down beside a scroll bar. Left/Right/Tab then pick
+// the button (with a short message Up/Down pick it too, as before).
 // ------------------------------------------------------------------------------------------
 class DialogScreen : public Screen {
 public:
     using ResultFn = void (*)(void *ctx, int choice);  // choice = button index, -1 = cancelled
-    // `buttons` strings are copied (max 15 bytes each).
+    // `message` is copied whole (heap); `buttons` strings are copied (max 15 bytes each).
     DialogScreen(const char *title, const char *message, const char *const *buttons, int n_buttons,
                  ResultFn cb, void *ctx, int default_button = 0);
     ~DialogScreen() override;
@@ -176,18 +179,25 @@ public:
     bool key(const KeyEvent &e) override;
     void update(uint32_t dt_ms) override;
     void draw(Canvas &c, Rect area) override;
-    bool animating() const override { return !open_.done() || !sel_.done(); }
+    bool animating() const override { return !open_.done() || !sel_.done() || !scroll_.done(); }
     bool modal() const override { return true; }
 
 private:
+    struct Layout {
+        const Font *font;
+        int box_w, text_w, lines, vis;  // vis < lines: the message scrolls
+    };
+    Layout layout(Rect area) const;
     void finish(int choice);
+    void scroll_to(int line);
     char title_[32], btn_[3][16];
-    char *msg_;                  // any length: a long message wraps and scrolls (Up/Down)
+    char *msg_;
     int nbtn_, sel_i_;
-    int scroll_ = 0, max_scroll_ = 0;
+    int top_line_ = 0, max_top_ = 0;  // first visible message line; max_top_ > 0 = scrollable (set by draw)
+    int line_h_ = 1;                   // message line height (set by draw)
     ResultFn cb_;
     void *ctx_;
-    Tween open_, sel_;
+    Tween open_, sel_, scroll_;
 };
 
 // ------------------------------------------------------------------------------------------
