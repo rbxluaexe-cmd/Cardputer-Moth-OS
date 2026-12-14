@@ -1,0 +1,151 @@
+/* Moth OS website. Colours are the firmware's Moth theme (firmware/components/jx_ui/themes.cpp, theme_moth). */
+:root {
+  --bg: #141515;        /* charcoal */
+  --bg2: #272a2a;       /* vein dots */
+  --card: #1f2121;
+  --card2: #2d3030;
+  --text: #f2f1ee;
+  --muted: #8e9391;
+  --line: #2e3131;
+  --ember: #ff6a2b;     /* ember orange */
+  --amber: #ffb15c;     /* warm amber */
+  --ok: #3ddc84;
+  --warn: #ffc53d;
+  --err: #ff3d5a;
+  --radius: 6px;
+  --wrap: 68rem;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  /* the firmware's faint diagonal veins: two-pixel dots on a 16 px grid */
+  background-image: radial-gradient(circle at 1px 1px, var(--bg2) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+  color: var(--text);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+a { color: var(--amber); text-underline-offset: 0.15em; }
+a:hover { color: var(--ember); }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 2px; }
+
+code, pre, kbd { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
+code { background: var(--card2); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+
+.skip {
+  position: absolute; left: -999px; top: 0.5rem;
+  background: var(--ember); color: var(--bg); padding: 0.5rem 0.8rem; font-weight: 700; z-index: 10;
+}
+.skip:focus { left: 0.5rem; }
+
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 1.25rem; }
+
+/* header */
+.top { border-bottom: 1px solid var(--line); background: rgba(20, 21, 21, 0.92); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font-weight: 800; letter-spacing: 0.02em; }
+.brand img { width: 48px; height: 32px; }
+.brand span b { color: var(--ember); }
+nav ul { list-style: none; display: flex; gap: 0.25rem 1.1rem; margin: 0; padding: 0; flex-wrap: wrap; }
+nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 0.4rem 0; display: inline-block; }
+nav a:hover, nav a[aria-current="page"] { color: var(--text); }
+nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--ember); }
+
+/* hero */
+.hero { padding: 3rem 0 2rem; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: center; }
+.hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.05; margin: 0 0 0.75rem; letter-spacing: -0.01em; }
+.hero h1 b { color: var(--ember); }
+.lead { font-size: 1.2rem; color: var(--text); margin: 0 0 1.5rem; max-width: 36rem; }
+.hero figure { margin: 0; }
+.hero img {
+  width: 100%; height: auto; display: block;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 55%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, #000 55%, transparent 72%);
+}
+
+.actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.btn {
+  display: inline-block; padding: 0.7rem 1.3rem; border-radius: var(--radius);
+  font-weight: 700; text-decoration: none; border: 2px solid var(--ember);
+}
+.btn-primary { background: var(--ember); color: var(--bg); }
+.btn-primary:hover { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+.btn-ghost { color: var(--text); }
+.btn-ghost:hover { color: var(--amber); border-color: var(--amber); }
+
+/* sections */
+section { padding: 2rem 0; }
+h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+h2::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; background: var(--ember); border-radius: 50%; margin-right: 0.6rem; vertical-align: 0.2em; }
+h3 { font-size: 1.1rem; margin: 0 0 0.4rem; color: var(--amber); }
+p { margin: 0 0 1rem; }
+.muted { color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+}
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card ul { padding-left: 1.1rem; margin: 0 0 1rem; }
+
+.note {
+  border-left: 4px solid var(--ember); background: var(--card); padding: 0.9rem 1.1rem;
+  border-radius: 0 var(--radius) var(--radius) 0; margin: 0 0 1rem;
+}
+.note.warn { border-left-color: var(--warn); }
+.note p:last-child, .note ul:last-child { margin-bottom: 0; }
+.note ul { margin: 0 0 1rem; padding-left: 1.1rem; }
+
+ol.steps { padding-left: 1.3rem; }
+ol.steps li { margin-bottom: 0.6rem; }
+
+table { border-collapse: collapse; width: 100%; margin: 0 0 1rem; }
+th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+td code { white-space: nowrap; overflow-wrap: normal; }
+
+/* flasher */
+.flasher { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem; margin: 0 0 1rem; }
+.flasher .btn { cursor: pointer; font: inherit; font-weight: 700; }
+esp-web-install-button [slot="unsupported"], esp-web-install-button [slot="not-allowed"] { margin: 0; }
+.flasher-fallback { margin: 0; color: var(--muted); }
+esp-web-install-button:defined + .flasher-fallback { display: none; }
+
+footer { border-top: 1px solid var(--line); margin-top: 2rem; padding: 1.5rem 0 2.5rem; color: var(--muted); font-size: 0.95rem; }
+footer p { margin: 0 0 0.4rem; }
+
+@media (max-width: 760px) {
+  .hero { padding-top: 1.5rem; }
+  .hero .wrap { grid-template-columns: 1fr; gap: 0.5rem; }
+  .hero figure { order: -1; max-width: 26rem; margin: 0 auto; }
+  .top .wrap { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, nav a { transition: color 0.15s, background-color 0.15s, border-color 0.15s; }
+}
+
+@media (max-width: 560px) {
+  .files thead { display: none; }
+  .files tr { display: block; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .files td { display: block; border: 0; padding: 0.1rem 0; }
+  .files td:nth-child(2)::before { content: "Write at "; color: var(--muted); }
+}

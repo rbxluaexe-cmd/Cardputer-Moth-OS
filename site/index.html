@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moth OS: open-source firmware for the M5Stack Cardputer ADV</title>
+<meta name="description" content="Moth OS is free, open-source firmware for the M5Stack Cardputer ADV, with a PC companion app, Moth Link. Install Moth OS Lite from your browser.">
+<meta name="theme-color" content="#141515">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/moth.jpg" alt="" width="48" height="32"><span>Moth <b>OS</b></span></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="./" aria-current="page">Home</a></li>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="#docs">Docs</a></li>
+        <li><a href="#support">Support</a></li>
+        <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Moth <b>OS</b></h1>
+        <p class="lead">Free, open-source firmware for the M5Stack Cardputer ADV, plus a PC companion app, Moth Link.</p>
+        <p class="muted">Moth OS Lite is one system with every app on one home screen, in the Moth look: charcoal and ember orange.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="install.html">Install Moth OS Lite</a>
+          <a class="btn btn-ghost" href="https://github.com/rbxluaexe-cmd/cardputer-moth-os">Source on GitHub</a>
+        </div>
+      </div>
+      <figure>
+        <img src="img/moth.jpg" alt="The Moth OS logo: a charcoal moth with ember-orange veins on its wings." width="720" height="480">
+      </figure>
+    </div>
+  </div>
+
+  <section aria-labelledby="what">
+    <div class="wrap">
+      <h2 id="what">What it is</h2>
+      <p>Moth OS runs on the Cardputer ADV (ESP32-S3, 8 MB flash, no PSRAM). It comes in two editions built from the same apps:</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Moth OS Lite</h3>
+          <p>One system with every app on one home screen. This is the edition the <a href="install.html">browser installer</a> puts on your Cardputer.</p>
+        </div>
+        <div class="card">
+          <h3>Dual boot</h3>
+          <p>Two separate systems behind a boot menu: <strong>SCHOOL</strong> (calm and quiet) and <strong>STUDIO</strong> (bold, for experiments, media, games and code). Built and flashed from source.</p>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:1rem">Both editions keep their settings and notes in the same places, so you can flash one over the other without losing them. The working name was JANUS: you will still see it in the code and in the card folder <code>/sd/janus/</code>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="features">
+    <div class="wrap">
+      <h2 id="features">What it does</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Clock, alarms, sleep</h3>
+          <ul>
+            <li>Time, battery, charging, alarm and Wi-Fi on every screen.</li>
+            <li>Up to 8 alarms with repeat days, labels, ringtones, snooze and fade-in.</li>
+            <li>Deep sleep: an alarm or a key press wakes it.</li>
+            <li>Night clock: big dim warm digits.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Everyday apps</h3>
+          <ul>
+            <li>Notes with autosave, kept in internal storage.</li>
+            <li>Calculator: whole expressions, fractions, history.</li>
+            <li>Timer, stopwatch with laps, Pomodoro.</li>
+            <li>Timetable and reminders.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Media and files</h3>
+          <ul>
+            <li>Plays MP3 and WAV from the microSD card, and keeps playing while you use other apps.</li>
+            <li>Files: browse the card and internal storage, view text, rename, new folder, delete (always asks first).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Lab</h3>
+          <ul>
+            <li>Wi-Fi networks with a channel graph.</li>
+            <li>Bluetooth LE devices nearby.</li>
+            <li>IR remote for Samsung, LG and Sony TVs, plus your own codes.</li>
+            <li>Motion sensor, Grove pins (3.3 V only), I2C scan.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Games, 3D and code</h3>
+          <ul>
+            <li>Low-poly 3D games scripted in Luau, from the SD card.</li>
+            <li>A built-in 3D village to fly around (about 42 fps).</li>
+            <li>Simple Scratch projects and micro:bit MicroPython programs, converted by Moth Link.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Moth Link (PC app)</h3>
+          <ul>
+            <li>Files over USB, every transfer checked with a CRC.</li>
+            <li>Set the time, take screenshots of the Cardputer's screen.</li>
+            <li>Write ringtones on a piano roll; convert music to sizes the Cardputer plays well.</li>
+            <li>Scene and script editor for games.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="limits">
+    <div class="wrap">
+      <h2 id="limits">Honest limits</h2>
+      <p>Measured on the device. The full list is in the <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os#honest-limits-measured-on-the-device">README</a>.</p>
+      <ul>
+        <li>No clock chip on the board: time survives restarts and deep sleep, but not a fully empty battery. In deep sleep the clock drifts about 0.4 %; syncing over Wi-Fi or from the PC fixes it.</li>
+        <li>USB drive mode is not ready and is hidden. Use Moth Link's Files tab meanwhile.</li>
+        <li>The microphone does not give a real signal yet, so the Sound meter is hidden.</li>
+        <li>Scratch and micro:bit support has real limits: only small programs fit in memory.</li>
+        <li>Moth Link was tested on Windows 11. The Linux AppImage was started only under WSL; Windows 10 and macOS are not tested.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="docs">
+    <div class="wrap">
+      <h2 id="docs">Docs and source</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Source</h3>
+          <p><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os">github.com/rbxluaexe-cmd/cardputer-moth-os</a>: firmware, Moth Link and the tools.</p>
+          <p><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/issues">Report a bug</a></p>
+        </div>
+        <div class="card">
+          <h3>Read</h3>
+          <ul>
+            <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os#readme">README</a>: features, controls, limits</li>
+            <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
+            <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/docs/GAME_API.md">Game API (Luau)</a></li>
+            <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/docs/SCRATCH.md">Scratch</a> and <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/docs/MICROBIT.md">micro:bit</a> support</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Contribute</h3>
+          <p>Bug reports, testing on other PCs and new games or apps all help. Start with <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="support">
+    <div class="wrap">
+      <h2 id="support">Support the project</h2>
+      <p>Moth OS is free and stays free: no paid features, no locked builds, and donations will never unlock anything.</p>
+      <div class="note">
+        <p><strong>Donation links are coming.</strong> No donation account has been set up yet, so there is nowhere to send money today. When there is, it will be linked here and from the Sponsor button on the GitHub page, with a note on what the money pays for: test hardware, hosting this website, and time.</p>
+      </div>
+      <p>Until then, the most useful help is a bug report, a test on a PC system nobody has tried, or a game or app. Hardware for testing (other Cardputer revisions, Grove sensors) helps too.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Moth OS is free software under the <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/LICENSE">GNU AGPL-3.0</a>. Third-party parts keep their own licences.</p>
+    <p>An independent project. Cardputer is a product of M5Stack.</p>
+    <p>This site has no trackers, no cookies and no external fonts.</p>
+  </div>
+</footer>
+</body>
+</html>

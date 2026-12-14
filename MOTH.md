@@ -26,9 +26,11 @@ The owner's plan (2026-12-13). JANUS is the working code base; **Moth OS** is wh
   the Mothsynth, a small ESP32-based keychain synth and tracker sold on Tindie. A few tiny unrelated repositories are
   called moth-os, and "mothos" is a music act on Bandcamp. So the name is already used by another small embedded
   firmware project. The owner decides whether to keep it.
-- Website: not started.
+- Website: built (`site/`, deployed to GitHub Pages by `.github/workflows/pages.yml`, with a browser installer for
+  Lite) but **not live yet**: Pages must be switched on (see `AGENTS.md`, Website), and the browser installer has not
+  been tried on a device.
 - Funding: `.github/FUNDING.yml` and `docs/FUNDING.md` are ready, but no account is filled in yet, so there is no
-  Sponsor button.
+  Sponsor button. The website says donation links are coming.
 
 ## Suggestions for whoever builds it (not decided by the owner)
 - Keep a hacker edition to learning and experiments on hardware and networks you own or may test. Jammers,
