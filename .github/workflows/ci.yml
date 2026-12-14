@@ -48,7 +48,7 @@ jobs:
           if-no-files-found: error
       # One image for 0x0 (what the release ships for Moth OS Lite): proves the merge works on every pull request.
       # The build ran as root inside Docker, so take the build folder back before writing into it.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: matrix.app == 'moth'
         with:
           python-version: '3.12'
