@@ -99,6 +99,8 @@ static void status_tick()
     set_status(st);
 }
 
+static unsigned g_frames;  // frames actually drawn (the 'frames' command prints and resets it)
+
 static void frame(uint32_t dt, const KeyEvent *k = nullptr)
 {
     uint32_t before = g_now / 1000;
@@ -109,7 +111,7 @@ static void frame(uint32_t dt, const KeyEvent *k = nullptr)
     studio::media_service(dt);  // the shell calls it every frame on the device
 #endif
     if (g_now / 1000 != before) status_tick();
-    step(g_cv, k, dt, g_now);
+    if (step(g_cv, k, dt, g_now)) g_frames++;
 }
 
 static void run(uint32_t ms)
@@ -436,6 +438,14 @@ int main(int argc, char **argv)
         else if (cmd == "shotnow") save_shot(arg);
         else if (cmd == "subtitle") print_subtitle(g_app);
         else if (cmd == "echo") printf("%s\n", arg.c_str());
+        else if (cmd == "frames") {  // frames [max]: how many frames were drawn since the last 'frames'; fails above max
+            printf("frames drawn: %u\n", g_frames);
+            if (!arg.empty() && g_frames > (unsigned)atoi(arg.c_str())) {
+                fprintf(stderr, "line %d: EXPECT FAILED: %u frames drawn, at most %s expected\n", ln, g_frames, arg.c_str());
+                g_errors++;
+            }
+            g_frames = 0;
+        }
         else if (cmd == "home") { if (!top()->modal()) pop_to_root(); run(50); }  // G0 as the shell handles it
         else if (cmd == "ls") {
             std::string p = g_root + arg;

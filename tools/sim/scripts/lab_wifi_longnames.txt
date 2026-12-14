@@ -1,0 +1,18 @@
+# a long SSID never ends in "...": the selected row scrolls, the other rows fade, the details title scrolls
+face studio
+wifi add HomeNet | -48 | 6 | 3 | saved
+wifi add Office-5G-with-a-really-long-network-name | -80 | 6 | 5
+wifi add The Neighbours Extremely Long Guest Network | -61 | 1 | 0
+wifi add Printer | -66 | 9 | 0
+open
+key ENTER
+wait 3500
+key DOWN
+shot wifi_long_sel
+wait 1600
+shotnow wifi_long_scroll1
+wait 2200
+shotnow wifi_long_scroll2
+key ENTER
+wait 2500
+shotnow wifi_long_details

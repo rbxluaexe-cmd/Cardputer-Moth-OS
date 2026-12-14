@@ -1,0 +1,21 @@
+# a long reminder never ends in "...": its row scrolls when selected, the options list shows the whole text
+open
+type Remember to bring the signed permission slip and the money for the science museum trip
+key ENTER
+type Short one
+key ENTER
+wait 2000
+key UP x5
+key DOWN
+shot rem_long_sel
+wait 2000
+shotnow rem_long_scroll1
+wait 2500
+shotnow rem_long_scroll2
+key DOWN
+wait 2000
+shotnow rem_long_other
+key UP
+key ENTER
+wait 2500
+shotnow rem_long_options
