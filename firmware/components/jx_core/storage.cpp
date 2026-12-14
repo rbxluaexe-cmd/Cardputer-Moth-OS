@@ -77,8 +77,7 @@ bool data_ok() { return true; }
 bool sd_ok() { return getenv("JX_SIM_NOSD") == nullptr; }
 bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
 {
-    // /data: the size of the device's internal partition. /sd: the PC disk holding the sim folder (so the link
-    // simulator accepts big uploads).
+    // /sd: the PC disk holding the sim folder (so the link simulator accepts big uploads).
     if (!strncmp(path, "/sd", 3)) {
         std::error_code ec;
         std::filesystem::space_info si = std::filesystem::space(P("/sd"), ec);
@@ -88,8 +87,18 @@ bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
             return true;
         }
     }
-    if (free_b) *free_b = 800 * 1024;
-    if (total_b) *total_b = 880 * 1024;
+    // /data: as on the device, 872 KB in 4 KB clusters (measured), minus what the sim folder holds, so a script can
+    // fill it (mkfile /data/big.bin 860000) and see what the apps do when it is full.
+    const uint64_t total = 872 * 1024, cl = 4096;
+    uint64_t used = 0;
+    std::error_code ec;
+    for (auto it = std::filesystem::recursive_directory_iterator(P("/data"), ec);
+         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+        if (it->is_directory(ec)) used += cl;
+        else used += (it->file_size(ec) + cl - 1) / cl * cl;
+    }
+    if (free_b) *free_b = used >= total ? 0 : total - used;
+    if (total_b) *total_b = total;
     return true;
 }
 static int mkdir(const char *p, int) { return _mkdir(p); }
@@ -154,21 +163,52 @@ bool rename(const char *from, const char *to)
     return ::rename(P(from), P(to)) == 0;
 }
 
+static int s_write_err;
+int last_write_error() { return s_write_err; }
+
+// A failed write on a volume with less free space than the data (plus one cluster of slack) was a full volume:
+// FAT does not report "disk full" as an error, the write just comes up short with errno untouched.
+static int classify(const char *path, size_t len, int err, uint64_t slack)
+{
+    uint64_t fr;
+    if (space(path, &fr, nullptr) && fr < (uint64_t)len + slack) return ENOSPC;
+    return err ? err : EIO;
+}
+
 bool write_atomic(const char *path, const void *data, size_t len)
 {
+    s_write_err = 0;
     char tmp[168];
-    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { s_write_err = ENAMETOOLONG; return false; }
+    const bool on_data = !strncmp(path, "/data/", 6);
+#ifndef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4) && !sd_ok()) { s_write_err = EIO; return false; }  // the card was taken out
+#endif
+    // Internal storage: check the room first (the new copy is written next to the old one, rounded up to 4 KB
+    // clusters). Cheap on this small volume; not done on the card, where the first free-space count of a big FAT32
+    // card can take seconds.
+    if (on_data) {
+        uint64_t fr;
+        if (space(path, &fr, nullptr) && fr < ((uint64_t)len + 4095) / 4096 * 4096) { s_write_err = ENOSPC; return false; }
+    }
+    const uint64_t slack = on_data ? 4096 : 65536;
+    errno = 0;
     FILE *f = fopen(P(tmp), "wb");
-    if (!f) return false;
+    if (!f) { s_write_err = classify(path, len, errno, slack); return false; }
     bool ok = len == 0 || fwrite(data, 1, len, f) == len;
     ok = fflush(f) == 0 && ok;
     if (ok) fsync(fileno(f));
     ok = fclose(f) == 0 && ok;
-    if (!ok) { ::remove(P(tmp)); return false; }
+    if (!ok) {
+        s_write_err = classify(path, len, errno, slack);
+        ::remove(P(tmp));
+        return false;
+    }
     // FAT cannot rename over an existing file. If power dies between these two calls, read_all() finds
     // only the complete .tmp and restores it.
     ::remove(P(path));
-    return ::rename(P(tmp), P(path)) == 0;
+    if (::rename(P(tmp), P(path)) != 0) { s_write_err = errno ? errno : EIO; return false; }
+    return true;
 }
 
 long read_all(const char *path, void *buf, size_t cap)

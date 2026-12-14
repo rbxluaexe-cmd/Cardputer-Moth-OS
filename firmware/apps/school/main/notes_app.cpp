@@ -73,6 +73,11 @@ public:
 
     void update(uint32_t dt) override
     {
+        if (!rescue_tried_ && note_rescue_pending()) {  // text whose save failed as its editor closed
+            rescue_tried_ = true;
+            push(make_rescued_note_editor());
+            return;
+        }
         bool m = scr_.step(dt);
         if (m || moving_) invalidate();
         moving_ = m;
@@ -554,7 +559,7 @@ private:
     char filter_[kFilterMax + 2];
     int flen_ = 0;
     Tween scr_;
-    bool moving_ = false, had_sd_ = false;
+    bool moving_ = false, had_sd_ = false, rescue_tried_ = false;
     uint32_t last_blink_ = 0;
     uint32_t seen_seq_ = 0, blink_ms_ = 0;
     notes::Info target_ = {};

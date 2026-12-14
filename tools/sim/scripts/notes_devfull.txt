@@ -1,0 +1,45 @@
+# device storage full (/data filled by a big file): autosave says the DEVICE is full (not "storage"), the text
+# stays, Ctrl+S offers the microSD card, saving there works, nothing on the device is deleted
+time 2026-12-12 17:50
+mkfile /data/filler.bin 890000
+open
+key ENTER
+type Shopping list
+key ENTER
+type milk, eggs, bread
+wait 3200
+shotnow autosave_toast
+ls /data/notes
+expect file /data/notes/n0001.txt 0
+key ctrl+s
+shot ask
+key RIGHT
+key ENTER
+wait 400
+shotnow saved_on_card
+ls /sd/janus/notes
+cat /sd/janus/notes/n0002.txt
+expect file /data/filler.bin 1
+# typing on goes to the card copy
+type , tea
+wait 3500
+cat /sd/janus/notes/n0002.txt
+key ESC
+shot list_after
+# Esc on a full device with a card: Keep / To card / Discard; an existing device note saved to the card keeps its
+# device copy
+mkfile /data/notes/n0009.txt 40
+rm /data/filler.bin
+mkfile /data/filler.bin 884000
+open
+key DOWN
+key ENTER
+type  plus
+key ESC
+shot ask_close3
+key RIGHT
+key ENTER
+wait 400
+shot kept_copy
+expect file /data/notes/n0009.txt 1
+ls /sd/janus/notes

@@ -166,6 +166,9 @@ bool ensure_dir(const char *path);   // mkdir -p
 // Write a whole file safely: writes "<path>.tmp" then renames over the old file, so a crash or a flat battery
 // mid-write never leaves a half file. Returns false on error (disk full, no card...).
 bool write_atomic(const char *path, const void *data, size_t len);
+// Why the last write_atomic() failed: 0 = it did not; ENOSPC = the volume is full; else an errno (EIO: card
+// gone or unreadable, ENOMEM, EMFILE/ENFILE: too many open files...). Same task only (not thread-safe).
+int last_write_error();
 long read_all(const char *path, void *buf, size_t cap);  // bytes read, -1 if missing; never writes past cap
 long file_size(const char *path);    // -1 if missing
 bool exists(const char *path);
