@@ -590,12 +590,15 @@ int f_mul(lua_State *L)
         return 1;
     }
     int seq = ta == LUA_TNUMBER ? 2 : 1;
-    int times = (int)check_num(L, seq == 1 ? 2 : 1, "*");
-    if (times < 0) times = 0;
+    // the count stays a double until it is checked: (int) of 1e10 or nan is undefined, n * times could wrap past
+    // the limit, and "" * 1e9 would spin a billion times inside C, where the script time limit cannot stop it
+    double t = check_num(L, seq == 1 ? 2 : 1, "*");
+    t = t >= 1 ? floor(t) : 0;
     if (lua_type(L, seq) == LUA_TSTRING) {
         size_t n = 0;
         const char *s = lua_tolstring(L, seq, &n);
-        if (n * (size_t)times > 4096) luaL_error(L, "string too long");
+        if ((double)n * t > 4096) luaL_error(L, "string too long");
+        int times = n ? (int)t : 0;
         luaL_Strbuf b;
         luaL_buffinit(L, &b);
         for (int i = 0; i < times; ++i) luaL_addlstring(&b, s, n);
@@ -604,13 +607,14 @@ int f_mul(lua_State *L)
     }
     if (is_list(L, seq)) {
         int n = list_n(L, seq);
-        if (n * times > 2000) luaL_error(L, "list too long");
-        new_list(L, n * times);
-        for (int k = 0; k < n * times; ++k) {
+        if ((double)n * t > 2000) luaL_error(L, "list too long");
+        int total = n > 0 ? n * (int)t : 0;
+        new_list(L, total);
+        for (int k = 0; k < total; ++k) {
             lua_rawgeti(L, seq, k % n);
             lua_rawseti(L, 3, k);
         }
-        set_n(L, 3, n * times);
+        set_n(L, 3, total);
         return 1;
     }
     luaL_error(L, "cannot multiply %s and %s", type_name(L, 1), type_name(L, 2));
@@ -669,6 +673,7 @@ int f_range(lua_State *L)
     if (!lua_isnoneornil(L, 3)) s = check_num(L, 3, "range()");
     if (s == 0) luaL_error(L, "range() step must not be zero");
     double cnt = ceil((b - a) / s);
+    if (cnt != cnt) luaL_error(L, "range() needs whole numbers");   // nan: (int)cnt below would be undefined
     if (cnt < 0) cnt = 0;
     if (cnt > 2000) luaL_error(L, "range() too long for a list (2000 items at most)");
     new_list(L, (int)cnt);

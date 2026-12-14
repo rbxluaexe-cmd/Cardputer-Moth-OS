@@ -1,0 +1,16 @@
+# micro:bit runtime edge cases (tools/demo_games/tests/mbrt/main.luau, hand-written): str() longer than Luau's
+# string buffer, Images with changed fields, sizes that do not fit an int; at the free heap of the full Moth OS
+# (the default heap model, 89,700 B): on Lite it may run out of script memory. Not yet run on a device.
+copygame tests/mbrt
+open
+key ENTER
+wait 300
+expect game running
+wait 1000
+expect gameprint MB RT OK
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0
