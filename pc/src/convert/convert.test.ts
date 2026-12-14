@@ -149,3 +149,35 @@ test("zip: entries the caller does not want are not unpacked", async () => {
   const z = writeZipStore([["project.json", enc.encode("{}")], ["s.wav", new Uint8Array(10)]]);
   assert.deepEqual([...(await readZip(z, (n) => !n.endsWith(".wav"))).keys()], ["project.json"]);
 });
+
+test("scratch: blocks that link back to themselves are a problem, not a hang or a stack overflow", () => {
+  const loops: Array<(bl: any) => void> = [
+    (bl) => { bl.b10.next = "b5"; },                      // the chain comes back to a block above it
+    (bl) => { bl.b4.next = "b4"; bl.b5.next = "b5"; },    // two loops inside each other (was a hang)
+    (bl) => { bl.b4.inputs.SUBSTACK = [2, "b4"]; },       // forever holds itself
+    (bl) => { bl.b5v.opcode = "operator_add"; bl.b5v.inputs = { NUM1: [3, "b5v"], NUM2: [1, [4, "1"]] }; }, // a reporter in itself
+  ];
+  for (const mutate of loops) {
+    const p = JSON.parse(fixture().toString());
+    mutate(p.targets[1].blocks);
+    const t0 = Date.now();
+    const r = generateScratch(p, new Map(), [0, 0]);
+    assert.ok(Date.now() - t0 < 2000);
+    assert.equal(r.ok, false);
+    assert.match(r.problems[0].message, /link back to themselves/);
+  }
+});
+
+test("scratch: very deep nesting is refused by name", () => {
+  const p = JSON.parse(fixture().toString());
+  const bl = p.targets[1].blocks;
+  let inner = "b5v";
+  for (let i = 0; i < 5000; i++) {
+    bl[`deep${i}`] = { opcode: "operator_add", next: null, parent: null, inputs: { NUM1: [3, inner], NUM2: [1, [4, "1"]] }, fields: {} };
+    inner = `deep${i}`;
+  }
+  bl.b5.inputs.STEPS = [3, inner, [4, "10"]];
+  const r = generateScratch(p, new Map(), [0, 0]);
+  assert.equal(r.ok, false);
+  assert.match(r.problems[0].message, /nested more than \d+ deep/);
+});

@@ -62,6 +62,9 @@ const NOT_SUPPORTED: Array<[RegExp, string]> = [
   [/^(music|videoSensing|text2speech|translate|makeymakey|microbit|ev3|boost|wedo2|gdxfor)_/, "Scratch extensions are not supported"],
 ];
 
+/** deepest nesting of blocks the converter follows (the Luau compiler and the JS stack have limits too) */
+const MAX_NEST = 200;
+
 const isNumText = (v: unknown) => typeof v === "number" || (typeof v === "string" && /^\s*-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(v));
 
 /** project.json -> main.luau. `costumes` gives each sprite's costumes as drawn (sheet index, size, centre); `backdrops` one colour each. */
@@ -212,15 +215,49 @@ class Gen {
     return o;
   }
 
+  /** blocks being converted right now (a block met again inside itself means the file links blocks in a loop) */
+  private onPath = new Set<string>();
+  private nest = 0;
+  /** runs `f` for block `id`, or fails (and gives `none`) when the block is already being converted or nests too deeply */
+  private enter<T>(id: string, none: T, f: () => T): T {
+    if (this.onPath.has(id)) {
+      this.fail("the blocks of a script link back to themselves (the project file is damaged)");
+      return none;
+    }
+    if (this.nest >= MAX_NEST) {
+      this.fail(`blocks are nested more than ${MAX_NEST} deep`);
+      return none;
+    }
+    this.onPath.add(id);
+    this.nest++;
+    try {
+      return f();
+    } finally {
+      this.nest--;
+      this.onPath.delete(id);
+    }
+  }
+
   stack(id: string | null, depth: number): string[] {
     const pad = "  ".repeat(depth);
     const out: string[] = [];
-    let b = this.block(id);
-    let guard = 0;
-    while (b && guard++ < 100000) {
-      for (const l of this.stmt(b, depth)) out.push(pad + l);
-      b = this.block(b.next);
+    const chain: string[] = [];
+    let cur = typeof id === "string" ? id : null;
+    let b = this.block(cur);
+    while (b && cur) {
+      if (this.onPath.has(cur)) {
+        this.fail("the blocks of a script link back to themselves (the project file is damaged)");
+        break;
+      }
+      // a block stays "on the path" until the whole chain is done, so a chain that comes back to itself stops
+      const lines = this.enter(cur, [] as string[], () => this.stmt(b!, depth));
+      for (const l of lines) out.push(pad + l);
+      this.onPath.add(cur);
+      chain.push(cur);
+      cur = typeof b.next === "string" ? b.next : null;
+      b = this.block(cur);
     }
+    for (const c of chain) this.onPath.delete(c);
     return out;
   }
 
@@ -255,7 +292,7 @@ class Gen {
     const val = v[1];
     if (typeof val === "string") {
       const ib = this.block(val);
-      return ib ? this.expr(ib) : '""';
+      return ib ? this.enter(val, '""', () => this.expr(ib)) : '""';
     }
     if (Array.isArray(val)) {
       const [k, x, id] = val;
@@ -275,7 +312,7 @@ class Gen {
     const v = b.inputs?.[name];
     const ib = v && typeof v[1] === "string" ? this.block(v[1]) : null;
     if (!ib) return "false";
-    const e = this.expr(ib);
+    const e = this.enter(v[1], "false", () => this.expr(ib));
     return BOOLEAN_OPS.has(ib.opcode) ? e : `R.b(${e})`;
   }
 
