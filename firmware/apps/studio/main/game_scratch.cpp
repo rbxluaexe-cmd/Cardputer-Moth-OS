@@ -722,22 +722,26 @@ void broadcast(lua_State *L, int i)
     lua_pop(L, 1);
 }
 int f_broadcast(lua_State *L) { return broadcast(L, 1), 0; }
-// the record of the running thread L, pushed (a script error if L is not a Scratch script)
-void push_me(lua_State *L)
+// the record of the running thread L, pushed; false (nothing pushed) if L is a script that is no longer listed: it
+// was stopped or restarted (a script that broadcasts its own message restarts itself, as in Scratch) and its old run
+// ends at this wait. A script error if L is not a Scratch script at all.
+bool push_me(lua_State *L)
 {
     push_hidden(L, "_threads");
     int threads = lua_gettop(L);
-    lua_pushthread(L);
+    bool main = lua_pushthread(L);
     int at = thread_pos(L, threads, "co", lua_gettop(L));
-    if (!at) luaL_error(L, "scratch: waiting works only inside a Scratch script");
+    if (!at && main) luaL_error(L, "scratch: waiting works only inside a Scratch script");
+    if (!at) return lua_settop(L, threads - 1), false;
     lua_rawgeti(L, threads, at);
     lua_replace(L, threads);
     lua_settop(L, threads);
+    return true;
 }
 int f_broadcastwait(lua_State *L)
 {
     broadcast(L, 1);
-    push_me(L);
+    if (!push_me(L)) return lua_settop(L, 0), lua_yield(L, 0);
     lua_pushvalue(L, -2);
     lua_rawsetfield(L, -2, "wl");
     lua_settop(L, 0);
@@ -746,15 +750,14 @@ int f_broadcastwait(lua_State *L)
 int f_wait(lua_State *L)
 {
     double t = num(L, 1);
-    push_me(L);
-    setn(L, -1, "wk", g_now + t);
+    if (push_me(L)) setn(L, -1, "wk", g_now + t);
     lua_settop(L, 0);
     return lua_yield(L, 0);
 }
 int f_yield(lua_State *L) { return lua_settop(L, 0), lua_yield(L, 0); }
 void glide(lua_State *L, int S, double t, double x, double y)
 {
-    push_me(L);
+    if (!push_me(L)) return;
     lua_createtable(L, 7, 0);
     double v[7] = {getn(L, S, "x"), getn(L, S, "y"), x, y, g_now, t};
     for (int i = 0; i < 6; ++i) {

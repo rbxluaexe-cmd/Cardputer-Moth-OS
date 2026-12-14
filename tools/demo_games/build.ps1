@@ -57,6 +57,7 @@ $games = @(
     @{ folder = 'tests\mbapi'; name = 'Test micro:bit Python'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true'; nodebug = @('microbit.luau'); scene = 'blank.j3d' },
     @{ folder = 'tests\mbio'; name = 'Test micro:bit IO'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"coroutines": true, "microbit": true, "sensors": true'; nodebug = @('microbit.luau'); scene = 'blank.j3d' },
     @{ folder = 'tests\scratch'; name = 'Test Scratch'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"scratch": true, "sprites": "sprites.jsp"'; data = @('sprites.jsp'); scene = 'blank.j3d'; nodebug = @('main.luau') },
+    @{ folder = 'tests\scratchrt'; name = 'Test Scratch runtime'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"scratch": true'; scene = 'blank.j3d' },
     @{ folder = 'tests\sprites'; name = 'Test sprites'; author = 'sim'; start = 'level'; scenes = @('level'); extra = '"sprites": "sprites.jsp"'; data = @('sprites.jsp') }
 )
 foreach ($g in $games) {
