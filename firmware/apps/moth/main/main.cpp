@@ -109,7 +109,7 @@ void open_start_app()
     // Remote app from #7 the old kNames[Count] read a null name: a boot loop on every start)
     static const struct { const char *name; App app; } kNames[] = {
         {"notes", Notes}, {"calculator", Calc}, {"timer", Timer}, {"timetable", Timetable}, {"reminders", Reminders},
-        {"media", Media}, {"files", Files}, {"games", Games}, {"code", Code}, {"3d", World3d}, {"lab", Lab},
+        {"media", Media}, {"files", Files}, {"remote", Remote}, {"games", Games}, {"code", Code}, {"3d", World3d}, {"lab", Lab},
         {"alarms", Alarms}, {"night clock", Night}, {"settings", Settings}};
     char want[16];
     settings::get_s("start_app", want, sizeof want, "home");
