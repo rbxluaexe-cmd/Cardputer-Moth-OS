@@ -187,6 +187,7 @@ static void music_clear() { g_mu.state = Music::Idle; g_mu.path[0] = 0; g_mu.pos
 bool play(const char *r, bool, uint8_t) { g_last_sound = r ? r : ""; music_clear(); return true; }  // replaces the music
 void stop() { music_clear(); }
 bool playing() { return g_mu.state == Music::Playing || g_mu.state == Music::Loading; }
+bool release_codec(uint32_t) { return true; }
 int builtins(const char **names, int max)
 {
     static const char *k[] = {"dawn", "soft", "ocean", "rise", "chime", "birds", "pulse", "retro", "siren", "neon"};

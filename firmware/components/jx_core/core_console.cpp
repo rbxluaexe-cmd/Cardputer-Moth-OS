@@ -299,6 +299,15 @@ static void cmd_fs(int argc, char **argv)
         reply(ok ? "ok removed %s" : "err cannot remove %s", argv[2]);
         return;
     }
+    if (argc >= 2 && !strcmp(argv[1], "check")) { reply("ok lost=%ld", storage::data_lost_bytes()); return; }
+    if (argc >= 2 && !strcmp(argv[1], "repair")) {
+        char m[120];
+        console::frame_lock();
+        bool ok = storage::repair_data(m, sizeof m);
+        console::frame_unlock();
+        reply("%s %s", ok ? "ok" : "err", m);
+        return;
+    }
     reply("mount_heap_cost=%d", storage::g_storage_mount_cost);
     uint64_t fr = 0, tot = 0;
     bool d = storage::space("/data", &fr, &tot);
@@ -322,7 +331,7 @@ void core_console_register()
     });
     console::add("timer", "timer start <s> [label] | pause | resume | cancel | pomo | status", cmd_timer);
     console::add("rem", "rem list | add <min|0> <repeat> <text> | done <id> | rm <id>", cmd_rem);
-    console::add("fs", "fs (status) | fs ls <dir> | fs rm <path> (only /data/, /sd/janus/)", cmd_fs);
+    console::add("fs", "fs (status) | fs ls <dir> | fs rm <path> (only /data/, /sd/janus/) | fs check | fs repair", cmd_fs);
     console::add("set", "set <key> [int]  (read/write an integer setting)", cmd_set);
     console::add("wifi", "wifi scan | join \"ssid\" \"pass\" | sync | forget | status", cmd_wifi);
 }

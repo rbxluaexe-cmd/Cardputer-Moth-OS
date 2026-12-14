@@ -152,8 +152,8 @@ public:
             }
         }
         const int my = a.y + (custom ? 88 : 86);
-        if (msg_[0]) c.textFit(*th.f_small, a.x + 8, my, a.w - 16, msg_, err_ ? th.danger : th.ok, Align::Center);
-        else c.textFit(*th.f_small, a.x + 8, my, a.w - 16, "Point the top of the Cardputer at the TV", th.text_dim, Align::Center);
+        if (msg_[0]) draw_marquee(c, *th.f_small, a.x + 8, my, a.w - 16, msg_, err_ ? th.danger : th.ok, Align::Center);
+        else draw_marquee(c, *th.f_small, a.x + 8, my, a.w - 16, "Point the top of the Cardputer at the TV", th.text_dim, Align::Center);
         static const KeyHint h[] = {{"ENTER", "send"}, {"TAB", "remote"}, {"ESC", "back"}};
         static const KeyHint hc[] = {{"ENTER", "edit/send"}, {"TAB", "remote"}, {"ESC", "back"}};
         foot(c, a, custom ? hc : h, 3);

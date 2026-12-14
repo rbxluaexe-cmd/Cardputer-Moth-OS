@@ -43,7 +43,7 @@ void Exp::foot(Canvas &c, Rect a, const KeyHint *h, int n)
     if (!note_ms_) { hints(c, a, h, n); return; }
     const Theme &th = theme();
     c.fillRect(a.x, a.y + kFootY - 1, a.w, 16, th.surface2);
-    c.textFit(*th.f_small, a.x + 6, a.y + kFootY, a.w - 12, note_, th.accent2, Align::Center);
+    draw_marquee(c, *th.f_small, a.x + 6, a.y + kFootY, a.w - 12, note_, th.accent2, Align::Center);
 }
 
 void hints(Canvas &c, Rect a, const KeyHint *h, int n) { draw_key_hints(c, a, a.y + kFootY, h, n); }
@@ -55,7 +55,7 @@ void card(Canvas &c, Rect a, IconId ic, const char *head, const char *sub, Color
     c.fillRect(cx, cy, cw, ch, th.surface);
     c.fillRect(cx, cy, 4, ch, th.accent);
     icon(c, ic, (float)(cx + 26), (float)(cy + 24), 28, th.accent2, 0, th.surface);
-    c.textFit(*th.f_small, cx + 48, cy + 16, cw - 56, head, headcol);
+    draw_marquee(c, *th.f_small, cx + 48, cy + 16, cw - 56, head, headcol);
     c.textBox(*th.f_small, Rect{(int16_t)(cx + 12), (int16_t)(cy + 44), (int16_t)(cw - 20), 38}, sub, th.text_dim);
 }
 
@@ -146,8 +146,8 @@ public:
             c.fillRoundRect(a.x + 4, y, a.w - 12, kRowH, th.radius, fill);
             icon(c, kEntries[i].icon, (float)(a.x + 18), (float)(y + kRowH / 2), 16, s ? th.on_accent : th.accent2, 0, fill);
             const int nw = c.text(*th.f_bold, a.x + 34, y + 1, kEntries[i].name, s ? th.on_accent : th.text);
-            c.textFit(*th.f_small, a.x + 34 + nw + 8, y + 4, a.w - 12 - 34 - nw - 12, kEntries[i].sub,
-                      s ? th.on_accent : th.text_dim);
+            if (s) draw_marquee(c, *th.f_small, a.x + 34 + nw + 8, y + 4, a.w - 12 - 34 - nw - 12, kEntries[i].sub, th.on_accent);
+            else c.textClip(*th.f_small, a.x + 34 + nw + 8, y + 4, a.w - 12 - 34 - nw - 12, kEntries[i].sub, th.text_dim);
         }
         c.popClip();
         lab::scrollbar(c, a, vh, kN * kPitch + 4, scr_);

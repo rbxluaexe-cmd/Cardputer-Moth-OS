@@ -83,7 +83,8 @@ public:
                 c.text(*th.f_small, a.x + 10, y + 0, b, s ? th.on_accent : th.accent2);
                 const char *nm = "unknown chip";
                 for (const Chip &k : kChips) if (k.addr == found_[i]) nm = k.name;
-                c.textFit(*th.f_small, a.x + 52, y + 0, a.w - 52 - 14, nm, s ? th.on_accent : th.text);
+                if (s) draw_marquee(c, *th.f_small, a.x + 52, y + 0, a.w - 52 - 14, nm, th.on_accent);
+                else c.textClip(*th.f_small, a.x + 52, y + 0, a.w - 52 - 14, nm, th.text);
             }
             c.popClip();
             scrollbar(c, a, vh, n_ * kPitch + 4, scr_);
