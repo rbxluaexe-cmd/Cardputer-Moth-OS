@@ -1325,12 +1325,17 @@ bool parse_note(const char *&p, Note &out)
     if (*p == ':') {
         p++;
         int d = 0;
-        while (isdigit((unsigned char)*p)) d = d * 10 + (*p++ - '0');
+        while (isdigit((unsigned char)*p)) {   // capped: a long digit string must not overflow
+            int c = *p++ - '0';
+            if (d < 100000) d = d * 10 + c;
+        }
         if (d > 0) g_dur = d;
     }
     while (*p && *p != ' ') p++;
     out.hz = rest ? 0 : (uint16_t)lrint(440.0 * pow(2.0, (semi + (g_oct - 4) * 12) / 12.0));
-    out.ms = (uint16_t)(60000 / (g_bpm * g_ticks) * g_dur);
+    // in doubles: an int tick (60000 / (bpm * ticks)) rounded fast tempos to 0 ms, and uint16_t wrapped long notes
+    double ms = floor(60000.0 / (g_bpm * g_ticks) * g_dur + 0.5);
+    out.ms = (uint16_t)(ms > 65535 ? 65535 : ms);
     return true;
 }
 void add_tune(const char *s)
@@ -1366,7 +1371,9 @@ int m_play(lua_State *L)
 // music.pitch(frequency, duration=-1, wait=True): -1 = 3 s here (the speaker's longest tone)
 int m_pitch(lua_State *L)
 {
-    int hz = (int)check_num(L, 1, "pitch()"), ms = (int)luaL_optnumber(L, 2, -1);
+    // clamped as doubles: (int) of 1e10 or nan is undefined
+    double hzd = check_num(L, 1, "pitch()"), msd = luaL_optnumber(L, 2, -1);
+    int hz = !(hzd >= 0) ? 0 : hzd > 20000 ? 20000 : (int)hzd, ms = !(msd >= 0) || msd > 3000 ? 3000 : (int)msd;
     bool wait = lua_isnoneornil(L, 3) || lua_toboolean(L, 3);
     g_nnotes = g_note = 0;
     if (ms < 0 || ms > 3000) ms = 3000;
