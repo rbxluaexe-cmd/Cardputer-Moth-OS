@@ -8,6 +8,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "jx_rowhash.h"
 #include "driver/gpio.h"
 #include "freertos/semphr.h"
 
@@ -151,14 +152,6 @@ void display_push_rows(int y0, int y1)
     s_frames++;
 }
 
-static inline uint32_t row_hash(const uint16_t *row)
-{
-    const uint32_t *p = (const uint32_t *)row;  // the framebuffer is 4-byte aligned and W is even
-    uint32_t h = 2166136261u;
-    for (int i = 0; i < W / 2; i++) h = (h ^ p[i]) * 16777619u;
-    return h;
-}
-
 int display_push_changed(int y0, int y1)
 {
     if (!s_panel) return 0;
@@ -169,7 +162,7 @@ int display_push_changed(int y0, int y1)
     if (all) { y0 = 0; y1 = H; s_hash_full_ms = now; }
     int sent = 0, run0 = -1, gap = 0;
     for (int y = y0; y < y1; y++) {
-        uint32_t h = row_hash(s_fb + y * W);
+        uint32_t h = row_hash(s_fb + y * W, W);
         bool changed = all || h != s_row_hash[y];
         s_row_hash[y] = h;
         if (changed) {
