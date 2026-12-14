@@ -833,7 +833,22 @@ export class Emitter {
     return false;
   }
   cond(e: Expr): string {
+    // Python's and / or test each side the Python way (0, "", [] and None are false; in Luau only nil and false are)
+    if (e.t === "bool") return `(${this.cond(e.l)} ${e.op} ${this.cond(e.r)})`;
     return this.isBoolish(e) ? this.ex(e) : `__truthy(${this.ex(e)})`;
+  }
+  /** a and b / a or b as a value: Python gives back one of the two sides, chosen by Python truth */
+  boolValue(e: Extract<Expr, { t: "bool" }>): string {
+    const l = this.ex(e.l);
+    const r = this.ex(e.r);
+    // a real boolean on the left: Luau's and / or already pick the same side
+    if (this.isBoolish(e.l)) return `(${l} ${e.op} ${r})`;
+    const pickLeft = e.op === "or" ? "" : "not ";
+    // a name or a literal can be read twice; anything else (a call) is evaluated once, in a small function
+    if (e.l.t === "name" || e.l.t === "num" || e.l.t === "str" || e.l.t === "const") {
+      return e.op === "or" ? `(if __truthy(${l}) then ${l} else ${r})` : `(if __truthy(${l}) then ${r} else ${l})`;
+    }
+    return `(function(__v) if ${pickLeft}__truthy(__v) then return __v end return ${r} end)(${l})`;
   }
   isNumLit(e: Expr) {
     return e.t === "num" || (e.t === "unary" && e.e.t === "num");
@@ -871,7 +886,7 @@ export class Emitter {
       case "not":
         return `(not ${this.cond(e.e)})`;
       case "bool":
-        return `(${this.ex(e.l)} ${e.op} ${this.ex(e.r)})`;
+        return this.boolValue(e);
       case "ifexp":
         return `(if ${this.cond(e.c)} then ${this.ex(e.a)} else ${this.ex(e.b)})`;
       case "bin": {

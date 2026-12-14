@@ -240,3 +240,13 @@ test("scratch: a costume wider than a device sprite is drawn smaller; one that c
   assert.equal(r2.ok, false);
   assert.match(r2.problems[0].message, /the costume "red" could not be drawn/);
 });
+
+test("micro:bit: and / or use Python truth (0, '' and [] are false), as conditions and as values", () => {
+  const r = convertMicrobit("n = 0\nok = True\nif n and ok:\n    pass\nx = n or 5\ny = len([]) or 7\nz = n > 1 and n\n");
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  const l = r.main.split("\n");
+  assert.match(l[2], /if \(__truthy\(n\) and __truthy\(ok\)\) then/);   // was __truthy((n and ok)): true for n = 0
+  assert.match(l[4], /x = \(if __truthy\(n\) then n else 5\)/);         // was (n or 5): 0 in Luau, 5 in Python
+  assert.match(l[5], /y = \(function\(__v\) if __truthy\(__v\) then return __v end return 7 end\)\(len\(/); // a call runs once
+  assert.match(l[6], /z = \(\(n > 1\) and n\)/);                               // a real boolean on the left: plain and
+});
