@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: error
 
   host-tests:
-    name: Host tests (core, calculator, Luau)
+    name: Host tests (core, calculator, IR, Luau)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +83,9 @@ jobs:
       - name: Calculator tests
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\tests\calc_test.ps1
+      - name: IR tests (encoders, code database, .ir files)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\ir\ir_test.ps1
       - name: Luau compiler and VM tests
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\luau\build.ps1 -Test

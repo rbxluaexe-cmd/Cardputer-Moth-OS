@@ -8,6 +8,7 @@
 #include "media_app.h"
 #include "files_app.h"
 #include "lab_app.h"
+#include "remote_app.h"
 #include "jx_lab.h"
 #include "jx_luau.h"
 #include "jx_3d.h"
@@ -18,13 +19,14 @@ using namespace jx::ui;
 
 namespace {
 
-enum App { Lab, Media, Games, Code, World3d, Files, Alarms, Night, Settings, Count };
+enum App { Lab, Remote, Media, Games, Code, World3d, Files, Alarms, Night, Settings, Count };
 
 class Home : public CarouselScreen {
 public:
     Home() : CarouselScreen(Count)
     {
         add("Lab", "Wi-Fi, IR, BT, sensors", IconId::Sensor);
+        add("Remote", "TV remote, any brand", IconId::Infrared);
         add("Media", "MP3 + WAV player", IconId::Media);
         add("Games", "3D engine", IconId::Games);
         add("Code", "Luau scripts", IconId::Code);
@@ -65,6 +67,7 @@ private:
             case Night: ui::push(shell::make_night_clock(), Transition::Fade); break;
             case Settings: ui::push(sysapps::make_settings()); break;
             case Lab: ui::push(studio::make_lab()); break;
+            case Remote: ui::push(studio::make_remote()); break;
             case Media: ui::push(studio::make_media()); break;
             case Games: ui::push(studio::make_games()); break;
             case Code: ui::push(studio::make_code()); break;

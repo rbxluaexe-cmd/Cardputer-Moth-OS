@@ -1,7 +1,7 @@
 // JANUS Lab: hardware experiments for STUDIO (phase 5). Only STUDIO links this component.
 // Everything here is lazy: nothing runs or allocates until an experiment starts it, and every start has a stop.
 // Honest hardware limits of the Cardputer ADV (say them in the UI):
-//   - IR: transmit only (there is no IR receiver), so it cannot learn remotes.
+//   - IR: transmit only (there is no IR receiver), so it cannot learn remotes. Range is not measured yet.
 //   - Bluetooth: the ESP32-S3 has Bluetooth LE only (no Classic): the scanner sees BLE devices, not old headsets.
 //   - Wi-Fi and Bluetooth are not used at the same time here (RAM: no PSRAM). ble_start() refuses while Wi-Fi is on.
 //   - The microphone shares the audio chip with the speaker: mic_start() refuses while sound plays.
@@ -32,15 +32,47 @@ void mic_stop();
 bool mic_active();
 void mic_set_gain(int db);   // 0..30 dB analog PGA in 3 dB steps (default 21)
 
-// ---------------- IR transmitter (GPIO 44, 38/40 kHz carrier) ----------------
-enum class IrProto : uint8_t { NEC, Samsung, Sony12, Sony15, Sony20, RC5 };
+// ---------------- IR transmitter (GPIO 44, 36/38/40 kHz carrier) ----------------
+// The first 6 values are stored in settings by the Lab IR screen: only ever append. The names after RC5 follow the
+// Flipper Zero ".ir" file format (and its address / command meaning), so Flipper-IRDB files work unchanged.
+enum class IrProto : uint8_t {
+    NEC, Samsung, Sony12, Sony15, Sony20, RC5,
+    NECext, NEC42, NEC42ext, RC5X, RC6, Kaseikyo, RCA, Pioneer,
+    Count,
+    Raw = 0xFF,
+};
 const char *ir_proto_name(IrProto p);
+IrProto ir_proto_from_name(const char *flipper_name);  // "NECext", "Samsung32", "SIRC15" ... ; Count if unknown
 // NEC: addr 8 bit (or 16 bit extended), cmd 8 bit. Samsung: addr 8, cmd 8. Sony: cmd 7 bit, addr 5/8/13 bit.
 // RC5: addr 5, cmd 6 (7 with the field bit). repeats = extra frames (Sony sends 3 frames minimum by itself).
 esp_err_t ir_send(IrProto p, uint32_t addr, uint32_t cmd, int repeats = 0);
 // Raw: alternating mark/space durations in microseconds, starting with a mark. carrier_hz 0 = default 38000.
 esp_err_t ir_send_raw(const uint16_t *us, size_t n, uint32_t carrier_hz = 38000);
 void ir_release();           // frees the RMT channel (call when the IR experiment closes)
+
+// One button of a remote: a decoded code (proto, addr, cmd) or a raw recording (proto Raw: n timings at raw, b = Hz).
+struct IrSignal {
+    IrProto proto;
+    uint16_t n;              // raw: number of timings
+    uint32_t a;              // address (decoded)
+    uint32_t b;              // command (decoded) or carrier Hz (raw)
+    const uint16_t *raw;     // raw timings (mark, space, mark ...) in microseconds
+};
+// Sends one signal. repeats = extra frames (the NEC family sends its short repeat burst for them).
+// held = the same button is still down (keeps the RC5 / RC6 toggle bit, so the TV sees one long press).
+esp_err_t ir_send_signal(const IrSignal &s, int repeats = 0, bool held = false);
+
+// Platform-free encoder (also used by the PC simulator and host tests). Writes the timings of ONE frame
+// (mark first, microseconds) to out and returns how many, 0 if the code does not fit the protocol or cap.
+// Frame timing facts for repeats come back in *info. toggle: RC5/RC6 toggle bit (flip it on every new press).
+struct IrFrameInfo {
+    uint32_t carrier_hz;
+    uint32_t period_us;      // start-to-start time of repeated frames (0 = use frame length + gap_us)
+    uint32_t gap_us;         // silence after a frame when period_us is 0
+    uint8_t min_frames;      // the protocol wants at least this many identical frames (Sony 3, Pioneer 2)
+    bool nec_repeat;         // held button: send the NEC repeat burst (9000 / 2250 / 560) instead of the frame
+};
+size_t ir_encode(IrProto p, uint32_t addr, uint32_t cmd, bool toggle, uint16_t *out, size_t cap, IrFrameInfo *info);
 
 // ---------------- Bluetooth LE scanner ----------------
 enum class BleState : uint8_t { Off, Starting, Scanning, Error };

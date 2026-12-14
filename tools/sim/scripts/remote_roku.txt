@@ -1,0 +1,61 @@
+# Roku over Wi-Fi: no network, then finding two Rokus, keys, TV arrows, typing, a Roku that does not answer
+face studio
+roku add 192.168.1.20 | Living room
+roku add 192.168.1.31 | Bedroom
+wifi delay 500
+open
+key DOWN x4
+key ENTER
+wait 800
+shot roku_nowifi
+key ESC
+wait 400
+expect lab wifi off
+wifi net ok
+key ENTER
+shot roku_search
+wait 800
+shot roku_found
+expect lab wifi on
+key ENTER
+shot roku_pad
+# ENTER on the selected cell (OK -> Select), shortcuts H home, = volume up
+key ENTER
+wait 100
+expect lab http 192.168.1.20 /keypress/Select
+type h
+wait 100
+expect lab http 192.168.1.20 /keypress/Home
+type =
+wait 100
+expect lab http 192.168.1.20 /keypress/VolumeUp
+# TV arrows: ; is Up on the Roku, ESC ends the mode without leaving
+type n
+key ;
+wait 100
+expect lab http 192.168.1.20 /keypress/Up
+key ESC
+shot roku_sent
+# T: type into the search box (one Lit_ key per character)
+type t
+type Hi!
+key ENTER
+wait 300
+expect lab http 192.168.1.20 /keypress/Lit_%21
+shot roku_typed
+expect sets rk_ip 192.168.1.20
+key ESC
+# the second Roku stops answering: the pad says so
+roku mute 192.168.1.31
+key DOWN
+key ENTER
+key ENTER
+wait 200
+shot roku_noanswer
+key ESC
+# last used + typed IP rows
+key DOWN x2
+shot roku_rows
+key ESC
+wait 400
+expect lab wifi off

@@ -9,6 +9,7 @@
 #include <vector>
 #include "jx_core.h"
 #include "jx_lab.h"
+#include "jx_net.h"
 #include "lab_common.h"
 #include "sim_core.h"
 
@@ -35,6 +36,8 @@ bool g_ir_fail = false, g_ir_open = false;
 std::string g_ir_last;
 uint32_t g_ir_addr = 0, g_ir_cmd = 0;
 int g_ir_sends = 0, g_ir_repeats = 0;
+int g_ir_raw_sends = 0, g_ir_held = 0;
+uint32_t g_ir_carrier = 0;
 jx::lab::IrProto g_ir_proto = jx::lab::IrProto::NEC;
 // Bluetooth
 std::vector<jx::lab::BleDev> g_ble;
@@ -67,6 +70,35 @@ std::vector<std::string> split_bar(const std::string &s)
 const char *kModeNames[] = {"Off", "Input", "InputPullUp", "InputPullDown", "Output", "Analog", "Pwm"};
 
 }  // namespace
+
+// ---------------------------------------------------------------- fake LAN (Roku tests)
+struct FakeRoku { std::string ip, name; bool answers; };
+std::vector<FakeRoku> g_rokus;
+std::vector<std::string> g_http;  // "POST 192.168.1.20 /keypress/Home"
+namespace jx::lab::net {
+int ssdp_search(const char *, uint32_t, Found *out, int max)
+{
+    if (!sim_wifi_active()) return -1;
+    int n = 0;
+    for (auto &r : g_rokus)
+        if (n < max) { snprintf(out[n].ip, sizeof out[n].ip, "%s", r.ip.c_str()); out[n].port = 8060; n++; }
+    return n;
+}
+int http_request(const char *method, const char *ip, uint16_t, const char *path, char *body, size_t cap, uint32_t)
+{
+    if (body && cap) body[0] = 0;
+    if (!sim_wifi_active()) return -1;
+    for (auto &r : g_rokus) {
+        if (r.ip != ip || !r.answers) continue;
+        g_http.push_back(std::string(method) + " " + ip + " " + path);
+        if (body && !strcmp(path, "/query/device-info"))
+            snprintf(body, cap, "<device-info><model-name>Roku Express</model-name><user-device-name>%s</user-device-name></device-info>",
+                     r.name.c_str());
+        return 200;
+    }
+    return -1;
+}
+}  // namespace jx::lab::net
 
 // ---------------------------------------------------------------- platform port
 namespace studio::lab {
@@ -157,17 +189,6 @@ void mic_stop() { g_mic_on = false; }
 bool mic_active() { return g_mic_on; }
 void mic_set_gain(int db) { g_gain = db; }
 
-const char *ir_proto_name(IrProto p)
-{
-    switch (p) {
-        case IrProto::NEC: return "NEC";
-        case IrProto::Samsung: return "Samsung";
-        case IrProto::Sony12: return "Sony12";
-        case IrProto::Sony15: return "Sony15";
-        case IrProto::Sony20: return "Sony20";
-        default: return "RC5";
-    }
-}
 esp_err_t ir_send(IrProto p, uint32_t a, uint32_t c, int rep)
 {
     g_ir_open = true;
@@ -177,6 +198,26 @@ esp_err_t ir_send(IrProto p, uint32_t a, uint32_t c, int rep)
     return ESP_OK;
 }
 esp_err_t ir_send_raw(const uint16_t *, size_t, uint32_t) { g_ir_open = true; return ESP_OK; }
+// Remote app: every signal is really encoded (ir_encode.cpp), so a code the encoder rejects fails like on the device
+esp_err_t ir_send_signal(const IrSignal &s, int rep, bool held)
+{
+    g_ir_open = true;
+    if (g_ir_fail) return ESP_FAIL;
+    if (s.proto == IrProto::Raw) {
+        if (!s.raw || s.n < 2) return ESP_ERR_INVALID_ARG;
+        g_ir_raw_sends++;
+        g_ir_carrier = s.b;
+    } else {
+        uint16_t t[200];
+        IrFrameInfo fi;
+        if (!ir_encode(s.proto, s.a, s.b, false, t, 200, &fi)) return ESP_ERR_INVALID_ARG;
+        g_ir_carrier = fi.carrier_hz;
+    }
+    g_ir_proto = s.proto; g_ir_addr = s.a; g_ir_cmd = s.b; g_ir_repeats = rep;
+    if (held) g_ir_held++;
+    g_ir_sends++;
+    return ESP_OK;
+}
 void ir_release() { g_ir_open = false; }
 
 const char *ble_company_name(uint16_t c)
@@ -272,6 +313,13 @@ void sim_lab_state(char *out, int cap)
     snprintf(out, (size_t)cap, "%s", s.empty() ? "idle" : s.c_str());
 }
 
+static std::string nospace(const char *t)
+{
+    std::string o;
+    for (; *t; t++) if (*t != ' ') o += *t;
+    return o;
+}
+
 int sim_lab_expect(const char *arg)
 {
     char w[16] = "", a1[32] = "", a2[32] = "", a3[32] = "";
@@ -279,10 +327,16 @@ int sim_lab_expect(const char *arg)
     std::string k = w;
     char st[96];
     if (k == "idle") { sim_lab_state(st, sizeof st); return !strcmp(st, "idle"); }
-    if (k == "ir") return !strcmp(jx::lab::ir_proto_name(g_ir_proto), a1) && g_ir_addr == strtoul(a2, nullptr, 0) && g_ir_cmd == strtoul(a3, nullptr, 0);
+    if (k == "ir") return nospace(jx::lab::ir_proto_name(g_ir_proto)) == nospace(a1) && g_ir_addr == strtoul(a2, nullptr, 0) && g_ir_cmd == strtoul(a3, nullptr, 0);
     if (k == "hold") return sim_holds("lab");
     if (k == "loop") return (int)studio::lab::g_loops.size() == atoi(a1);
     if (k == "irsends") return g_ir_sends == atoi(a1);
+    if (k == "http") return !g_http.empty() && g_http.back() == std::string("POST ") + a1 + " " + a2;  // http IP PATH
+    if (k == "https") return (int)g_http.size() == atoi(a1);
+    if (k == "irsends>=") return g_ir_sends >= atoi(a1);
+    if (k == "irraw") return g_ir_raw_sends == atoi(a1);
+    if (k == "irheld>=") return g_ir_held >= atoi(a1);
+    if (k == "carrier") return g_ir_carrier == strtoul(a1, nullptr, 0);
     if (k == "irrep") return g_ir_repeats == atoi(a1);
     if (k == "grove") {
         int p = atoi(a1);
@@ -313,7 +367,16 @@ int sim_lab_cmd(const char *cmd0, const char *arg0)
         } else if (s == "clear") sim_wifi_clear();
         else if (s == "fail") sim_wifi_fail(r == "start" ? 1 : r == "mem" ? 2 : 0);
         else if (s == "delay") g_spawn_delay = atoi(r.c_str());
+        else if (s == "net") sim_wifi_net(r == "ok");
         else return -1;
+        return 1;
+    }
+    if (c == "roku") {  // roku add 192.168.1.20 | Living room   roku mute 192.168.1.20 (stops answering)
+        if (s == "add") { auto v = split_bar(r); g_rokus.push_back({v[0], v.size() > 1 ? v[1] : "", true}); }
+        else if (s == "mute") {
+            for (auto &x : g_rokus)
+                if (x.ip == r) x.answers = false;
+        } else return -1;
         return 1;
     }
     if (c == "ble") {

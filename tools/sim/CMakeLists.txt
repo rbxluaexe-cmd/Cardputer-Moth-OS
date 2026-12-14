@@ -35,13 +35,16 @@ endif()
 
 # App simulator: one or more SCHOOL apps driven by a key script (tools/sim/app.ps1 -App calc -Script ...).
 # SIM_APPS picks which apps are compiled, so one app's half-written code never breaks another's build.
-set(SIM_APPS "" CACHE STRING "apps built into app_sim: SCHOOL calc;notes;timer;timetable;reminders  STUDIO media;files;lab")
+set(SIM_APPS "" CACHE STRING "apps built into app_sim: SCHOOL calc;notes;timer;timetable;reminders  STUDIO media;files;lab;remote")
 if(SIM_APPS)
     set(JXC ${JX_COMPONENTS}/jx_core)
     set(SCHOOL_MAIN ${CMAKE_CURRENT_LIST_DIR}/../../firmware/apps/school/main)
     set(STUDIO_MAIN ${CMAKE_CURRENT_LIST_DIR}/../../firmware/apps/studio/main)
     file(GLOB APP_SRCS CONFIGURE_DEPENDS ${SCHOOL_MAIN}/school_*.cpp)
     set(APP_DEFS)
+    if("remote" IN_LIST SIM_APPS AND NOT "lab" IN_LIST SIM_APPS)
+        list(APPEND SIM_APPS lab)  # Remote sends through the Lab IR port (lab_stub.cpp)
+    endif()
     if("files" IN_LIST SIM_APPS AND NOT "media" IN_LIST SIM_APPS)
         list(APPEND SIM_APPS media)  # Files plays through the Media player
     endif()
@@ -54,7 +57,9 @@ if(SIM_APPS)
     add_executable(app_sim app_sim.cpp png.cpp core_stub.cpp ${JXC}/storage.cpp ${JXC}/timer.cpp
                    ${JXC}/reminders.cpp ${JXC}/wake.cpp ${JXC}/media.cpp ${APP_SRCS})
     if("lab" IN_LIST SIM_APPS)
-        target_sources(app_sim PRIVATE lab_stub.cpp)
+        set(JXL ${JX_COMPONENTS}/jx_lab)
+        target_sources(app_sim PRIVATE lab_stub.cpp ${JXL}/ir_encode.cpp ${JXL}/ir_db.cpp ${JXL}/ir_db_data.cpp
+                       ${JXL}/ir_file.cpp ${JXL}/net_util.cpp)
         target_include_directories(app_sim PRIVATE ${JX_COMPONENTS}/jx_lab/include)
     endif()
     target_include_directories(app_sim PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub ${CMAKE_CURRENT_LIST_DIR}
@@ -85,3 +90,15 @@ endif()
 include(${CMAKE_CURRENT_LIST_DIR}/luau.cmake OPTIONAL)
 include(${CMAKE_CURRENT_LIST_DIR}/gfx3d.cmake OPTIONAL)
 include(${CMAKE_CURRENT_LIST_DIR}/games.cmake OPTIONAL)
+
+# Host tests of the IR encoders, the IR code database and the .ir file reader (tools/ir/ir_test.ps1)
+set(JXL_T ${JX_COMPONENTS}/jx_lab)
+add_executable(ir_test ${CMAKE_CURRENT_LIST_DIR}/../ir/ir_test.cpp ${JXL_T}/ir_encode.cpp ${JXL_T}/ir_db.cpp
+               ${JXL_T}/ir_db_data.cpp ${JXL_T}/ir_file.cpp ${JXL_T}/net_util.cpp)
+target_include_directories(ir_test PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub ${JXL_T}/include)
+target_compile_definitions(ir_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+if(MSVC)
+    target_compile_options(ir_test PRIVATE /W4 /utf-8 /wd4996)
+else()
+    target_compile_options(ir_test PRIVATE -Wall -Wextra)
+endif()

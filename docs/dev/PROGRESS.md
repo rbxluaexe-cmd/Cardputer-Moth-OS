@@ -213,3 +213,21 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
   - Mic re-check (Lite, 2026-12-14 00:40, nobody in the room): three reads in a row gave -29.5, -32.8, -32.8 dBFS
     (dc -336/+244), a minute later -91.6 dBFS (dc 0). A 1 kHz PC beep gave -79 / -76 dBFS. Still drifting between
     runs; meter stays hidden. Needs the owner present for a controlled sound test.
+- 2026-12-14 (cloud, no device): REMOTE app (universal IR remote), stacked on the PR 5 polish branch.
+  - jx_lab: ir_encode.cpp (platform-free) adds NECext, NEC42(ext), RC5X, RC6, Kaseikyo, RCA, Pioneer to the old six,
+    with Flipper .ir address/command meaning; ir.cpp sends any length (heap symbol buffer, 15-bit RMT durations
+    split) and ir_send_signal() handles raw buttons and held presses (RC5/RC6 toggle kept). IrProto only appended:
+    the Lab IR screen stores its index in settings.
+  - Code database: tools/ir/gen_irdb.py -> ir_db_data.cpp from Flipper-IRDB (CC0) commit 677dcea: 280 brands, 775
+    models, 7345 codes, ~620 KB flash. Fans/ACs left out (raw-heavy, stateful); they load from /sd/janus/remotes.
+  - ir_file.cpp: streaming Flipper .ir reader (BOM, CRLF, 8192 raw timings / 80 buttons max, read only).
+  - Remote app (apps/studio/main/remote_*.cpp; on the Lite and STUDIO home screens): My remotes (NVS rm0..rm7),
+    Find my TV, Pick a brand, Universal, From microSD, 4-page pad with shortcuts and "TV arrows".
+  - Tested: tools/ir/ir_test.cpp 40 checks (hand-worked frames + every DB code encodes); 650 of 652 IRDB TV /
+    projector / soundbar files load (2 are malformed); simulator scripts remote_basic/scan/universal/card and all
+    lab_* scripts pass (on Linux with small Windows shims, not committed). Firmware not built here (ESP-IDF registry
+    blocked): CI builds it. NOT tested on a TV: range, codes, timing all need the device.
+  - Follow-up (same branch, PR 7): Roku over Wi-Fi (jx_lab net.cpp: SSDP + one-shot HTTP on lwIP sockets;
+    net_util.cpp platform-free parsing / URL encoding / ECP key table, host-tested) and macros (/data/remote/
+    macro<N>.txt, recorded from a pad in REC mode). Simulator: remote_roku / remote_macro scripts with a fake LAN
+    (lab_stub "roku add", "wifi net ok"). ir_test 52 checks. Not tried on a real Roku.

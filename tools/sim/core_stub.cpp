@@ -26,7 +26,7 @@ struct FakeMusic {
 } g_mu;
 std::set<std::string> g_holds;
 std::vector<jx::wifi::Ap> g_aps;      // Lab: injected Wi-Fi networks
-bool g_wifi_on = false;
+bool g_wifi_on = false, g_wifi_conn = false, g_net_ok = false;
 int g_wifi_fail = 0;
 int g_music_plays = 0;
 
@@ -87,6 +87,7 @@ void sim_wifi_add(const char *ssid, int rssi, int ch, int auth, bool saved)
 }
 void sim_wifi_fail(int m) { g_wifi_fail = m; }
 bool sim_wifi_active() { return g_wifi_on; }
+void sim_wifi_net(bool ok) { g_net_ok = ok; }
 void sim_clock_valid(bool v) { g_valid = v; }
 const char *sim_last_sound() { return g_last_sound.c_str(); }
 
@@ -156,9 +157,9 @@ esp_err_t start()
     g_wifi_on = true;
     return ESP_OK;
 }
-void stop() { g_wifi_on = false; }
-State state() { return State::Off; }
-const char *state_text() { return "Not connected"; }
+void stop() { g_wifi_on = false; g_wifi_conn = false; }
+State state() { return g_wifi_on && g_wifi_conn ? State::Connected : State::Off; }
+const char *state_text() { return g_wifi_on && g_wifi_conn ? "Connected" : "Not connected"; }
 int scan(Ap *out, int max, uint32_t)
 {
     if (!g_wifi_on) return 0;
@@ -169,7 +170,7 @@ int scan(Ap *out, int max, uint32_t)
     return n;
 }
 esp_err_t connect(const char *, const char *, uint32_t) { return ESP_FAIL; }
-esp_err_t connect_saved(uint32_t) { return ESP_FAIL; }
+esp_err_t connect_saved(uint32_t) { return g_wifi_on && g_net_ok ? (g_wifi_conn = true, ESP_OK) : ESP_FAIL; }
 int saved(char (*)[33], int) { return 0; }
 void forget(const char *) {}
 esp_err_t sync_time(uint32_t) { return ESP_FAIL; }
