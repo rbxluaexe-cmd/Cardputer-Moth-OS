@@ -126,7 +126,7 @@ public:
             c.textBox(*th.f_small, Rect{(int16_t)(a.x + 8), (int16_t)(a.y + 60), (int16_t)(a.w - 16), 30}, tip, th.text_dim,
                       Align::Center);
         }
-        if (msg_[0]) c.textFit(*th.f_small, a.x + 4, a.y + 90, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
+        if (msg_[0]) c.textClip(*th.f_small, a.x + 4, a.y + 90, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
         static const KeyHint h[] = {{"Y", "it worked"}, {"A", "auto"}, {"TAB", "device"}};
         draw_key_hints(c, a, a.y + kFootY, h, 3);
     }
@@ -231,11 +231,11 @@ public:
         }
         if (run_) {
             snprintf(b, sizeof b, "Sending %d of %d: any key stops", i_, n_);
-            c.textFit(*th.f_small, a.x + 6, a.y + 66, a.w - 12, b, th.text, Align::Center);
+            c.textClip(*th.f_small, a.x + 6, a.y + 66, a.w - 12, b, th.text, Align::Center);
             draw_progress_bar(c, Rect{(int16_t)(a.x + 6), (int16_t)(a.y + 80), (int16_t)(a.w - 12), 6},
                               n_ ? (float)i_ / (float)n_ : 0.0f);
         } else if (msg_[0]) {
-            c.textFit(*th.f_small, a.x + 6, a.y + 70, a.w - 12, msg_, err_ ? th.danger : th.ok, Align::Center);
+            c.textClip(*th.f_small, a.x + 6, a.y + 70, a.w - 12, msg_, err_ ? th.danger : th.ok, Align::Center);
         } else {
             c.textBox(*th.f_small, Rect{(int16_t)(a.x + 8), (int16_t)(a.y + 66), (int16_t)(a.w - 16), 30},
                       "Sends every known code of the button, one after another. Stop when the TV reacts.", th.text_dim,

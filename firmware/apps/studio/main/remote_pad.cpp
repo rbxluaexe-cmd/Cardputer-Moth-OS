@@ -145,7 +145,7 @@ public:
             c.text(*th.f_small, lx + 4, a.y + 1, r, th.on_accent);
             lx += w + 4;
         }
-        c.textFit(*th.f_bold, lx, a.y, tx - lx - 4, src_->title, th.text);
+        c.textClip(*th.f_bold, lx, a.y, tx - lx - 4, src_->title, th.text);
         if (page_ == kAll) draw_all(c, a);
         else {
             const int cw = 38, ch = 22, gx = a.x + (a.w - (kCols * cw + (kCols - 1) * 2)) / 2;
@@ -157,8 +157,8 @@ public:
             }
         }
         const int my = a.y + 90;
-        if (msg_[0]) c.textFit(*th.f_small, a.x + 4, my, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
-        else c.textFit(*th.f_small, a.x + 4, my, a.w - 8, "N: arrow keys to the TV   P M = - [ ] 0-9", th.text_dim, Align::Center);
+        if (msg_[0]) c.textClip(*th.f_small, a.x + 4, my, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
+        else c.textClip(*th.f_small, a.x + 4, my, a.w - 8, "N: arrow keys to the TV   P M = - [ ] 0-9", th.text_dim, Align::Center);
         static const KeyHint h[] = {{"ENTER", "send"}, {"TAB", "page"}, {"S", "save"}};
         static const KeyHint hn[] = {{"arrows", "to TV"}, {"ENTER", "OK"}, {"ESC", "stop"}};
         if (tvnav_) draw_key_hints(c, a, a.y + kFootY, hn, 3);

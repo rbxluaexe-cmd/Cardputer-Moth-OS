@@ -163,7 +163,7 @@ void cell(Canvas &c, int x, int y, int w, int h, const char *label, bool sel, bo
     const Color fill = hot ? th.accent2 : sel ? th.accent : th.surface;
     c.fillRoundRect(x, y, w, h, th.radius, fill);
     const Color ink = sel || hot ? th.on_accent : off ? th.text_dim : th.text;
-    c.textFit(*th.f_small, x + 2, y + (h - 12) / 2, w - 4, label, ink, Align::Center);
+    c.textClip(*th.f_small, x + 2, y + (h - 12) / 2, w - 4, label, ink, Align::Center);
     if (off && !sel) c.fillRect(x + 4, y + h / 2, w - 8, 1, th.text_dim);  // struck through: this remote lacks it
 }
 

@@ -122,7 +122,7 @@ public:
     {
         const Theme &th = theme();
         if (!ok_ || !m_.n) {
-            c.textFit(*th.f_small, a.x + 6, a.y + 30, a.w - 12, ok_ ? "This macro has no steps yet" : "Cannot read this macro",
+            c.textClip(*th.f_small, a.x + 6, a.y + 30, a.w - 12, ok_ ? "This macro has no steps yet" : "Cannot read this macro",
                       th.danger, Align::Center);
         } else {
             int first = i_ > 0 ? i_ - 1 : 0;
@@ -134,12 +134,12 @@ public:
                 char b[72];
                 snprintf(b, sizeof b, "%d. %s, then %.1f s", i + 1, m_.s[i].button, m_.s[i].pause_ms / 1000.0);
                 c.fillRoundRect(a.x + 4, a.y + 2 + k * 17, a.w - 8, 15, th.radius, cur ? th.accent : th.surface);
-                c.textFit(*th.f_small, a.x + 10, a.y + 3 + k * 17, a.w - 20, b, cur ? th.on_accent : i < i_ ? th.text_dim : th.text);
+                c.textClip(*th.f_small, a.x + 10, a.y + 3 + k * 17, a.w - 20, b, cur ? th.on_accent : i < i_ ? th.text_dim : th.text);
             }
             draw_progress_bar(c, Rect{(int16_t)(a.x + 6), (int16_t)(a.y + 74), (int16_t)(a.w - 12), 5},
                               (float)i_ / (float)m_.n);
         }
-        if (msg_[0]) c.textFit(*th.f_small, a.x + 4, a.y + 86, a.w - 8, msg_, stopped_ ? th.danger : th.ok, Align::Center);
+        if (msg_[0]) c.textClip(*th.f_small, a.x + 4, a.y + 86, a.w - 8, msg_, stopped_ ? th.danger : th.ok, Align::Center);
         static const KeyHint hr[] = {{"any key", "stop"}};
         static const KeyHint h[] = {{"ENTER", "run again"}, {"ESC", "back"}};
         if (running()) draw_key_hints(c, a, a.y + kFootY, hr, 1);
@@ -214,7 +214,7 @@ public:
     void draw(Canvas &c, Rect a) override
     {
         const Theme &th = theme();
-        c.textFit(*th.f_bold, a.x + 4, a.y, a.w - 60, m_.name, th.text);
+        c.textClip(*th.f_bold, a.x + 4, a.y, a.w - 60, m_.name, th.text);
         char b[96];
         snprintf(b, sizeof b, "%d/%d", m_.n, kSteps);
         c.text(*th.f_small, a.x + a.w - 4, a.y + 2, b, th.text_dim, Align::Right);
@@ -234,7 +234,7 @@ public:
                 const bool sel = i == sel_;
                 const int y = a.y + 17 + k * 18;
                 c.fillRoundRect(a.x + 4, y, a.w - 8, 16, th.radius, sel ? th.accent : th.surface);
-                c.textFit(*th.f_small, a.x + 9, y + 2, a.w - 60, b, sel ? th.on_accent : th.text);
+                c.textClip(*th.f_small, a.x + 9, y + 2, a.w - 60, b, sel ? th.on_accent : th.text);
                 snprintf(b, sizeof b, sel ? "< %.1f s >" : "%.1f s", s.pause_ms / 1000.0);
                 c.text(*th.f_small, a.x + a.w - 9, y + 2, b, sel ? th.on_accent : th.text_dim, Align::Right);
             }

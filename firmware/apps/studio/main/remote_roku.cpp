@@ -195,7 +195,7 @@ public:
     void draw(Canvas &c, Rect a) override
     {
         const Theme &th = theme();
-        c.textFit(*th.f_bold, a.x + 4, a.y, a.w - 90, r_.name[0] ? r_.name : "Roku", th.text);
+        c.textClip(*th.f_bold, a.x + 4, a.y, a.w - 90, r_.name[0] ? r_.name : "Roku", th.text);
         c.text(*th.f_small, a.x + a.w - 4, a.y + 2, r_.ip, th.text_dim, Align::Right);
         const int cw = 38, ch = 22, gx = a.x + (a.w - (6 * cw + 5 * 2)) / 2;
         for (int i = 0; i < 18; i++) {
@@ -204,8 +204,8 @@ public:
             cell(c, x, y, cw, ch, label(kGrid[i]), sel, sel && flash_ > 0, false);
         }
         const int my = a.y + 90;
-        if (msg_[0]) c.textFit(*th.f_small, a.x + 4, my, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
-        else c.textFit(*th.f_small, a.x + 4, my, a.w - 8, "N: arrows to the Roku   P M = - [ ] H B", th.text_dim, Align::Center);
+        if (msg_[0]) c.textClip(*th.f_small, a.x + 4, my, a.w - 8, msg_, err_ ? th.danger : th.ok, Align::Center);
+        else c.textClip(*th.f_small, a.x + 4, my, a.w - 8, "N: arrows to the Roku   P M = - [ ] H B", th.text_dim, Align::Center);
         static const KeyHint h[] = {{"ENTER", "send"}, {"T", "type text"}, {"ESC", "back"}};
         static const KeyHint hn[] = {{"arrows", "to Roku"}, {"ENTER", "OK"}, {"ESC", "stop"}};
         draw_key_hints(c, a, a.y + kFootY, tvnav_ ? hn : h, 3);
@@ -328,11 +328,11 @@ public:
             draw_spinner(c, (float)(a.x + 14), (float)(y + 7), 5, (float)t_ / 1000.0f);
             c.text(*th.f_small, a.x + 26, y + 1, "Connecting and looking for Rokus...", th.text_dim);
         } else if (err_) {
-            c.textFit(*th.f_small, a.x + 6, y + 1, a.w - 12, err_, th.danger);
+            c.textClip(*th.f_small, a.x + 6, y + 1, a.w - 12, err_, th.danger);
         } else {
             char b[48];
             snprintf(b, sizeof b, n_ ? "%d found on this network" : "No Roku answered (R: search again)", n_);
-            c.textFit(*th.f_small, a.x + 6, y + 1, a.w - 12, b, n_ ? th.ok : th.text_dim);
+            c.textClip(*th.f_small, a.x + 6, y + 1, a.w - 12, b, n_ ? th.ok : th.text_dim);
         }
         y += 17;
         for (int i = 0; i < n_ + 2 && i < 5; i++) {
@@ -342,7 +342,7 @@ public:
             else if (i == n_) snprintf(b, sizeof b, last_.ip[0] ? "Last used: %s %s" : "Last used: none", last_.name, last_.ip);
             else snprintf(b, sizeof b, "Type an IP address");
             c.fillRoundRect(a.x + 4, y, a.w - 8, 16, th.radius, s ? th.accent : th.surface);
-            c.textFit(*th.f_small, a.x + 10, y + 2, a.w - 20, b, s ? th.on_accent : th.text);
+            c.textClip(*th.f_small, a.x + 10, y + 2, a.w - 20, b, s ? th.on_accent : th.text);
             y += 18;
         }
         static const KeyHint h[] = {{"ENTER", "open"}, {"R", "search"}, {"ESC", "back"}};
