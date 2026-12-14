@@ -129,6 +129,20 @@ static void cmd_stat(int, char **)
           (unsigned)uxTaskGetStackHighWaterMark(nullptr));  // console task: bytes of stack never used so far
 }
 
+// Stack never used so far by every task that may exist (ours and ESP-IDF's): the numbers to right-size stacks with.
+// Run it after using the apps that load each task (music for mp3dec, Lab for nimble_host, a game for game).
+static void cmd_tasks(int, char **)
+{
+    static const char *const kNames[] = {"main", "console", "kbd", "sound", "mp3dec", "late", "busy", "luau", "code",
+                                         "game", "lab", "IDLE0", "IDLE1", "Tmr Svc", "esp_timer", "ipc0", "ipc1",
+                                         "sys_evt", "tiT", "wifi", "nimble_host", "btController", "usbd"};
+    for (const char *n : kNames) {
+        TaskHandle_t h = xTaskGetHandle(n);
+        if (h) reply("  %-12s free %5u B", n, (unsigned)uxTaskGetStackHighWaterMark(h));
+    }
+    reply("ok tasks=%u", (unsigned)uxTaskGetNumberOfTasks());
+}
+
 static SemaphoreHandle_t s_frame_mx;
 static SemaphoreHandle_t frame_mx()
 {
@@ -345,6 +359,7 @@ void start()
     esp_log_set_vprintf(log_vprintf);
     add("help", "list commands", cmd_help);
     add("stat", "app, heap, fps counters, battery, sd", cmd_stat);
+    add("tasks", "stack each task never used so far (bytes)", cmd_tasks);
     add("shot", "screenshot (base64 RGB565)", cmd_shot);
     add("key", "inject a key: key ENTER | key a shift", cmd_key);
     add("type", "inject text: type hello world", cmd_type);

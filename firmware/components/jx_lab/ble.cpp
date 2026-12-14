@@ -1,5 +1,6 @@
 // Bluetooth LE scanner (NimBLE, observer role only). Started and fully torn down on demand: the controller and host
 // take ~45 KB of RAM while on, and none of it stays allocated after ble_stop().
+#include <stdlib.h>
 #include <string.h>
 #include "sdkconfig.h"
 #include "jx_lab.h"
@@ -42,7 +43,7 @@ namespace {
 const char *TAG = "lab.ble";
 constexpr int kMax = 48;
 constexpr uint32_t kForgetMs = 30000;
-BleDev s_dev[kMax];
+BleDev *s_dev;  // kMax entries, allocated by ble_start() and freed by ble_stop(): 2.5 KB only while scanning
 int s_n;
 SemaphoreHandle_t s_lock;
 volatile BleState s_state = BleState::Off;
@@ -60,6 +61,7 @@ void note(const ble_gap_disc_desc &d)
     for (int i = 0; i < 6; i++) mac[i] = d.addr.val[5 - i];  // NimBLE keeps it little-endian
     uint32_t now = hal::millis();
     lock();
+    if (!s_dev) { unlock(); return; }
     int k = -1;
     for (int i = 0; i < s_n; i++)
         if (!memcmp(s_dev[i].mac, mac, 6)) { k = i; break; }
@@ -124,6 +126,15 @@ void on_sync()
 
 void on_reset(int reason) { ESP_LOGW(TAG, "host reset %d", reason); }
 
+void free_devices()
+{
+    lock();
+    free(s_dev);
+    s_dev = nullptr;
+    s_n = 0;
+    unlock();
+}
+
 void host_task(void *)
 {
     s_host_running = true;
@@ -143,11 +154,18 @@ esp_err_t ble_start()
     if (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) < 70000 ||
         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 24000)
         return ESP_ERR_NO_MEM;
+    BleDev *dev = (BleDev *)calloc(kMax, sizeof(BleDev));
+    if (!dev) return ESP_ERR_NO_MEM;
+    lock();
+    s_dev = dev;
+    s_n = 0;
+    unlock();
     s_state = BleState::Starting;
     esp_err_t e = nimble_port_init();
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "nimble_port_init: %s", esp_err_to_name(e));
         s_state = BleState::Off;
+        free_devices();
         return e;
     }
     ble_hs_cfg.sync_cb = on_sync;
@@ -166,6 +184,7 @@ void ble_stop()
         nimble_port_deinit();
     }
     s_state = BleState::Off;
+    free_devices();
     ESP_LOGI(TAG, "stopped, heap %u", (unsigned)esp_get_free_heap_size());
 }
 
@@ -176,6 +195,7 @@ int ble_results(BleDev *out, int max)
     if (!s_lock || !out || max <= 0) return 0;
     uint32_t now = hal::millis();
     lock();
+    if (!s_dev) { unlock(); return 0; }
     for (int i = 0; i < s_n;) {  // forget the silent ones
         if (now - s_dev[i].last_ms > kForgetMs) s_dev[i] = s_dev[--s_n];
         else i++;

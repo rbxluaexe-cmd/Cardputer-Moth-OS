@@ -227,10 +227,7 @@ public:
     }
     ~NightClock() override
     {
-        esp_pm_config_t pm = {};
-        pm.max_freq_mhz = 240;
-        pm.min_freq_mhz = 240;
-        esp_pm_configure(&pm);
+        power::cpu_normal();
         settings::set_i("night_bl", level_);
         hal::backlight_set((uint8_t)settings::get_i("bl", 170), 300);
         power::release("night");

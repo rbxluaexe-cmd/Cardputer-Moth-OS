@@ -213,3 +213,30 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
   - Mic re-check (Lite, 2026-12-14 00:40, nobody in the room): three reads in a row gave -29.5, -32.8, -32.8 dBFS
     (dc -336/+244), a minute later -91.6 dBFS (dc 0). A 1 kHz PC beep gave -79 / -76 dBFS. Still drifting between
     runs; meter stays hidden. Needs the owner present for a controlled sound test.
+- 2026-12-14: RAM and CPU savings (branch claude/project-thread-2pl4vz, on top of the polish PR). Built in the cloud
+  with ESP-IDF v5.5.6 (menu with esp_tinyusb 3.0.1 from GitHub: the component registry was blocked there).
+  NOTHING here has run on a device yet.
+  - Static internal RAM (DIRAM = IRAM code + .data + .bss; on the S3 whatever is left becomes heap), from
+    `idf.py size`, before -> after:
+    | image  | before    | after     | freed    |
+    |--------|-----------|-----------|----------|
+    | Lite   | 186,855 B | 146,815 B | 40,040 B |
+    | STUDIO | 184,935 B | 144,895 B | 40,040 B |
+    | SCHOOL | 169,535 B | 137,359 B | 32,176 B |
+    | menu   | 172,143 B | 139,975 B | 32,168 B |
+    Images grow ~1.5-2 KB of flash each (the code moved out of IRAM).
+  - Where it comes from (Lite): Wi-Fi IRAM options off 18.2 KB (libpp + net80211; Wi-Fi only scans and syncs the
+    clock), FreeRTOS non-ISR functions in flash 12.4 KB, ring buffer non-ISR functions in flash 1.5 KB, statics only
+    the console used (lab mic buffers 2 KB, `lab ble` list 2.5 KB) now heap for the length of the command 4.5 KB,
+    BLE device table 2.5 KB now allocated by ble_start() and freed by ble_stop(), alarms load/save share one blob
+    (0.75 KB).
+  - CPU: the keyboard task woke every 15 ms forever; G0 now has an interrupt too, so it sleeps until a key, the
+    autorepeat time, a held G0, or a 250 ms safety poll. power::tick() read dim_s/sleep_s from NVS every frame
+    (two flash reads per frame, each stalls both cores): now once a second. CPU: 240 MHz when busy, 80 MHz when both
+    cores idle (esp_pm DFS; no light sleep; APB stays 80 MHz) instead of 240 MHz always.
+  - New console command `tasks`: bytes of stack each task never used. Use it to right-size stacks (none changed:
+    shrinking without device numbers would be a guess).
+  - Device checks still to do: `stat` heap after boot (expect ~40 KB more than 80-111 KB), Wi-Fi scan + time sync,
+    BLE scan start/stop twice (heap back to the same value), keys: typing, autorepeat, G0 short and long press,
+    wake from a dimmed screen, music while using the UI, a game's fps (FreeRTOS calls now run from flash), night
+    clock open/close, `tasks` after using music, Lab and a game.
