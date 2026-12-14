@@ -170,6 +170,7 @@ public:
     // `buttons` strings are copied (max 15 bytes each).
     DialogScreen(const char *title, const char *message, const char *const *buttons, int n_buttons,
                  ResultFn cb, void *ctx, int default_button = 0);
+    ~DialogScreen() override;
 
     void enter() override;
     bool key(const KeyEvent &e) override;
@@ -180,8 +181,10 @@ public:
 
 private:
     void finish(int choice);
-    char title_[32], msg_[160], btn_[3][16];
+    char title_[32], btn_[3][16];
+    char *msg_;                  // any length: a long message wraps and scrolls (Up/Down)
     int nbtn_, sel_i_;
+    int scroll_ = 0, max_scroll_ = 0;
     ResultFn cb_;
     void *ctx_;
     Tween open_, sel_;

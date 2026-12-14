@@ -1,4 +1,5 @@
 // DialogScreen: modal box with a title, a message and 1-3 buttons.
+#include <stdlib.h>
 #include "widget_util.h"
 
 namespace jx::ui {
@@ -9,12 +10,14 @@ DialogScreen::DialogScreen(const char *title, const char *message, const char *c
     : nbtn_(clampi(n_buttons, 1, 3)), sel_i_(0), cb_(cb), ctx_(ctx)
 {
     copy(title_, sizeof title_, title);
-    copy(msg_, sizeof msg_, message);
+    msg_ = strdup(message ? message : "");
     for (int i = 0; i < 3; i++) copy(btn_[i], sizeof btn_[i], (buttons && i < nbtn_) ? buttons[i] : "");
     sel_i_ = clampi(default_button, 0, nbtn_ - 1);
     open_.snap(0);
     sel_.snap((float)sel_i_);
 }
+
+DialogScreen::~DialogScreen() { free(msg_); }
 
 void DialogScreen::enter()
 {
@@ -35,6 +38,11 @@ void DialogScreen::finish(int choice)
 bool DialogScreen::key(const KeyEvent &e)
 {
     Nav nv = nav_rep(e, false);
+    if (max_scroll_ > 0 && (nv == Nav::Up || nv == Nav::Down)) {  // a long message: Up/Down scroll it
+        int s = clampi(scroll_ + (nv == Nav::Down ? 1 : -1), 0, max_scroll_);
+        if (s != scroll_) { scroll_ = s; invalidate(); }
+        return true;
+    }
     switch (nv) {
         case Nav::Left:
         case Nav::Up:
@@ -88,8 +96,14 @@ void DialogScreen::draw(Canvas &c, Rect a)
     int fixed = vpad + ft.line_height + 3 + 8 + BH + vpad;
     int max_lines = (a.h - 6 - fixed) / fm.line_height;
     if (max_lines < 1) max_lines = 1;
-    int lines = wrap_lines(fm, msg_, bw - 2 * pad);
-    if (lines > max_lines) lines = max_lines;
+    int total = wrap_lines(fm, msg_, bw - 2 * pad);
+    if (total > max_lines) {  // wider box, then scroll what still does not fit
+        bw = a.w - 12;
+        total = wrap_lines(fm, msg_, bw - 2 * pad);
+    }
+    int lines = total > max_lines ? max_lines : total;
+    max_scroll_ = total - lines;
+    if (scroll_ > max_scroll_) scroll_ = max_scroll_;
     int bh = fixed + lines * fm.line_height;
     float k = open_.value;
     float sc = 0.78f + 0.22f * k;
@@ -127,7 +141,21 @@ void DialogScreen::draw(Canvas &c, Rect a)
     {
         Color mc = mixf(th.surface, th.text_dim, k);
         if (!bd) mc = mixf(th.surface, mixf(th.text, th.text_dim, 0.25f), k);
-        c.textBox(fm, Rect{(int16_t)(fx + pad), (int16_t)ty, (int16_t)(bw - 2 * pad), (int16_t)(lines * fm.line_height)}, msg_, mc);
+        int mw = bw - 2 * pad - (max_scroll_ ? 6 : 0);
+        Rect view{(int16_t)(fx + pad), (int16_t)ty, (int16_t)mw, (int16_t)(lines * fm.line_height)};
+        if (!max_scroll_) {
+            c.textBox(fm, view, msg_, mc);
+        } else {
+            c.pushClip(view);
+            c.textBox(fm, Rect{view.x, (int16_t)(ty - scroll_ * fm.line_height), view.w, (int16_t)((max_scroll_ + lines) * fm.line_height)}, msg_, mc);
+            c.popClip();
+            // scroll bar
+            int trk = lines * fm.line_height, th_h = trk * lines / (lines + max_scroll_);
+            if (th_h < 6) th_h = 6;
+            int ty2 = ty + (trk - th_h) * scroll_ / max_scroll_;
+            c.fillRoundRect(fx + bw - pad - 2, ty, 2, trk, 1, th.line);
+            c.fillRoundRect(fx + bw - pad - 3, ty2, 4, th_h, 2, th.accent);
+        }
     }
     // buttons
     int by = fy + bh - vpad - BH;
