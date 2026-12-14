@@ -346,7 +346,8 @@ int input_down(lua_State *L) { lua_pushboolean(L, RT().key_down(key_of(L, 1))); 
 int input_pressed(lua_State *L) { lua_pushboolean(L, RT().key_pressed(key_of(L, 1))); return 1; }
 
 // ---- hud ------------------------------------------------------------------------------------------------------
-int clampi(double v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : (int)lrint(v); }
+// nan clamps to lo: (int)lrint(nan) is undefined
+int clampi(double v, int lo, int hi) { return !(v >= lo) ? lo : v > hi ? hi : (int)lrint(v); }
 
 int hud_text(lua_State *L)
 {
@@ -407,7 +408,7 @@ int hud_sprite(lua_State *L)
     int x = clampi(luaL_checknumber(L, 2), -1000, 1000), y = clampi(luaL_checknumber(L, 3), -1000, 1000);
     bool mirror = lua_toboolean(L, 4);
     double sc = luaL_optnumber(L, 5, 1.0);
-    sc = sc < 0.1 ? 0.1 : sc > 8 ? 8 : sc;
+    sc = !(sc >= 0.1) ? 0.1 : sc > 8 ? 8 : sc;   // nan too: lround(nan) is undefined
     int w = (int)lround(s->w * sc), hh = (int)lround(s->h * sc);
     if (w < 1) w = 1;
     if (hh < 1) hh = 1;
