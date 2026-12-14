@@ -132,7 +132,7 @@ rename (`r`), new folder (`m`) and delete (`d`, always asks first; folders only 
 | Left / Right on a setting | Change its value in place |
 | 1-9 on a home screen | Jump to that app |
 | G0 (side button), short | Home |
-| G0, hold 1 s | Power menu: night clock, sleep now, switch system, boot menu, restart |
+| G0, hold 0.8 s | Power menu: night clock, sleep now, switch system and boot menu (dual boot only), restart |
 | Alarm ringing | Enter stops it, any other key snoozes |
 
 ## Build and flash (Windows)
@@ -176,7 +176,7 @@ M5Burner.
   status bar shows `--:--` until you set it (Wi-Fi, PC or manually), and alarms wait for it.
 - **Clock drift in deep sleep**: the chip times itself with an internal oscillator (no 32 kHz crystal), measured
   about 0.4 % (roughly 6 minutes a day if it slept all day). Syncing over Wi-Fi or from the PC fixes it.
-- **Memory**: about 110 KB free in SCHOOL, 117 KB in STUDIO. Wi-Fi uses about 50 KB while on and is switched off after each use.
+- **Memory**: about 110 KB free in SCHOOL, about 92 KB in STUDIO, 82 KB in Lite. Wi-Fi uses about 50 KB while on and is switched off after each use.
 - **Screen speed**: a full-screen redraw takes 13.5 ms to send to the panel, so animated screens run at 43-52 fps.
 - **Deep sleep only on battery.** With USB connected it just turns the screen off, so the PC can still talk to it.
 
@@ -190,8 +190,8 @@ M5Burner.
 ## Not done yet
 
 - USB drive mode (see above).
-- Lab Sound meter: the ES8311 microphone input reads only noise-floor dither (+-1 of 32768) at every gain setting,
-  so the meter is hidden on the device. Needs a test with someone making sound next to it.
+- Lab Sound meter: the ES8311 microphone level follows the gain setting, but it drifts between runs and reads loud
+  in a silent room, so the meter is hidden on the device. Needs a test with someone making sound next to it.
 - Phase 7 has real limits: Scratch clones, the pen, touching a colour and extensions cannot be converted, backdrops
   are one colour, and only small programs fit in memory (`docs/SCRATCH.md`, `docs/MICROBIT.md`).
 - The Moth Link 0.3.0 Windows installer was built and Send to device was clicked in the real window (a micro:bit
@@ -202,7 +202,8 @@ See `docs/dev/PROGRESS.md` for the detailed state and `docs/ARCHITECTURE.md` for
 ## Support the project
 
 Moth OS is free and stays free: no paid features, no locked builds. If it is useful to you and you want to help it
-grow (test hardware, the website, time), see the **Sponsor** button on the GitHub page. Reporting bugs, testing on
+grow (test hardware, the website, time), the **Sponsor** button on the GitHub page will show where (it appears once
+the accounts exist, see `docs/FUNDING.md`). Reporting bugs, testing on
 other PCs and writing games or apps helps just as much: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
