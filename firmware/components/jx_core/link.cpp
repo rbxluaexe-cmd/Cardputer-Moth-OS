@@ -526,6 +526,7 @@ static void cmd_drive(Io &io, int tag, int argc, char **argv)
 {
     uint32_t s = 0;
     if (argc >= 3 && !strcmp(argv[1], "test") && parse_u32(argv[2], &s)) s = s < 10 ? 10 : s > 600 ? 600 : s;
+    if (!platform_has_drive()) { say(io, tag, "err unsupported USB drive mode is not in Moth OS Lite"); return; }
     say(io, tag, "ok");
     platform_drive(s);
 }
@@ -600,10 +601,11 @@ const uint16_t *platform_framebuffer(int *w, int *h, bool *byteswapped)
     return hal::framebuffer();
 }
 
+bool platform_has_drive() { return jx_boot_mailbox()->running != JX_APP_MOTH; }
+
 void platform_drive(uint32_t test_leave_s)
 {
     vTaskDelay(pdMS_TO_TICKS(150));  // let "ok" leave the TX buffer
-    if (jx_boot_mailbox()->running == JX_APP_MOTH) return;  // Lite has no menu app to host drive mode (yet)
     jx_boot_switch(JX_APP_MENU, JX_BOOTF_USB_DRIVE, test_leave_s);
 }
 #endif

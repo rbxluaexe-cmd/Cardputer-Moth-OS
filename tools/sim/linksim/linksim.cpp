@@ -173,6 +173,7 @@ const uint16_t *platform_framebuffer(int *w, int *h, bool *byteswapped)
     return fb;
 }
 
+bool platform_has_drive() { return true; }
 void platform_drive(uint32_t) { g_drive = true; }
 }  // namespace jx::link
 

@@ -42,6 +42,7 @@ void platform_info(DevInfo &out);
 // order); the protocol always sends little-endian. Read it between fs_lock()/fs_unlock() (a whole frame).
 const uint16_t *platform_framebuffer(int *w, int *h, bool *byteswapped);
 // "#13 drive": called after "ok" has been sent. The device restarts into USB drive mode (does not return).
+bool platform_has_drive();  // false in Lite: no menu app to host drive mode (yet)
 void platform_drive(uint32_t test_leave_s = 0);  // test_leave_s > 0: drive mode ends by itself after that long
 
 }  // namespace jx::link
