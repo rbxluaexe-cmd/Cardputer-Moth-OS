@@ -272,3 +272,16 @@ test("micro:bit: a for loop's variable keeps its last value after the loop; rang
   assert.match(l[5], /for __f3, __g3 in __enumerate\(.*\) do j = __f3; x = __g3;/);
   assert.match(l[0], /local i, k, j, x;/);
 });
+
+test("micro:bit: f-string errors name the f-string's line; deep nesting is a problem, not a crash", () => {
+  const bad = convertMicrobit("x = 1\n\n\ny = f\"{x $ 1}\"\n");
+  assert.deepEqual([bad.ok, bad.problems[0].line], [false, 4]); // was line 1
+  const junk = convertMicrobit("x = 1\ny = f\"{x y}\"\n");
+  assert.equal(junk.ok, false); // the "y" was dropped without a word
+  assert.match(junk.problems[0].message, /f-string/);
+  for (const src of ["x = " + "(".repeat(5000) + "1" + ")".repeat(5000) + "\n", "x = " + "not ".repeat(20000) + "True\n", "x = " + "1 + ".repeat(20000) + "1\n"]) {
+    const r = convertMicrobit(src); // was RangeError: Maximum call stack size exceeded
+    assert.equal(r.ok, false);
+    assert.match(r.problems[0].message, /nested|too long/);
+  }
+});

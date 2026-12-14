@@ -210,8 +210,12 @@ export type Stmt =
   | { t: "import"; module: string; names: string[]; line: number; from?: boolean };
 
 // ---------------------------------------------------------------- parser
+/** deepest nesting of brackets, operators and blocks (CPython stops near here too; deeper would overflow the stack) */
+const MAX_DEPTH = 100;
+
 class Parser {
   i = 0;
+  depth = 0;
   toks: Tok[];
   constructor(toks: Tok[]) {
     this.toks = toks;
@@ -243,6 +247,14 @@ class Parser {
   lastLine() {
     return this.toks[Math.max(0, this.i - 1)].line;
   }
+  deeper<T>(f: () => T): T {
+    if (++this.depth > MAX_DEPTH) throw new PyError(this.peek().line, `nested more than ${MAX_DEPTH} levels deep`);
+    try {
+      return f();
+    } finally {
+      this.depth--;
+    }
+  }
 
   program(): Stmt[] {
     const out: Stmt[] = [];
@@ -257,6 +269,9 @@ class Parser {
   }
 
   block(): Stmt[] {
+    return this.deeper(() => this.blockIn());
+  }
+  blockIn(): Stmt[] {
     this.expectOp(":");
     if (this.peek().k !== "nl") {
       // one-line body: if x: y = 1
@@ -494,6 +509,9 @@ class Parser {
   }
 
   expr(): Expr {
+    return this.deeper(() => this.exprIn());
+  }
+  exprIn(): Expr {
     const line = this.peek().line;
     if (this.isName("lambda")) throw new PyError(line, "lambda is not supported");
     const a = this.orExpr();
@@ -526,7 +544,7 @@ class Parser {
   notExpr(): Expr {
     if (this.isName("not")) {
       const line = this.next().line;
-      return { t: "not", e: this.notExpr(), line };
+      return { t: "not", e: this.deeper(() => this.notExpr()), line };
     }
     return this.comparison();
   }
@@ -582,7 +600,7 @@ class Parser {
   factor(): Expr {
     if (this.isOp("-") || this.isOp("+")) {
       const t = this.next();
-      return { t: "unary", op: t.v, e: this.factor(), line: t.line };
+      return { t: "unary", op: t.v, e: this.deeper(() => this.factor()), line: t.line };
     }
     if (this.isOp("~")) throw new PyError(this.peek().line, "bit operators are not supported");
     return this.power();
@@ -591,7 +609,7 @@ class Parser {
     const b = this.postfix();
     if (this.isOp("**")) {
       const t = this.next();
-      return { t: "bin", op: "**", l: b, r: this.factor(), line: t.line };
+      return { t: "bin", op: "**", l: b, r: this.deeper(() => this.factor()), line: t.line };
     }
     return b;
   }
@@ -734,8 +752,16 @@ function parseFString(body: string, line: number): Array<string | Expr> {
       if (/:[^\]\)]*$/.test(inner) && !inner.includes("[")) throw new PyError(line, "f-string format specs ({x:.2f}) are not supported: use round()");
       if (lit) parts.push(unescape(lit, line, false));
       lit = "";
-      const p = new Parser(tokenize(inner + "\n").map((t) => ({ ...t, line })));
-      parts.push(p.expr());
+      try {
+        const p = new Parser(tokenize(inner + "\n").map((t) => ({ ...t, line })));
+        parts.push(p.expr());
+        const rest = p.peek();
+        if (rest.k !== "nl" && rest.k !== "eof") throw new PyError(line, `unexpected '${rest.v || rest.k}' in {${inner}}`);
+      } catch (e) {
+        // the expression's own line numbers start at 1: the error belongs to the f-string's line
+        if (e instanceof PyError) throw new PyError(line, e.message.startsWith("f-string") ? e.message : `f-string: ${e.message}`);
+        throw e;
+      }
       i = j;
     } else lit += c;
   }
@@ -1190,6 +1216,15 @@ function assignedNames(prog: Stmt[]): Set<string> {
 
 /** Parses + translates; throws PyError on the first problem. */
 export function translate(src: string, d: Dialect): { lines: string[]; moduleNames: string[]; used: Set<string> } {
+  try {
+    return translateIn(src, d);
+  } catch (e) {
+    // a very long chain (1 + 1 + ... thousands of times) is not nested for the parser but is for the translator
+    if (e instanceof RangeError) throw new PyError(1, "an expression is too long or too deeply nested to convert");
+    throw e;
+  }
+}
+function translateIn(src: string, d: Dialect): { lines: string[]; moduleNames: string[]; used: Set<string> } {
   const prog = parse(src);
   for (const s of prog) {
     if (s.t === "import") {
