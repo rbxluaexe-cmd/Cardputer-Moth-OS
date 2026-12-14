@@ -3,6 +3,8 @@
 #include "jx_core.h"
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -226,5 +228,94 @@ int list_dir(const char *path, ListFn fn, void *ctx)
 #endif
     return n;
 }
+
+#ifdef ESP_PLATFORM
+namespace {
+constexpr long kCluster = 4096;
+long round_up(long n) { return (n + kCluster - 1) / kCluster * kCluster; }
+// Bytes the files and folders under `dir` occupy (cluster-rounded; a folder takes one cluster).
+long tree_bytes(const char *dir, int depth)
+{
+    struct Ctx { const char *dir; int depth; long sum; } c = {dir, depth, kCluster};
+    list_dir(dir, [](void *vp, const char *name, bool is_dir, long size, time_t) {
+        auto *c = (Ctx *)vp;
+        if (is_dir) {
+            char sub[200];
+            snprintf(sub, sizeof sub, "%s/%s", c->dir, name);
+            c->sum += c->depth < 6 ? tree_bytes(sub, c->depth + 1) : kCluster;
+        } else {
+            c->sum += round_up(size);
+        }
+        return true;
+    }, &c);
+    return c.sum;
+}
+// Copies the tree `from` into `to` (created). false on the first error.
+bool copy_tree(const char *from, const char *to, char *buf, size_t cap, int depth)
+{
+    if (depth > 6 || !ensure_dir(to)) return false;
+    struct Ctx { const char *from, *to; char *buf; size_t cap; int depth; bool ok; } c = {from, to, buf, cap, depth, true};
+    list_dir(from, [](void *vp, const char *name, bool is_dir, long, time_t) {
+        auto *c = (Ctx *)vp;
+        char a[200], b[200];
+        snprintf(a, sizeof a, "%s/%s", c->from, name);
+        snprintf(b, sizeof b, "%s/%s", c->to, name);
+        if (is_dir) { c->ok = copy_tree(a, b, c->buf, c->cap, c->depth + 1); return c->ok; }
+        FILE *in = fopen(a, "rb"), *out = in ? fopen(b, "wb") : nullptr;
+        c->ok = in && out;
+        while (c->ok) {
+            size_t n = fread(c->buf, 1, c->cap, in);
+            if (!n) break;
+            c->ok = fwrite(c->buf, 1, n, out) == n;
+        }
+        if (in) fclose(in);
+        if (out && fclose(out) != 0) c->ok = false;
+        return c->ok;
+    }, &c);
+    return c.ok;
+}
+}  // namespace
+
+long data_lost_bytes()
+{
+    uint64_t fr = 0, tot = 0;
+    if (!s_data || !space("/data", &fr, &tot)) return 0;
+    long used = (long)(tot - fr), held = tree_bytes("/data", 0);
+    return used > held ? used - held : 0;
+}
+
+bool repair_data(char *msg, size_t cap)
+{
+    if (!s_data) { snprintf(msg, cap, "Internal storage is not mounted"); return false; }
+    if (!sd_ok()) { snprintf(msg, cap, "Insert the microSD card first (it keeps a backup)"); return false; }
+    char bak[64];
+    snprintf(bak, sizeof bak, "/sd/janus/backup/data-%lld", (long long)time(nullptr));
+    const size_t kBuf = 2048;
+    char *buf = (char *)malloc(kBuf);
+    if (!buf) { snprintf(msg, cap, "Out of memory"); return false; }
+    bool ok = copy_tree("/data", bak, buf, kBuf, 0);
+    if (!ok) { free(buf); snprintf(msg, cap, "Backup to the card failed: nothing changed"); return false; }
+    ESP_LOGW(TAG, "repair: backup in %s, formatting /data", bak);
+    esp_vfs_fat_mount_config_t mc = {};
+    mc.format_if_mount_failed = true;
+    mc.max_files = 4;
+    mc.allocation_unit_size = 4096;
+    if (esp_vfs_fat_spiflash_format_cfg_rw_wl("/data", "sys", &mc) != ESP_OK) {
+        free(buf);
+        snprintf(msg, cap, "Format failed. Your files are in %s", bak);
+        return false;
+    }
+    ok = copy_tree(bak, "/data", buf, kBuf, 0);
+    free(buf);
+    if (!ok) { snprintf(msg, cap, "Restore failed. Your files are in %s", bak); return false; }
+    uint64_t fr = 0, tot = 0;
+    space("/data", &fr, &tot);
+    snprintf(msg, cap, "Repaired: %u KB free. Backup kept in %s", (unsigned)(fr / 1024), bak);
+    return true;
+}
+#else
+long data_lost_bytes() { return 0; }
+bool repair_data(char *msg, size_t cap) { snprintf(msg, cap, "Not needed in the simulator"); return true; }
+#endif
 
 }  // namespace jx::storage

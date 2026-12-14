@@ -179,6 +179,12 @@ using ListFn = bool (*)(void *ctx, const char *name, bool is_dir, long size, tim
 int list_dir(const char *path, ListFn fn, void *ctx);
 // Free / total bytes of the volume holding `path` ("/data/..." or "/sd/..."). false if unknown.
 bool space(const char *path, uint64_t *free_b, uint64_t *total_b);
+// Internal storage health: bytes the volume reports used that no file or folder holds (clusters lost when the
+// power or a flash cut a write short). A few KB is normal; hundreds of KB means the disk "fills up" for nothing.
+long data_lost_bytes();
+// Repair /data: copies every file to /sd/janus/backup/data-<time>/ (kept), formats the internal partition and
+// copies the files back. Needs the microSD card. `msg` gets a short result for the screen. Takes seconds.
+bool repair_data(char *msg, size_t cap);
 }  // namespace storage
 
 // ============================ countdown timer (one, shared by SCHOOL and STUDIO) ============================
