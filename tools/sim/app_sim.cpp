@@ -73,6 +73,7 @@
 #endif
 #ifdef SIM_HAS_SETTINGS
 #include "jx_sysapps.h"
+#endif
 #ifdef SIM_HAS_REMOTE
 #include "remote_app.h"
 #endif

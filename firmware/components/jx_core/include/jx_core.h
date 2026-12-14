@@ -268,6 +268,9 @@ void activity();                     // user did something (keys call this autom
 void hold(const char *who);          // wake lock (e.g. "timer", "usb", "music")
 void release(const char *who);
 bool dimmed();
+// CPU speed for normal use: 240 MHz when busy, 80 MHz when idle (set by init(); the night clock pins 80 MHz and
+// calls this when it closes).
+void cpu_normal();
 // Enter deep sleep now, programming the RTC timer for the next alarm. Never returns.
 JX_NORETURN void sleep_now() JX_NORETURN_SUFFIX;
 }  // namespace power

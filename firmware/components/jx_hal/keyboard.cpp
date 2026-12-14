@@ -42,6 +42,8 @@ static bool s_down[4][14];
 static int s_rep_r = -1, s_rep_c = -1;
 static uint32_t s_rep_next;
 static constexpr uint32_t kRepeatDelay = 420, kRepeatRate = 45;
+// Idle safety poll: recovers a missed INT edge (the TCA8418 keeps INT low until its FIFO is read).
+static constexpr uint32_t kIdlePollMs = 250;
 
 static uint8_t mod_bit(uint16_t k)
 {
@@ -148,8 +150,12 @@ static void kbd_task(void *)
 {
     bool g0_prev = false, g0_long_sent = false;
     uint32_t g0_t0 = 0;
+    uint32_t wait_ms = 15;
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(15));
+        // Both the keyboard INT line and the G0 button interrupt wake this task, so it only needs a timeout for
+        // autorepeat and the G0 long press. Idle, it used to wake every 15 ms (~67 times a second) for nothing;
+        // now it sleeps up to kIdlePollMs, which also lets the CPU drop to its idle clock.
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait_ms) ? pdMS_TO_TICKS(wait_ms) : 1);
         if (gpio_get_level((gpio_num_t)pin::KBD_INT) == 0) drain_fifo();
 
         uint32_t now = millis();
@@ -171,6 +177,12 @@ static void kbd_task(void *)
             post(make_event(K_G0, 0, s_mods, KF_UP));
         }
         g0_prev = g0;
+
+        if (g0 || gpio_get_level((gpio_num_t)pin::KBD_INT) == 0) wait_ms = 15;  // held G0 / events still waiting
+        else if (s_rep_r >= 0) {
+            int32_t left = (int32_t)(s_rep_next - millis());
+            wait_ms = left <= 1 ? 1 : (uint32_t)left;
+        } else wait_ms = kIdlePollMs;
     }
 }
 
@@ -198,9 +210,11 @@ esp_err_t keyboard_init()
     g0.pin_bit_mask = (1ULL << pin::BTN_G0);
     g0.mode = GPIO_MODE_INPUT;
     g0.pull_up_en = GPIO_PULLUP_ENABLE;
+    g0.intr_type = GPIO_INTR_ANYEDGE;  // press and release wake the keyboard task (it no longer polls G0)
     gpio_config(&g0);
     gpio_install_isr_service(0);
     gpio_isr_handler_add((gpio_num_t)pin::KBD_INT, kbd_isr, nullptr);
+    gpio_isr_handler_add((gpio_num_t)pin::BTN_G0, kbd_isr, nullptr);
     xTaskCreatePinnedToCore(kbd_task, "kbd", 3072, nullptr, 12, &s_task, 0);
     s_last_activity = millis();
     return err;
