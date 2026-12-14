@@ -1,4 +1,4 @@
-// ColourPickerScreen: a big swatch, three slim R/G/B sliders with their values, and a row of preset chips.
+// ColourPickerScreen: a big swatch, three rounded R/G/B sliders with their values, and a row of preset chips.
 // Every change is shown at once (the swatch here, and the caller's preview: the status LED).
 #include <stdio.h>
 #include "widget_util.h"
@@ -188,34 +188,39 @@ void ColourPickerScreen::draw(Canvas &c, Rect a)
     static const char *const kName[3] = {"R", "G", "B"};
     static const uint32_t kTint[3] = {0xFF5A5A, 0x4CD964, 0x5A9BFF};
     const int x0 = a.x + 82, xr = a.x + a.w - 6;
-    const int rowh = 19, row0 = a.y + 3;
+    const int rowh = 20, row0 = a.y + 2;
     const int vx = xr - 4;                            // value text, right aligned
-    const int tx0 = x0 + 20, tx1 = xr - 34;           // track
-    // focus highlight (glides between rows; hidden while on the chips)
+    const int tx0 = x0 + 22, tx1 = xr - 38;           // track (round caps reach 4 px past each end)
+    // focus highlight: a raised row with an accent edge (glides between rows; hidden while on the chips)
     float fy = focus_t_.value;
     if (fy < 2.999f || focus_ < 3) {
         float k = clampf(3.0f - fy, 0, 1);
         int hy = row0 + iround(clampf(fy, 0, 2) * rowh);
         uint8_t al = u8(255 * k);
-        c.fillRoundRect(x0 - 6, hy, xr - x0 + 6, rowh - 1, th.radius, th.surface, al);
-        c.fillRoundRect(x0 - 6, hy + 4, 3, rowh - 9, 1, th.accent, al);
+        c.fillRoundRect(x0 - 6, hy, xr - x0 + 6, rowh - 1, th.radius + 1, th.surface, al);
+        if (k > 0.5f) c.roundRect(x0 - 6, hy, xr - x0 + 6, rowh - 1, th.radius + 1, mixf(th.accent, th.surface, 0.35f), 1);
+        c.fillRoundRect(x0 - 6, hy + 3, 3, rowh - 7, 1, th.accent, al);
     }
     for (int ch = 0; ch < 3; ch++) {
         const bool on = focus_ == ch;
         const int cy = row0 + ch * rowh + rowh / 2;
-        c.text(fs, x0 + 1, cy - fs.line_height / 2, kName[ch], on ? hex(kTint[ch]) : mixf(hex(kTint[ch]), th.text_dim, 0.45f));
-        // the track shows what this channel does to the current colour: from 0 to 255 with the others kept
-        const int th_h = on ? 4 : 2;
-        Color lo = hex(with_chan(rgb_, ch, 0)), hi = hex(with_chan(rgb_, ch, 255));
-        c.gradientH(tx0, cy - th_h / 2, tx1 - tx0, th_h, lo, hi);
-        c.fillCircle((float)tx0, cy - (th_h & 1 ? 0 : 0.5f), th_h * 0.5f, lo);
-        c.fillCircle((float)tx1, cy - (th_h & 1 ? 0 : 0.5f), th_h * 0.5f, hi);
+        const Color tint = hex(kTint[ch]);
+        c.text(fs, x0 + 1, cy - fs.line_height / 2, kName[ch], on ? tint : mixf(tint, th.text_dim, 0.45f));
+        // the track: a rounded bar from black to this channel at full strength
+        const int trh = 8, ty = cy - trh / 2;
+        const float tcy = ty + (trh - 1) * 0.5f, tr = trh * 0.5f;
+        Color lo = hex(0), hi = hex(with_chan(0, ch, 255));
+        c.fillCircle((float)tx0, tcy, tr, lo);
+        c.fillCircle((float)tx1, tcy, tr, hi);
+        c.gradientH(tx0, ty, tx1 - tx0, trh, lo, hi);
+        c.roundRect(tx0 - trh / 2, ty, tx1 - tx0 + trh, trh, trh / 2, on ? th.text_dim : th.line, 1);
+        // the knob: a round handle at the value, filled with the channel's own colour
         float kx = tx0 + (tx1 - tx0) * knob_[ch].value / 255.0f;
-        float kr = on ? 5.5f : 4.0f;
-        c.fillCircle(kx, cy + 1.0f, kr + 1.0f, 0, 90);  // shadow
-        c.fillCircle(kx, cy - 0.5f, kr + 1.5f, on ? th.accent : th.text_dim);
-        c.fillCircle(kx, cy - 0.5f, kr - 0.5f, hex(with_chan(0, ch, chan(rgb_, ch))));
-        // value
+        float kr = on ? 6.5f : 5.5f;
+        c.fillCircle(kx, tcy + 1.5f, kr + 0.5f, 0, 110);  // shadow
+        c.fillCircle(kx, tcy, kr, on ? th.accent : th.text);
+        c.fillCircle(kx, tcy, kr - 2.0f, hex(with_chan(0, ch, chan(rgb_, ch))));
+        // value, right aligned beside the track
         char v[4];
         int n = chan(rgb_, ch);
         snprintf(v, sizeof v, "%d", n);
