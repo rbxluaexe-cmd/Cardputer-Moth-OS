@@ -7,6 +7,7 @@ namespace jx::sysapps {
 ui::Screen *make_alarms();
 ui::Screen *make_settings();
 ui::Screen *make_wifi();
+ui::Screen *make_customize();  // boot screen, theme, status light, moth.conf
 
 // Runs work(arg) on a worker task while a themed "busy" screen shows a spinner, so the UI never
 // freezes (Wi-Fi scans and connects take seconds). done(ctx, result) is called on the UI task after

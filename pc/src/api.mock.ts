@@ -1,6 +1,7 @@
 // In-memory device for browser previews (`npm run dev` opened in a normal browser) and for node tests.
 // It is NOT the simulator: it never touches the wire format.
-import type { LuauCompileResult, ProjectInfo, ConvertOpts, DeviceApi, Df, Entry, Hello, MediaConverted, MediaInfo, PortInfo, ProgressEvent, RingtoneInfo, Unlisten } from "./types.ts";
+import { checkConf, CONF_PATH, THEME_DIR } from "./lib/conf.ts";
+import type { ConfReport, LuauCompileResult, ProjectInfo, ConvertOpts, DeviceApi, Df, Entry, Hello, MediaConverted, MediaInfo, PortInfo, ProgressEvent, RingtoneInfo, Unlisten } from "./types.ts";
 
 interface Node {
   dir: boolean;
@@ -251,6 +252,21 @@ export function createMockApi(opts: MockOptions = {}): DeviceApi {
         { key: "built-in:dawn", name: "Dawn" },
         { key: "built-in:chime", name: "Chime" },
       ];
+    },
+    async confApply(): Promise<ConfReport> {
+      need();
+      await lat();
+      const b = blobs.get(CONF_PATH);
+      if (!b) throw err("notfound", "no /sd/janus/moth.conf");
+      const r = checkConf(new TextDecoder().decode(b));
+      const unknown = r.problems.filter((p) => p.message.startsWith("unknown key")).length;
+      const first = r.problems[0];
+      return { applied: r.applied, unknown, bad: r.problems.length - unknown, problem: first ? `line ${first.line}: ${first.message}` : "" };
+    },
+    async confTheme(name) {
+      need();
+      await lat();
+      if (name !== "default" && !blobs.has(`${THEME_DIR}/${name}.theme`)) throw err("notfound", `no theme '${name}'`);
     },
     async convertAudio(_i: Uint8Array, _o: ConvertOpts) {
       throw err("unknown", "not yet");

@@ -76,6 +76,9 @@ public:
     virtual void draw(Canvas &c, Rect area) = 0;
     virtual bool fullscreen() const { return false; }    // true: no status bar
     virtual bool animating() const { return false; }     // true: keep redrawing every frame
+    // A slow animation (not animating()): call update() again within this many ms; 0 = no need (the loop
+    // otherwise sleeps until a key or the next second). update() calls invalidate() when it wants a frame.
+    virtual uint32_t wake_in_ms() const { return 0; }
     virtual const char *title() const { return nullptr; } // optional title in the status bar
     virtual bool modal() const { return false; }          // drawn over the screen below (dialogs)
     void invalidate();
@@ -91,6 +94,7 @@ int depth();
 void toast(const char *msg, uint16_t ms = 1800);
 void request_redraw();
 bool needs_frame();                     // something is animating or invalid
+uint32_t wake_in_ms();                  // the top screen's wake_in_ms() (0 = none)
 
 // Handle one key without drawing (the device loop feeds every queued key, then draws one frame).
 void feed(const KeyEvent &k);

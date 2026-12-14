@@ -6,6 +6,7 @@ import { friendly } from "./lib/errors.ts";
 import { TransferQueue } from "./lib/queue.ts";
 import { toast } from "./lib/ui.ts";
 import { mountRingtones } from "./ringtones/index.ts";
+import { mountCustomize } from "./tabs/customize.ts";
 import { mountDevice } from "./tabs/device.ts";
 import { mountDock } from "./tabs/dock.ts";
 import { mountFiles } from "./tabs/files.ts";
@@ -30,6 +31,7 @@ const TABS: TabDef[] = [
   { id: "ringtones", label: "Ringtones", icon: ICON.music, needsDevice: true, mount: (el, c) => mountRingtones(el, c.api) },
   { id: "media", label: "Media", icon: ICON.film, needsDevice: false, mount: (el, c) => mountMedia(el, c) },
   { id: "games", label: "Games", icon: ICON.game, needsDevice: false, mount: (el, c) => mountGames(el, c) },
+  { id: "customize", label: "Customize", icon: ICON.edit, needsDevice: true, mount: mountCustomize },
 ];
 
 const root = document.getElementById("app")!;

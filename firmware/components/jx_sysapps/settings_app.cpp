@@ -371,6 +371,7 @@ public:
         add_submenu("Sound", IconId::Music);
         add_submenu("Power", IconId::Battery);
         add_submenu("Startup", IconId::Swap);
+        add_submenu("Customize", IconId::Edit);
         add_submenu("About", IconId::Info);
         set_callbacks(this, [](void *, int i) {
             static const Key disp[] = {K_BL, K_DIM};
@@ -384,7 +385,8 @@ public:
                 case 3: ui::push(new AdjList("Sound", snd, 2)); break;
                 case 4: ui::push(new AdjList("Power", pwr, 1)); break;
                 case 5: ui::push(new AdjList("Startup", start, 2)); break;
-                case 6: ui::push(new About()); break;
+                case 6: ui::push(make_customize()); break;
+                case 7: ui::push(new About()); break;
             }
         });
     }

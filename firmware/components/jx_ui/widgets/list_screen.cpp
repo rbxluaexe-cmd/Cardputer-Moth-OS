@@ -25,6 +25,7 @@ int ListScreen::add(const char *label, ItemKind kind, IconId icon, const char *v
     it.kind = kind;
     it.on = false;
     it.sw = 0;
+    it.swatch = -1;
     invalidate();
     return n_++;
 }
@@ -59,6 +60,12 @@ void ListScreen::set_value(int i, const char *v)
     if (i < 0 || i >= n_) return;
     if (strncmp(items_[i].value, v ? v : "", sizeof items_[i].value) == 0) return;
     copy(items_[i].value, sizeof items_[i].value, v);
+    invalidate();
+}
+void ListScreen::set_swatch(int i, int32_t rgb)
+{
+    if (i < 0 || i >= n_ || items_[i].swatch == rgb) return;
+    items_[i].swatch = rgb < 0 ? -1 : (rgb & 0xFFFFFF);
     invalidate();
 }
 void ListScreen::set_label(int i, const char *l)
@@ -279,6 +286,12 @@ void ListScreen::draw(Canvas &c, Rect area)
                 draw_chevron(c, (float)right + 5.0f, ry + rh * 0.5f, 3.0f, dim, 0, 1.5f);
             }
             right -= vw + 8;
+        }
+        if (it.swatch >= 0) {  // colour chip: rounded, with an edge so black and colours close to the row show
+            const int sw = 16, sh = 10, sx = right - sw + 2, sy = ry + (rh - sh) / 2;
+            c.fillRoundRect(sx, sy, sw, sh, 3, hex((uint32_t)it.swatch));
+            c.roundRect(sx, sy, sw, sh, 3, bd ? mixf(th.line, th.on_accent, sel) : th.line, 1);
+            right -= sw + 6;
         }
         // icon + label
         int lx;

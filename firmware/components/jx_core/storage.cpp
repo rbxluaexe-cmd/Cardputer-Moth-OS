@@ -15,6 +15,7 @@
 #include "esp_vfs_fat.h"
 #include "ff.h"
 #include "jx_hal.h"
+#include "jx_led.h"
 #include "wear_levelling.h"
 #include "esp_heap_caps.h"
 static const char *TAG = "jx.storage";
@@ -157,7 +158,13 @@ bool info(const char *path, bool *is_dir, long *size, time_t *mtime)
     return true;
 }
 
-FILE *open(const char *path, const char *mode) { return fopen(P(path), mode); }
+FILE *open(const char *path, const char *mode)
+{
+#ifdef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4)) led::pulse(led::Event::Sd);  // status light: card activity
+#endif
+    return fopen(P(path), mode);
+}
 
 bool rename(const char *from, const char *to)
 {
@@ -182,6 +189,9 @@ bool write_atomic(const char *path, const void *data, size_t len)
     s_write_err = 0;
     char tmp[168];
     if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { s_write_err = ENAMETOOLONG; return false; }
+#ifdef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4)) led::pulse(led::Event::Sd);
+#endif
     const bool on_data = !strncmp(path, "/data/", 6);
 #ifndef ESP_PLATFORM
     if (!strncmp(path, "/sd/", 4) && !sd_ok()) { s_write_err = EIO; return false; }  // the card was taken out

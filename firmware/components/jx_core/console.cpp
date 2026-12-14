@@ -34,8 +34,22 @@ void add(const char *name, const char *help, Handler fn)
 // ESP-IDF log lines go through the output mutex too, so they never land inside a reply line or a binary frame
 // of the PC link. A line logged by the task that holds the mutex (mid-frame) is dropped, and so is one that would
 // wait more than 500 ms (a long frame is going out): the UI must not stall on a log line.
+static void (*volatile s_log_tap)(const char *line);
+
+void set_log_tap(void (*fn)(const char *line)) { s_log_tap = fn; }
+
 static int log_vprintf(const char *fmt, va_list ap)
 {
+    if (auto tap = s_log_tap) {
+        if (!xPortInIsrContext()) {
+            char line[96];
+            va_list cp;
+            va_copy(cp, ap);
+            vsnprintf(line, sizeof line, fmt, cp);
+            va_end(cp);
+            tap(line);
+        }
+    }
     if (!s_out || xPortInIsrContext() || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING) return vprintf(fmt, ap);
     if (xSemaphoreGetMutexHolder(s_out) == xTaskGetCurrentTaskHandle()) return 0;
     if (xSemaphoreTake(s_out, pdMS_TO_TICKS(500)) != pdTRUE) return 0;

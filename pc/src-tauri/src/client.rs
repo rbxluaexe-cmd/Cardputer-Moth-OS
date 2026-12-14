@@ -228,6 +228,17 @@ impl Client {
         self.request(&cmd, T_CMD).map(|_| ())
     }
 
+    /// Re-reads /sd/janus/moth.conf on the device. Returns {applied, unknown, bad, problem}.
+    pub fn conf_apply(&self) -> Result<serde_json::Value, LinkError> {
+        let r = self.request("conf apply", T_FINISH)?;
+        serde_json::from_str(&r.ok).map_err(|e| LinkError::new("proto", format!("Bad conf reply: {e}")))
+    }
+
+    /// Makes /sd/janus/themes/<name>.theme the device's theme ("default" = the built-in one).
+    pub fn conf_theme(&self, name: &str) -> Result<(), LinkError> {
+        self.request(&format!("conf theme {}", quote(name)), T_FINISH).map(|_| ())
+    }
+
     pub fn play(&self, ringtone: &str) -> Result<(), LinkError> {
         self.request(&format!("play {}", quote(ringtone)), T_CMD).map(|_| ())
     }

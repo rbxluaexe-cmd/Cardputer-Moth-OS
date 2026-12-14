@@ -29,5 +29,8 @@ ui::Screen *make_timer_ring();
 ui::Screen *make_reminder_ring(uint32_t id);
 ui::Screen *make_night_clock();
 ui::Screen *make_power_menu();
+// Charging screen: battery level, an animated bolt, "Charging" / "Charged". Any key closes it.
+// auto_close: also closes when USB goes away (opened because USB was plugged in).
+ui::Screen *make_charge_screen(bool auto_close);
 
 }  // namespace jx::shell

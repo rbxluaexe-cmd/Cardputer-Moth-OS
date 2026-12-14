@@ -307,6 +307,18 @@ pub async fn set_time(state: State<'_, AppState>) -> R<TimeSet> {
 }
 
 #[tauri::command]
+pub async fn conf_apply(state: State<'_, AppState>) -> R<serde_json::Value> {
+    let c = client(&state)?;
+    blocking(move || c.conf_apply()).await
+}
+
+#[tauri::command]
+pub async fn conf_theme(state: State<'_, AppState>, name: String) -> R<()> {
+    let c = client(&state)?;
+    blocking(move || c.conf_theme(&name)).await
+}
+
+#[tauri::command]
 pub async fn play(state: State<'_, AppState>, ringtone: String) -> R<()> {
     let c = client(&state)?;
     blocking(move || c.play(&ringtone)).await

@@ -32,7 +32,7 @@ converted by Moth Link). See "Not done yet" for what is missing.
 | Alarms | Up to 8, each with time, repeat days, label, ringtone (10 built-in or files on the SD card, previewed as you scroll), snooze, volume, fade-in. They ring in both systems. |
 | Deep sleep | Screen, radios and CPU off; only the clock keeps running. An alarm or a key press wakes it, straight back into the system that went to sleep. |
 | Night clock | Big dim warm digits, very low backlight, slower CPU. Up/Down change brightness. |
-| Settings | Wi-Fi (scan, join with password, saved networks), date and time (internet, manual, time zone, 12/24 h), display, sound, power, startup, about. |
+| Settings | Wi-Fi (scan, join with password, saved networks), date and time (internet, manual, time zone, 12/24 h), display, sound, power, startup, customize (boot screen, theme, status light; see `docs/CUSTOMIZE.md`), about. |
 | Console tools | `fs ls <dir>`, `fs rm <path>` (only inside Moth OS's own `/data/` and `/sd/janus/`), `timer`, `rem`, `usb`. |
 | Time from the PC | Over USB: `python -I tools/jx.py cmd "time set <epoch>"`. Moth Link does this with one click (Device tab). |
 | Safety | A missing SD card or Wi-Fi gives a clear message, never a freeze. Slow Wi-Fi work runs in the background with a spinner. A crash restarts into the boot menu with a notice. |

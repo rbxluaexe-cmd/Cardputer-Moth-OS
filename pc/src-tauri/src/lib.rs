@@ -40,6 +40,8 @@ pub fn run() {
             commands::mv,
             commands::mkdir,
             commands::set_time,
+            commands::conf_apply,
+            commands::conf_theme,
             commands::play,
             commands::stop,
             commands::shot,
