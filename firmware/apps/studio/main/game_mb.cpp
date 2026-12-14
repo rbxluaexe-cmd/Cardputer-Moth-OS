@@ -302,6 +302,10 @@ void add_num(luaL_Strbuf *b, double v)
     }
     luaL_addstring(b, t);
 }
+// Luau keeps a growing luaL_Strbuf in a stack slot that must stay at the top while text is added (or just below
+// the value luaL_addvalue adds). So nothing may be left pushed over it during an add: a list item is turned into
+// its own string first (push_repr), then added with luaL_addvalue.
+void push_repr(lua_State *L, int idx, bool quote, int depth);
 void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
 {
     switch (lua_type(L, idx)) {
@@ -325,8 +329,9 @@ void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
         for (int k = 0; k < n; ++k) {
             if (k) luaL_addstring(b, ", ");
             lua_rawgeti(L, idx, k);
-            add_str(L, b, lua_gettop(L), true, depth + 1);
-            lua_pop(L, 1);
+            push_repr(L, lua_gettop(L), true, depth + 1);
+            lua_remove(L, -2);
+            luaL_addvalue(b);
         }
         luaL_addchar(b, ']');
         return;
@@ -337,27 +342,29 @@ void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
         int w = (int)lua_tointeger(L, -1);
         lua_rawgetfield(L, idx, "s");
         size_t n = 0;
-        const char *s = lua_tolstring(L, -1, &n);
+        const char *s = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &n) : nullptr;
+        lua_pop(L, 2);   // s stays alive: the image (at idx) holds it
         for (size_t i = 0; s && w > 0 && i < n; ++i) {
             luaL_addchar(b, s[i]);
             if ((int)(i % (size_t)w) == w - 1) luaL_addchar(b, ':');
         }
-        lua_pop(L, 2);
         luaL_addstring(b, "')");
         return;
     }
-    size_t n = 0;
-    const char *s = luaL_tolstring(L, idx, &n);
-    luaL_addlstring(b, s, n);
-    lua_pop(L, 1);
+    luaL_tolstring(L, idx, nullptr);
+    luaL_addvalue(b);
 }
-void push_str(lua_State *L, int idx, bool quote = false)   // Python str(x) (repr for strings when quote)
+void push_repr(lua_State *L, int idx, bool quote, int depth)
 {
     idx = abs_idx(L, idx);
     luaL_Strbuf b;
     luaL_buffinit(L, &b);
-    add_str(L, &b, idx, quote, 0);
+    add_str(L, &b, idx, quote, depth);
     luaL_pushresult(&b);
+}
+void push_str(lua_State *L, int idx, bool quote = false)   // Python str(x) (repr for strings when quote)
+{
+    push_repr(L, idx, quote, 0);
 }
 
 int f_str(lua_State *L)
