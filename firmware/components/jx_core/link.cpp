@@ -16,6 +16,8 @@
 #include "freertos/task.h"
 #include "jx_boot.h"
 #include "jx_hal.h"
+#include "jx_led.h"
+#include "jx_userconf.h"
 #endif
 
 namespace jx::link {
@@ -348,6 +350,9 @@ static void cmd_put(Io &io, int tag, int argc, char **argv)
         int r = read_exact(io, buf + fill, want);
         if (r <= 0) { fail = r == 0 ? "timeout no data for 3 s" : ""; break; }
         crc = crc32(crc, buf + fill, want);
+#ifdef ESP_PLATFORM
+        led::pulse(led::Event::Link);  // keeps the light going through a long upload
+#endif
         fill += want;
         got += (uint32_t)want;
         if (fill + kPutChunk > (size_t)kBufSize || got == size) {
@@ -545,10 +550,42 @@ static void cmd_ring(Io &io, int tag, int argc, char **argv)
     say(io, tag, "ok {\"count\":%d}", n);
 }
 
+// `conf apply` (re-reads /sd/janus/moth.conf, even when unchanged) or `conf theme <name|default>`: Moth Link's
+// Customize tab writes the files with `put`, then asks the device to use them.
+static void cmd_conf(Io &io, int tag, int argc, char **argv)
+{
+#ifdef ESP_PLATFORM
+    if (argc >= 2 && !strcmp(argv[1], "apply")) {
+        userconf::Report r;
+        io.fs_lock();
+        bool ok = userconf::apply_file(true, &r);
+        io.fs_unlock();
+        if (!ok) { say(io, tag, "err notfound no /sd/janus/moth.conf"); return; }
+        char pj[96];
+        say(io, tag, "ok {\"applied\":%d,\"unknown\":%d,\"bad\":%d,\"problem\":\"%s\"}", r.applied, r.unknown, r.bad,
+            json(r.first_problem, pj, sizeof pj));
+        return;
+    }
+    if (argc >= 3 && !strcmp(argv[1], "theme")) {
+        io.fs_lock();
+        bool ok = userconf::use_theme(argv[2]);
+        io.fs_unlock();
+        if (ok) say(io, tag, "ok");
+        else say(io, tag, "err notfound no theme '%s'", json(argv[2]));
+        return;
+    }
+    say(io, tag, "err badarg usage: conf apply | conf theme <name|default>");
+#else
+    (void)argc; (void)argv;
+    say(io, tag, "err unsupported not in the simulator");
+#endif
+}
+
 static const struct { const char *name; Fn fn; } kCmds[] = {
     {"hello", cmd_hello}, {"ls", cmd_ls},     {"df", cmd_df},     {"get", cmd_get},     {"put", cmd_put},
     {"rm", cmd_rm},       {"mv", cmd_mv},     {"mkdir", cmd_mkdir}, {"time", cmd_time}, {"play", cmd_play},
     {"stop", cmd_stop},   {"shot", cmd_shot}, {"drive", cmd_drive}, {"ring", cmd_ring},
+    {"conf", cmd_conf},
 };
 
 bool handle_line(Io &io, char *line, bool overflow)
@@ -573,6 +610,9 @@ bool handle_line(Io &io, char *line, bool overflow)
     int argc = tokenize((char *)p, argv, 8);
     if (argc < 0) { say(io, t, "err badarg unterminated quote"); return true; }
     if (argc == 0) { say(io, t, "err badarg missing command"); return true; }
+#ifdef ESP_PLATFORM
+    led::pulse(led::Event::Link);  // status light: the PC is talking to us
+#endif
     for (const auto &c : kCmds) {
         if (!strcmp(c.name, argv[0])) { c.fn(io, t, argc, argv); return true; }
     }

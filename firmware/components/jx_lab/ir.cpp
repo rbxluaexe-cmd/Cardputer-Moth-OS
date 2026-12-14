@@ -2,6 +2,7 @@
 #include <string.h>
 #include "jx_lab.h"
 #include "jx_hal.h"
+#include "jx_led.h"
 #include "driver/rmt_tx.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -71,6 +72,7 @@ esp_err_t ensure(uint32_t carrier)
 esp_err_t send_train(const uint16_t *us, size_t n, uint32_t carrier)
 {
     if (!n) return ESP_ERR_INVALID_ARG;
+    led::pulse(led::Event::Ir);  // status light: an IR code is going out
     esp_err_t e = ensure(carrier);
     if (e != ESP_OK) return e;
     rmt_symbol_word_t sym[81];
