@@ -72,7 +72,7 @@ int last_reason();                   // last WIFI_REASON_* seen (0 = none)
 
 // ============================ sound ============================
 namespace sound {
-// One playback voice + UI blips, mixed in a dedicated task. The codec is powered only while playing.
+// One playback voice + UI blips, mixed in a dedicated task. The codec is powered while playing and ~4 s after.
 void init();
 enum class Blip : uint8_t { Move, Select, Back, Error, Toggle, Boot };
 void blip(Blip b);                   // short UI sound; ignored if UI sounds are off for this system [any]
@@ -82,6 +82,9 @@ void tone(uint16_t hz, uint16_t ms, uint8_t vol = 100);  // [any]
 bool play(const char *ringtone, bool loop = false, uint8_t vol_0_100 = 0 /*0 = system volume*/);
 void stop();                         // [any]
 bool playing();                      // [any]
+// The codec stays powered a few seconds after a sound (powering it down clicks). The microphone shares it: this
+// powers it down now unless something is sounding, waiting up to wait_ms. true = the codec is off. [any]
+bool release_codec(uint32_t wait_ms);
 int builtins(const char **names, int max);  // list of built-in ringtone names
 const char *display_name(const char *ringtone, char *buf, size_t cap);  // "Dawn", "my_song"
 // Extras: play with a volume fade-in (ramp_ms > 0: gain 8% -> 100% over ramp_ms, for alarms).
