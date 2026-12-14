@@ -76,7 +76,7 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
   if (!stage) return { ok: false, main: "", problems: [{ where: "project", message: "This is not a Scratch 3 project (no stage)" }], warnings: [] };
   const out: string[] = [];
   const emit = (s: string) => out.push(s);
-  emit(`-- ${title}: converted from Scratch by Moth Link. You can edit it as Luau; R is the firmware's Scratch runtime.`);
+  emit(`-- ${comment(title)}: converted from Scratch by Moth Link. You can edit it as Luau; R is the firmware's Scratch runtime.`);
   emit(`local R = scratch.open("@@NAMES@@")`);
   emit(`local V, L, n, s = R.vars, R.lists, R.n, R.s`);
   const bd = arr(stage.costumes).map((c, i) => `{${luaString(c?.name ?? "")}, 0x${(backdrops[i] ?? 0xffffff).toString(16).padStart(6, "0")}}`);
@@ -95,7 +95,7 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
     const cs = target.isStage ? [] : (costumes.get(target.name) ?? []);
     const cl = cs.map((c, i) => `{${luaString(arr(target.costumes)[i]?.name ?? String(i + 1))}, ${c.w}, ${c.h}, ${num(round1(c.cx))}, ${num(round1(c.cy))}, ${c.index}}`);
     emit("");
-    emit(`-- ${where}`);
+    emit(`-- ${comment(where)}`);
     emit(`local ${sv} = R.sprite({name = ${luaString(target.name)}, stage = ${!!target.isStage}, x = ${num(target.x ?? 0)}, y = ${num(target.y ?? 0)}, ` +
       `dir = ${num(target.direction ?? 90)}, size = ${num(target.size ?? 100)}, size0 = ${num(target.size ?? 100)}, visible = ${target.isStage ? false : target.visible !== false}, ` +
       `style = ${luaString(target.rotationStyle ?? "all around")}, costume = ${int(target.currentCostume) + 1}, costumes = {${cl.join(", ")}}})`);
@@ -132,6 +132,8 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
   return { ok: problems.length === 0, main, problems, warnings: [...warnings] };
 }
 
+/** text for a one-line Luau comment: a line break in a sprite name must not end the comment and start code */
+const comment = (x: unknown) => String(x).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ");
 const round1 = (x: number) => Math.round(x * 10) / 10;
 /** project.json values that should be lists / whole numbers / [name, value] declarations, whatever the file holds */
 const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);

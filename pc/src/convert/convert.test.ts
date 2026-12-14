@@ -220,3 +220,11 @@ test("scratch: literal values are kept exactly, and a negative layer count is no
   assert.match(r.main, /R\.say\(S, "007"\)/);          // was 7
   assert.match(r.main, /R\.layers\(S, -\(-2\)\)/);     // was "--2", which starts a comment
 });
+
+test("scratch: a line break in a sprite name or the title cannot add code to main.luau", () => {
+  const p = JSON.parse(fixture().toString());
+  p.targets[1].name = "Ball\nR.stopall()";
+  const r = generateScratch(p, new Map(), [0, 0], "T\r\nerror('x')");
+  assert.ok(!/^R\.stopall\(\)|^error/m.test(r.main), r.main);
+  assert.match(r.main, /^-- Ball R\.stopall\(\)$/m);
+});
