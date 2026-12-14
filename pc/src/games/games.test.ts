@@ -358,3 +358,8 @@ test("the names the New game / New micro:bit project dialogs start with are vali
   assert.equal(checkProjectName(NEW_GAME_NAME), null);
   assert.equal(checkProjectName(NEW_MICROBIT_NAME), null);
 });
+
+test("markdown: an indented line carries on the list item above it", () => {
+  const b = parseMarkdown("- Motion: move, turn,\n  if on edge bounce.\n- Looks: say\n\nNext.\n");
+  assert.deepEqual(b, [{ t: "ul", items: ["Motion: move, turn, if on edge bounce.", "Looks: say"] }, { t: "p", text: "Next." }]);
+});
