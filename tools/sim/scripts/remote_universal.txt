@@ -1,0 +1,26 @@
+# Universal: every TV power code back to back, any key stops; other buttons and devices; IR failure
+face studio
+open
+key DOWN x2
+key ENTER
+shot uni
+key ENTER
+wait 200
+shot uni_running
+type q
+shot uni_stopped
+key RIGHT x2
+key ENTER
+wait 30000
+expect lab irsends>= 100
+shot uni_done
+key TAB
+shot uni_projector
+ir fail 1
+key ENTER
+wait 300
+shot uni_fail
+ir fail 0
+key ESC
+key ESC
+expect lab idle

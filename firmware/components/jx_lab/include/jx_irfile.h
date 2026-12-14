@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
 #include "jx_lab.h"
 
 namespace jx::lab::irfile {
@@ -29,6 +30,7 @@ struct Remote {
 
 // Loads a file. false + a short reason in err (cap >= 48) when it is not a Flipper IR file or nothing could be read.
 bool load(const char *path, Remote *out, char *err, size_t errcap);
+bool load_file(FILE *f, Remote *out, char *err, size_t errcap);  // same, from an open file (always closes it)
 
 // Maps a Flipper button name ("Vol_up", "CH+", "Source" ...) to a standard key id, 0xFFFF if none.
 uint16_t key_from_name(const char *name);

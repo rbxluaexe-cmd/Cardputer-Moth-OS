@@ -133,8 +133,14 @@ bool hex_le(Reader &r, uint32_t *v)
 
 bool load(const char *path, Remote *out, char *err, size_t errcap)
 {
-    out->clear();
     FILE *f = fopen(path, "rb");
+    if (!f) { out->clear(); snprintf(err, errcap, "Cannot open the file"); return false; }
+    return load_file(f, out, err, errcap);
+}
+
+bool load_file(FILE *f, Remote *out, char *err, size_t errcap)
+{
+    out->clear();
     if (!f) { snprintf(err, errcap, "Cannot open the file"); return false; }
     out->btn = (Button *)calloc(kMaxButtons, sizeof(Button));
     if (!out->btn) { fclose(f); snprintf(err, errcap, "Not enough memory"); return false; }

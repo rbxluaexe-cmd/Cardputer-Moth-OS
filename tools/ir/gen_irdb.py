@@ -114,6 +114,8 @@ def parse_ir(path):
 
 def tidy_model(stem, brand):
     s = stem.replace("_", " ").strip()
+    if s.lower() == brand.replace("_", " ").lower():
+        return "Generic"
     if s.lower().startswith(brand.lower()) and len(s) > len(brand) + 1:
         s = s[len(brand):].strip(" -_")
     return (s or stem)[:30]
