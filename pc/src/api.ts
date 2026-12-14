@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { createMockApi } from "./api.mock.ts";
-import type { ConvertOpts, DeviceApi, Hello, MediaConverted, MediaInfo, ProgressEvent, RingtoneInfo, Unlisten } from "./types.ts";
+import type { ConfReport, ConvertOpts, DeviceApi, Hello, MediaConverted, MediaInfo, ProgressEvent, RingtoneInfo, Unlisten } from "./types.ts";
 
 export type { DeviceApi } from "./types.ts";
 
@@ -41,6 +41,8 @@ export function createTauriApi(): DeviceApi {
     shot: async () => new Uint8Array(await invoke<ArrayBuffer>("shot")),
     drive: () => invoke("drive"),
     ringList: () => invoke<RingtoneInfo[]>("ring_list"),
+    confApply: () => invoke<ConfReport>("conf_apply"),
+    confTheme: (name) => invoke("conf_theme", { name }),
     convertAudio: async (input: Uint8Array, opts: ConvertOpts) =>
       new Uint8Array(await invoke<ArrayBuffer>("convert_audio", input, rawHeaders({ "x-opts": JSON.stringify(opts) }))),
 
