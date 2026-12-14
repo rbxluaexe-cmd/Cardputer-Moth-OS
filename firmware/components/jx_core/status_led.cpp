@@ -111,8 +111,13 @@ void tick(void *)
     want = target(now_ms(), &anim);
     portEXIT_CRITICAL(&s_mux);
     if (held) { esp_timer_stop(s_timer); return; }
-    if (want != s_shown) {
+    // The LED takes its power from the backlight pin (Cardputer ADV) and can lose its colour when the screen is
+    // dim, so a lit colour is sent again twice a second (an unchanged colour does not flicker).
+    static uint32_t s_sent_ms;
+    uint32_t t_now = now_ms();
+    if (want != s_shown || (want && t_now - s_sent_ms >= 500)) {
         s_shown = want;
+        s_sent_ms = t_now;
         hal::led_set((uint8_t)(want >> 16), (uint8_t)(want >> 8), (uint8_t)want);
     }
     if (anim) return;
