@@ -473,7 +473,9 @@ private:
             }
             Color nc = b ? (sel > 0.5f ? th.on_accent : th.text) : pal_text(s->color);
             if (in_now && !b) nc = mix(pal(s->color), th.text, 150);
-            c.textFit(fs, nx + 9, ry + ty_off, cw - 9 - 9 - (nx + 9 - cx0) - (rw ? rw + 6 : 0), s->name, nc);
+            const int nw = cw - 9 - 9 - (nx + 9 - cx0) - (rw ? rw + 6 : 0);  // a long name: scrolls when selected, else fades
+            if (sel > 0.5f) draw_marquee(c, fs, nx + 9, ry + ty_off, nw, s->name, nc);
+            else c.textClip(fs, nx + 9, ry + ty_off, nw, s->name, nc);
         }
         c.popClip();
         if (n > vis) {  // scroll position
@@ -497,7 +499,7 @@ private:
             }
             int lw = a.w - 16 - (rw ? rw + 10 : 0);
             const bool live = ni.phase == T::Phase::InLesson;
-            c.textFit(fs, a.x + 8, fy, lw, f.left, live ? th.accent : th.text);
+            draw_marquee(c, fs, a.x + 8, fy, lw, f.left, live ? th.accent : th.text);
             if (rw) c.textFit(fs, a.x + a.w - 8 - rw, fy, rw, f.right, th.text_dim, Align::Right);
         } else {
             static const KeyHint h[] = {{"ENTER", "edit"}, {"TAB", "week"}, {"O", "setup"}};
@@ -590,7 +592,7 @@ private:
         } else {
             snprintf(line, sizeof line, "%s %s  Free period", kDayAbb[day_], tm);
         }
-        c.textFit(fs, a.x + 8, foot_y, a.w - 16, line, s ? th.text : th.text_dim);
+        draw_marquee(c, fs, a.x + 8, foot_y, a.w - 16, line, s ? th.text : th.text_dim);  // long: scrolls, never "..."
     }
 
     // ---- Welcome ----

@@ -259,9 +259,12 @@ public:
         const int base = info_y + 14;
         const int avail = rx - (a.x + pad + 2 + bw + 8);
         if (err_on_) {
-            c.textFit(*th.f_body, a.x + a.w - pad - 4 - avail, base - th.f_body->ascent, avail, errmsg_, th.danger, Align::Right);
+            draw_marquee(c, *th.f_body, a.x + a.w - pad - 4 - avail, base - th.f_body->ascent, avail, errmsg_, th.danger, Align::Right);
         } else if (pick_ >= 0) {
-            c.textFit(*th.f_small, rx - avail, base - th.f_small->ascent, avail, "Enter: sum   Shift+Enter: result", th.text_dim, Align::Right);
+            // the second hint goes when there is no room for both (never cut)
+            const char *ph = "Enter: sum   Shift+Enter: result";
+            if (Canvas::textWidth(*th.f_small, ph) > avail) ph = "Enter: sum";
+            c.textClip(*th.f_small, rx - avail, base - th.f_small->ascent, avail, ph, th.text_dim, Align::Right);
         } else if (has_prev_) {
             NumStyle st{th.f_body, th.f_small, th.f_small};
             if (number_width(st, prev_) + 14 <= avail) {
@@ -368,7 +371,10 @@ private:
         if (avail < ew && avail < 80) st = NumStyle{th.f_bold, th.f_small, th.f_small};  // long result: make room for the sum
         int rw = draw_number(c, st, xr, base, e.f, rc);
         avail = xr - rw - 8 - (x + 10);
-        if (avail > 16) c.textFit(*th.f_body, x + 10, base - th.f_body->ascent, avail, e.expr, ec);
+        if (avail > 16) {  // a long sum: the selected row scrolls it, the others fade its end
+            if (sel) draw_marquee(c, *th.f_body, x + 10, base - th.f_body->ascent, avail, e.expr, ec);
+            else c.textClip(*th.f_body, x + 10, base - th.f_body->ascent, avail, e.expr, ec);
+        }
     }
 
     // ---- editing

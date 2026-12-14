@@ -74,7 +74,7 @@ public:
     explicit ListScreen(const char *title, int capacity = 24);
     ~ListScreen() override;
 
-    // Items. `label` must stay valid (string literal); `value` is copied (max 23 bytes).
+    // Items. `label` must stay valid (string literal); `value` is copied (max 71 bytes; a long one fades, or scrolls on the focused row).
     int add(const char *label, ItemKind kind = ItemKind::Action, IconId icon = IconId::None, const char *value = nullptr);
     int add_toggle(const char *label, bool on, IconId icon = IconId::None);
     int add_value(const char *label, const char *value, IconId icon = IconId::None);
@@ -103,7 +103,7 @@ public:
 private:
     struct Item {
         const char *label;
-        char value[24];
+        char value[72];
         IconId icon;
         ItemKind kind;
         bool on;

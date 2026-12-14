@@ -174,8 +174,8 @@ public:
         c.fillCircle((float)dot_x, (float)(a.y + 6), 2.6f, dc);
         const int title_x = a.x + 8;
         const int title_w = dot_x - 7 - rw - 8 - title_x;
-        if (title_[0]) c.textFit(fs, title_x, a.y - 1, title_w, title_, th.text);
-        else c.textFit(fs, title_x, a.y - 1, title_w, "New note", th.text_dim);
+        if (title_[0]) draw_marquee(c, fs, title_x, a.y - 1, title_w, title_, th.text);  // long: scrolls, no "..."
+        else c.textClip(fs, title_x, a.y - 1, title_w, "New note", th.text_dim);
 
         // ---- text ----
         ta_.draw(c, view_, th.text, th.accent);

@@ -211,12 +211,15 @@ public:
             else if (when[0]) snprintf(sub, sizeof sub, "%s", when);
             else if (n.snip[0]) snprintf(sub, sizeof sub, "%s", n.snip);
             else snprintf(sub, sizeof sub, "No more text");
-            if (bold) {
-                c.textFit(fs, tx, y + 1, tw, n.title, ink);
-                c.textFit(fs, tx, y + 14, tw, sub, dim);
+            // a long title / first line: the selected card scrolls it, the others fade its end
+            const Font &ft = bold ? fs : *th.f_bold;
+            const int ty = bold ? y + 1 : y - 1;
+            if (sel) {
+                draw_marquee(c, ft, tx, ty, tw, n.title, ink);
+                draw_marquee(c, fs, tx, y + 14, tw, sub, dim);
             } else {
-                c.textFit(*th.f_bold, tx, y - 1, tw, n.title, ink);
-                c.textFit(fs, tx, y + 14, tw, sub, dim);
+                c.textClip(ft, tx, ty, tw, n.title, ink);
+                c.textClip(fs, tx, y + 14, tw, sub, dim);
             }
         }
         c.popClip();
