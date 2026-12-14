@@ -91,7 +91,7 @@ public:
         int first = last - rows;
         if (first < 0) first = 0;
         for (int i = first, y = top; i < last; ++i, y += lh)
-            c.textFit(f, a.x + 4, y - 2, a.w - 8, lines_[i % kLines], hex(0xD8E0EA));
+            c.textClip(f, a.x + 4, y - 2, a.w - 8, lines_[i % kLines], hex(0xD8E0EA));
         char st[96];
         Color col = th.text_dim;
         if (running_.load()) snprintf(st, sizeof st, "running...   ESC stop");
@@ -100,7 +100,7 @@ public:
             col = th.danger;
         } else snprintf(st, sizeof st, "%s   OK again  ESC close", status_);
         c.fillRect(a.x, a.y + a.h - 18, a.w, 18, th.surface);
-        c.textFit(*th.f_small, a.x + 4, a.y + a.h - 17, a.w - 8, st, col);
+        draw_marquee(c, *th.f_small, a.x + 4, a.y + a.h - 17, a.w - 8, st, col);
     }
 
 private:

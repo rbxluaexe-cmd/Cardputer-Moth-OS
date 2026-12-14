@@ -204,7 +204,9 @@ private:
             c.text(*th.f_small, xr - 30 - 14 - 5, y + 2, b, dim, Align::Right);
             int lx = xr - 30 - 14 - 5 - 16 - 10;
             if (p.auth) lock_icon(c, lx, y + 5, dim);
-            c.textFit(*th.f_small, x0 + 6, y + 2, lx - 6 - (x0 + 6), name_of(p), ink);
+            // a long SSID: the selected row scrolls it, the others fade its end (never "...")
+            if (s) draw_marquee(c, *th.f_small, x0 + 6, y + 2, lx - 6 - (x0 + 6), name_of(p), ink);
+            else c.textClip(*th.f_small, x0 + 6, y + 2, lx - 6 - (x0 + 6), name_of(p), ink);
         }
         c.popClip();
         scrollbar(c, a, vh, n_ * kPitch + 4, scr_);
@@ -215,7 +217,7 @@ private:
         const Theme &th = theme();
         const wifi::Ap &p = aps_[sel_];
         c.fillRect(a.x + 4, a.y + 3, a.w - 8, 98, th.surface);
-        c.textFit(*th.f_bold, a.x + 12, a.y + 8, a.w - 24, name_of(p), th.text);
+        draw_marquee(c, *th.f_bold, a.x + 12, a.y + 8, a.w - 24, name_of(p), th.text);
         char b[48];
         const int pct = p.rssi >= -50 ? 100 : p.rssi <= -100 ? 0 : 2 * (p.rssi + 100);
         draw_progress_bar(c, Rect{(int16_t)(a.x + 12), (int16_t)(a.y + 32), 120, 8}, (float)pct / 100.0f);

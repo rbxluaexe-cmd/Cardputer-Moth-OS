@@ -35,8 +35,6 @@ long day_number(int year, int month, int day);
 int days_in_month(int year, int month);
 // Default time-of-day for a freshly dated reminder: the next full hour (23:59 late in the evening).
 void default_time(int *hour, int *minute);
-// Truncates `s` to at most `max_bytes` bytes on a UTF-8 boundary, appending "..." if it was cut.
-void clip_text(const char *s, char *out, size_t cap, size_t max_bytes);
 
 // Screens (reminders_edit.cpp)
 jx::ui::Screen *make_editor(uint32_t id);

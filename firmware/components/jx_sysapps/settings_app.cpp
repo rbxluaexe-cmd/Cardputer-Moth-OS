@@ -321,6 +321,15 @@ public:
         i_bat_ = add_value("Battery", "", IconId::Battery);
         i_mem_ = add_value("Free memory", "", IconId::Gpio);
         i_sd_ = add_value("microSD", "", IconId::Sdcard);
+        {  // internal storage (/data: notes, timetable, ...): read once, the FAT free count is cached
+            uint64_t fr = 0, tot = 0;
+            char s[24];
+            if (storage::data_ok() && storage::space("/data", &fr, &tot) && tot)
+                snprintf(s, sizeof s, "%u KB free of %u", (unsigned)(fr / 1024), (unsigned)(tot / 1024));
+            else
+                snprintf(s, sizeof s, "not available");
+            add_value("Device storage", s, IconId::Files);
+        }
         uint8_t mac[6] = {};
         esp_read_mac(mac, ESP_MAC_WIFI_STA);
         char m[24];

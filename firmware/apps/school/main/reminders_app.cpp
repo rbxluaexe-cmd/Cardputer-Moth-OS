@@ -593,7 +593,7 @@ private:
                         draw_key_hint(c, hx - lw - 4 - w, y + (it.h - kKeyHintH) / 2, "TAB", nullptr);
                         hx -= lw + w + 10;
                     }
-                    c.textFit(fb, tx, y + (it.h - fb.line_height) / 2, hx - tx, "New reminder", bd ? ink : mixf(th.text, th.accent, 0.55f));
+                    c.textClip(fb, tx, y + (it.h - fb.line_height) / 2, hx - tx, "New reminder", bd ? ink : mixf(th.text, th.accent, 0.55f));
                     break;
                 }
                 case K_HEAD: draw_head(c, L, y, R, (Sec)it.sec, th, bd); break;
@@ -602,14 +602,14 @@ private:
                     draw_chevron(c, cx, cy, 3.4f, dim, done_open_ ? 3 : 0, bd ? 2.0f : 1.6f);
                     char b[24];
                     snprintf(b, sizeof b, "Done (%d)", ndone_);
-                    c.textFit(fb, tx, y + (it.h - fb.line_height) / 2, R - tx - 6, b, dim);
+                    c.textClip(fb, tx, y + (it.h - fb.line_height) / 2, R - tx - 6, b, dim);
                     break;
                 }
                 case K_CLEAR: {
                     float cx = (float)(L + 18), cy = y + it.h / 2.0f;
                     Color dc = bd ? mixf(th.danger, th.on_accent, sel) : th.danger;
                     icon(c, IconId::Trash, cx, cy, 14, dc, th.icons, 0, under);
-                    c.textFit(fb, tx, y + (it.h - fb.line_height) / 2, R - tx - 6, "Clear done", bd ? ink : dc);
+                    c.textClip(fb, tx, y + (it.h - fb.line_height) / 2, R - tx - 6, "Clear done", bd ? ink : dc);
                     break;
                 }
                 case K_ROW: draw_row(c, it, y, L, R, tx, sel, ink, dim, ring, under, th, bd); break;
@@ -689,7 +689,9 @@ private:
 
         int maxw = R - 6 - tx;
         Color tcol = (r.done || p > 0.6f) ? dim : ink;
-        int w = c.textFit(fb, tx, ty, maxw, r.text, tcol);
+        // a long reminder: the selected row scrolls it, the others fade its end (never "...")
+        const bool focus = sel > 0.5f;
+        int w = focus ? draw_marquee(c, fb, tx, ty, maxw, r.text, tcol) : c.textClip(fb, tx, ty, maxw, r.text, tcol);
         if (p > 0.3f) {  // strike-through grows from the left
             float k = r.done ? 1.0f : clampf((p - 0.3f) / 0.5f, 0, 1);
             int sw = iround(w * k);
@@ -701,7 +703,8 @@ private:
             due_text(r, d, sizeof d);
             int dy = ty + fb.ascent + 13 - fs.ascent;
             Color dc = overdue ? (bd ? mixf(th.warn, th.on_accent, sel) : mixf(th.warn, th.text, 0.42f)) : dim;
-            c.textFit(fs, tx, dy, maxw, d, dc);
+            if (focus) draw_marquee(c, fs, tx, dy, maxw, d, dc);
+            else c.textClip(fs, tx, dy, maxw, d, dc);
         }
     }
 };

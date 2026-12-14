@@ -143,8 +143,9 @@ int f_rand(lua_State *L)
 {
     double a = num(L, 1), b = num(L, 2);
     if (a > b) { double t = a; a = b; b = t; }
-    char b1[40], b2[40];
-    bool ints = a == floor(a) && b == floor(b) && !strchr(str(L, 1, b1, sizeof b1), '.') && !strchr(str(L, 2, b2, sizeof b2), '.');
+    // Scratch: "1.0" typed as text picks decimals; a number has no such mark (and formatting a huge one is slow)
+    auto dotted = [&](int i) { return lua_type(L, i) == LUA_TSTRING && strchr(lua_tostring(L, i), '.') != nullptr; };
+    bool ints = a == floor(a) && b == floor(b) && !dotted(1) && !dotted(2);
     double span = b - a + 1;   // more than 32 bits (or infinite) cannot go through a uint32_t: % 0 / overflow
     if (ints && span <= 4294967295.0) lua_pushnumber(L, a + (double)(rnd() % (uint32_t)span));
     else if (ints) lua_pushnumber(L, fmin(b, floor(a + rnd01() * span)));

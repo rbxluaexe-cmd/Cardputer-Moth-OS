@@ -649,7 +649,7 @@ private:
         bar(c, a.x + 20, a.y + 64, a.w - 40, 7, frac, paused ? th.text_dim : th.accent);
         // label + state
         const char *lab = timer::label()[0] ? timer::label() : "Timer";
-        c.textFit(*th.f_bold, a.x + 20, a.y + 76, 110, lab, th.text);
+        draw_marquee(c, *th.f_bold, a.x + 20, a.y + 76, 110, lab, th.text);  // a long label scrolls, never "..."
         char s[28];
         if (done) snprintf(s, sizeof s, "Time's up");
         else if (paused) snprintf(s, sizeof s, "Paused");
@@ -658,7 +658,7 @@ private:
             clock::fmt_time(t, sizeof t, clock::local(timer::end()));
             snprintf(s, sizeof s, "Rings %s", t);
         } else snprintf(s, sizeof s, "Running");
-        c.textFit(*th.f_small, a.x + a.w - 20 - 100, a.y + 79, 100, s, done ? th.warn : th.text_dim, Align::Right);
+        c.textClip(*th.f_small, a.x + a.w - 20 - 100, a.y + 79, 100, s, done ? th.warn : th.text_dim, Align::Right);
         draw_run_hints(c, a, th, done, paused);
     }
 

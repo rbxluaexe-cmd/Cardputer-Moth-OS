@@ -129,7 +129,8 @@ public:
                 } else {
                     lx = cx0 + 15;
                 }
-                c.textFit(fl, lx, ry + (rh - fl.line_height) / 2, right - lx, it.label, ink);
+                if (i == sel_ && sel > 0.5f) draw_marquee(c, fl, lx, ry + (rh - fl.line_height) / 2, right - lx, it.label, ink);
+                else c.textClip(fl, lx, ry + (rh - fl.line_height) / 2, right - lx, it.label, ink);
             }
             c.popClip();
             const int total = n_ * rh;

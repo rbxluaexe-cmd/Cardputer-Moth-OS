@@ -1,0 +1,46 @@
+# long titles never end in "...": the selected card scrolls (marquee), the others fade their end;
+# frames are drawn only while the marquee moves
+time 2026-12-12 17:50
+open
+key ENTER
+type Very long note title about the history homework for next Wednesday
+key ENTER
+type Read chapters four to seven and write down the important dates and people
+key ESC
+key ENTER
+type Another long title that does not fit on the card either
+key ENTER
+type short
+key ESC
+key DOWN x2
+shot long_start
+wait 1600
+shotnow long_scroll1
+wait 1200
+shotnow long_scroll2
+wait 2000
+shotnow long_end
+frames
+# after three rounds the marquee rests at the start and asks for no more frames
+wait 40000
+frames
+wait 5000
+frames 0
+shotnow long_rest
+# the editor's title line scrolls too
+key ENTER
+wait 2500
+shotnow long_editor
+key ESC
+wait 600
+# a long toast wraps to two lines
+key UP x5
+key ENTER
+type This first line is far too long to be a title because it goes on and on about the trip and the museum and the park and the long bus ride home again
+key ESC
+shot long_three
+key DOWN
+key TAB
+key ENTER
+wait 300
+shotnow long_toast

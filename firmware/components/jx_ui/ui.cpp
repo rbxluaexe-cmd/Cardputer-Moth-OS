@@ -74,6 +74,40 @@ static char s_toast[64];
 static uint32_t s_toast_until, s_toast_start;
 static uint32_t s_now;
 
+// marquee: all marquees share one clock that restarts on a key press or a screen change
+static uint32_t s_mq_epoch;      // when the current marquee round started
+static uint32_t s_mq_next;       // when a marquee needs the next frame (0 = none)
+static void marquee_restart() { s_mq_epoch = s_now; s_mq_next = 0; }
+uint32_t now_ms() { return s_now; }
+uint32_t next_frame_due() { return s_mq_next; }
+
+int draw_marquee(Canvas &c, const Font &f, int x, int y, int w, const char *s, Color col, Align a, uint8_t alpha, int loops)
+{
+    if (!s || w <= 0) return 0;
+    const int over = Canvas::textWidth(f, s) - w;
+    if (over <= 0) return c.textClip(f, x, y, w, s, col, a, 0, alpha);
+    const uint32_t kPause0 = 1400, kPause1 = 1100, kPxPerS = 30;
+    const uint32_t glide = (uint32_t)over * 1000 / kPxPerS;
+    const uint32_t cycle = kPause0 + glide + kPause1;
+    uint32_t e = s_now - s_mq_epoch;
+    int off = 0;
+    uint32_t next = 0;  // absolute time of the next change
+    if (loops <= 0 || e < cycle * (uint32_t)loops) {
+        uint32_t round0 = s_mq_epoch + e / cycle * cycle, t = e % cycle;
+        if (t < kPause0) next = round0 + kPause0;
+        else if (t < kPause0 + glide) {
+            off = (int)((t - kPause0) * kPxPerS / 1000);
+            next = round0 + kPause0 + ((uint32_t)off + 1) * 1000 / kPxPerS;
+        } else {
+            off = over;
+            next = round0 + cycle;
+        }
+        if (next <= s_now) next = s_now + 1;
+        if (!s_mq_next || next < s_mq_next) s_mq_next = next;
+    }
+    return c.textClip(f, x, y, w, s, col, a, off, alpha);
+}
+
 void Screen::invalidate() { s_dirty = true; }
 void request_redraw() { s_dirty = true; }
 Screen *top() { return s_depth ? s_stack[s_depth - 1] : nullptr; }
@@ -107,6 +141,7 @@ static void finish_transition()
 static void begin(Screen *from, bool owned, Transition t, bool back)
 {
     finish_transition();
+    marquee_restart();
     if (!from || t == Transition::None || !s_theme) {
         if (from && owned) retire(from);
         s_dirty = true;
@@ -176,6 +211,7 @@ bool needs_frame()
 {
     if (s_dirty || s_tr != Transition::None) return true;
     if (s_toast_until && s_now < s_toast_until + 200) return true;
+    if (s_mq_next && s_now >= s_mq_next) return true;
     Screen *t = top();
     return t && t->animating();
 }
@@ -252,7 +288,12 @@ void draw_status_bar(Canvas &c, Rect r)
     if (t && t->title()) {
         const char *ti = t->title();
         int tw = Canvas::textWidth(f, ti);
-        c.text(f, r.x + (r.w - tw) / 2, ty, ti, th.text_dim);
+        int lim_l = r.x + 6 + Canvas::textWidth(f, "00:00") + (st.ampm[0] ? 2 + Canvas::textWidth(f, st.ampm) : 0) + 8;
+        int lim_r = x - 8;
+        int tx = r.x + (r.w - tw) / 2;  // centred on the screen when it fits between the time and the icons
+        if (tx < lim_l || tx + tw > lim_r) tx = lim_l + ((lim_r - lim_l) - tw) / 2;
+        if (tx < lim_l) tx = lim_l;
+        c.textClip(f, tx, ty, lim_r - tx, ti, th.text_dim);
     }
 }
 
@@ -300,12 +341,19 @@ static void draw_toast(Canvas &c)
     float out = (s_toast_until + 200 - s_now) / 200.0f;
     float k = ease(Ease::OutCubic, in < 1 ? in : 1) * (out < 1 ? out : 1);
     const Font &f = *th.f_body;
+    // a long message wraps to two lines (never cut with "...")
     int tw = Canvas::textWidth(f, s_toast);
-    int w = tw + 20, h = f.line_height + 8;
+    int lines = 1;
+    if (tw > 240 - 4 - 20) lines = Canvas::textBoxMeasure(f, 240 - 12 - 20, s_toast, &tw);
+    if (lines < 1) lines = 1;
+    if (lines > 2) lines = 2;
+    if (lines > 1) tw = 240 - 12 - 20;
+    int w = tw + 20, h = f.line_height * lines + 8;
     int x = (240 - w) / 2;
     int y = (int)(135 - (h + 6) * k);
-    c.fillRoundRect(x, y, w, h, h / 2, th.text, (uint8_t)(235 * k));
-    c.text(f, x + 10, y + 4, s_toast, th.bg, Align::Left, (uint8_t)(255 * k));
+    c.fillRoundRect(x, y, w, h, lines > 1 ? 9 : h / 2, th.text, (uint8_t)(235 * k));
+    c.textBox(f, {(int16_t)(x + 10), (int16_t)(y + 4), (int16_t)tw, (int16_t)(f.line_height * lines)}, s_toast, th.bg,
+              lines > 1 ? Align::Center : Align::Left, 0, (uint8_t)(255 * k));
 }
 
 void feed(const KeyEvent &k)
@@ -318,6 +366,7 @@ void feed(const KeyEvent &k)
         finish_transition();
     }
     if (!used && top()) used = top()->key(k);
+    if (k.flags & KF_DOWN) marquee_restart();
     s_dirty = true;
 }
 
@@ -331,6 +380,7 @@ bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms)
     if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
     if (!needs_frame()) return false;
     s_dirty = false;
+    s_mq_next = 0;  // the marquees drawn in this frame ask again
 
     Screen *cur = top();
     c.resetClip();

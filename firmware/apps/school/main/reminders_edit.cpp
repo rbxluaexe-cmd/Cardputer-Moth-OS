@@ -304,8 +304,7 @@ private:
     void refresh()
     {
         char b[40];
-        clip_text(r_.text, b, sizeof b, 20);
-        set_value(i_text_, b);
+        set_value(i_text_, r_.text);  // the whole text: the list fades it, or scrolls it on the focused row
         if (has_date_) {
             time_t w = make_when();
             day_text(w, b, sizeof b);

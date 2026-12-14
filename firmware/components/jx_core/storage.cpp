@@ -3,6 +3,8 @@
 #include "jx_core.h"
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -77,8 +79,7 @@ bool data_ok() { return true; }
 bool sd_ok() { return getenv("JX_SIM_NOSD") == nullptr; }
 bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
 {
-    // /data: the size of the device's internal partition. /sd: the PC disk holding the sim folder (so the link
-    // simulator accepts big uploads).
+    // /sd: the PC disk holding the sim folder (so the link simulator accepts big uploads).
     if (!strncmp(path, "/sd", 3)) {
         std::error_code ec;
         std::filesystem::space_info si = std::filesystem::space(P("/sd"), ec);
@@ -88,8 +89,18 @@ bool space(const char *path, uint64_t *free_b, uint64_t *total_b)
             return true;
         }
     }
-    if (free_b) *free_b = 800 * 1024;
-    if (total_b) *total_b = 880 * 1024;
+    // /data: as on the device, 872 KB in 4 KB clusters (measured), minus what the sim folder holds, so a script can
+    // fill it (mkfile /data/big.bin 860000) and see what the apps do when it is full.
+    const uint64_t total = 872 * 1024, cl = 4096;
+    uint64_t used = 0;
+    std::error_code ec;
+    for (auto it = std::filesystem::recursive_directory_iterator(P("/data"), ec);
+         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+        if (it->is_directory(ec)) used += cl;
+        else used += (it->file_size(ec) + cl - 1) / cl * cl;
+    }
+    if (free_b) *free_b = used >= total ? 0 : total - used;
+    if (total_b) *total_b = total;
     return true;
 }
 static int mkdir(const char *p, int) { return _mkdir(p); }
@@ -154,21 +165,52 @@ bool rename(const char *from, const char *to)
     return ::rename(P(from), P(to)) == 0;
 }
 
+static int s_write_err;
+int last_write_error() { return s_write_err; }
+
+// A failed write on a volume with less free space than the data (plus one cluster of slack) was a full volume:
+// FAT does not report "disk full" as an error, the write just comes up short with errno untouched.
+static int classify(const char *path, size_t len, int err, uint64_t slack)
+{
+    uint64_t fr;
+    if (space(path, &fr, nullptr) && fr < (uint64_t)len + slack) return ENOSPC;
+    return err ? err : EIO;
+}
+
 bool write_atomic(const char *path, const void *data, size_t len)
 {
+    s_write_err = 0;
     char tmp[168];
-    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) { s_write_err = ENAMETOOLONG; return false; }
+    const bool on_data = !strncmp(path, "/data/", 6);
+#ifndef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4) && !sd_ok()) { s_write_err = EIO; return false; }  // the card was taken out
+#endif
+    // Internal storage: check the room first (the new copy is written next to the old one, rounded up to 4 KB
+    // clusters). Cheap on this small volume; not done on the card, where the first free-space count of a big FAT32
+    // card can take seconds.
+    if (on_data) {
+        uint64_t fr;
+        if (space(path, &fr, nullptr) && fr < ((uint64_t)len + 4095) / 4096 * 4096) { s_write_err = ENOSPC; return false; }
+    }
+    const uint64_t slack = on_data ? 4096 : 65536;
+    errno = 0;
     FILE *f = fopen(P(tmp), "wb");
-    if (!f) return false;
+    if (!f) { s_write_err = classify(path, len, errno, slack); return false; }
     bool ok = len == 0 || fwrite(data, 1, len, f) == len;
     ok = fflush(f) == 0 && ok;
     if (ok) fsync(fileno(f));
     ok = fclose(f) == 0 && ok;
-    if (!ok) { ::remove(P(tmp)); return false; }
+    if (!ok) {
+        s_write_err = classify(path, len, errno, slack);
+        ::remove(P(tmp));
+        return false;
+    }
     // FAT cannot rename over an existing file. If power dies between these two calls, read_all() finds
     // only the complete .tmp and restores it.
     ::remove(P(path));
-    return ::rename(P(tmp), P(path)) == 0;
+    if (::rename(P(tmp), P(path)) != 0) { s_write_err = errno ? errno : EIO; return false; }
+    return true;
 }
 
 long read_all(const char *path, void *buf, size_t cap)
@@ -216,5 +258,94 @@ int list_dir(const char *path, ListFn fn, void *ctx)
 #endif
     return n;
 }
+
+#ifdef ESP_PLATFORM
+namespace {
+constexpr long kCluster = 4096;
+long round_up(long n) { return (n + kCluster - 1) / kCluster * kCluster; }
+// Bytes the files and folders under `dir` occupy (cluster-rounded; a folder takes one cluster).
+long tree_bytes(const char *dir, int depth)
+{
+    struct Ctx { const char *dir; int depth; long sum; } c = {dir, depth, kCluster};
+    list_dir(dir, [](void *vp, const char *name, bool is_dir, long size, time_t) {
+        auto *c = (Ctx *)vp;
+        if (is_dir) {
+            char sub[200];
+            snprintf(sub, sizeof sub, "%s/%s", c->dir, name);
+            c->sum += c->depth < 6 ? tree_bytes(sub, c->depth + 1) : kCluster;
+        } else {
+            c->sum += round_up(size);
+        }
+        return true;
+    }, &c);
+    return c.sum;
+}
+// Copies the tree `from` into `to` (created). false on the first error.
+bool copy_tree(const char *from, const char *to, char *buf, size_t cap, int depth)
+{
+    if (depth > 6 || !ensure_dir(to)) return false;
+    struct Ctx { const char *from, *to; char *buf; size_t cap; int depth; bool ok; } c = {from, to, buf, cap, depth, true};
+    list_dir(from, [](void *vp, const char *name, bool is_dir, long, time_t) {
+        auto *c = (Ctx *)vp;
+        char a[200], b[200];
+        snprintf(a, sizeof a, "%s/%s", c->from, name);
+        snprintf(b, sizeof b, "%s/%s", c->to, name);
+        if (is_dir) { c->ok = copy_tree(a, b, c->buf, c->cap, c->depth + 1); return c->ok; }
+        FILE *in = fopen(a, "rb"), *out = in ? fopen(b, "wb") : nullptr;
+        c->ok = in && out;
+        while (c->ok) {
+            size_t n = fread(c->buf, 1, c->cap, in);
+            if (!n) break;
+            c->ok = fwrite(c->buf, 1, n, out) == n;
+        }
+        if (in) fclose(in);
+        if (out && fclose(out) != 0) c->ok = false;
+        return c->ok;
+    }, &c);
+    return c.ok;
+}
+}  // namespace
+
+long data_lost_bytes()
+{
+    uint64_t fr = 0, tot = 0;
+    if (!s_data || !space("/data", &fr, &tot)) return 0;
+    long used = (long)(tot - fr), held = tree_bytes("/data", 0);
+    return used > held ? used - held : 0;
+}
+
+bool repair_data(char *msg, size_t cap)
+{
+    if (!s_data) { snprintf(msg, cap, "Internal storage is not mounted"); return false; }
+    if (!sd_ok()) { snprintf(msg, cap, "Insert the microSD card first (it keeps a backup)"); return false; }
+    char bak[64];
+    snprintf(bak, sizeof bak, "/sd/janus/backup/data-%lld", (long long)time(nullptr));
+    const size_t kBuf = 2048;
+    char *buf = (char *)malloc(kBuf);
+    if (!buf) { snprintf(msg, cap, "Out of memory"); return false; }
+    bool ok = copy_tree("/data", bak, buf, kBuf, 0);
+    if (!ok) { free(buf); snprintf(msg, cap, "Backup to the card failed: nothing changed"); return false; }
+    ESP_LOGW(TAG, "repair: backup in %s, formatting /data", bak);
+    esp_vfs_fat_mount_config_t mc = {};
+    mc.format_if_mount_failed = true;
+    mc.max_files = 4;
+    mc.allocation_unit_size = 4096;
+    if (esp_vfs_fat_spiflash_format_cfg_rw_wl("/data", "sys", &mc) != ESP_OK) {
+        free(buf);
+        snprintf(msg, cap, "Format failed. Your files are in %s", bak);
+        return false;
+    }
+    ok = copy_tree(bak, "/data", buf, kBuf, 0);
+    free(buf);
+    if (!ok) { snprintf(msg, cap, "Restore failed. Your files are in %s", bak); return false; }
+    uint64_t fr = 0, tot = 0;
+    space("/data", &fr, &tot);
+    snprintf(msg, cap, "Repaired: %u KB free. Backup kept in %s", (unsigned)(fr / 1024), bak);
+    return true;
+}
+#else
+long data_lost_bytes() { return 0; }
+bool repair_data(char *msg, size_t cap) { snprintf(msg, cap, "Not needed in the simulator"); return true; }
+#endif
 
 }  // namespace jx::storage

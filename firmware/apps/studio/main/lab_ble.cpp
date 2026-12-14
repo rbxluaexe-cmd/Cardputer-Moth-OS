@@ -146,7 +146,8 @@ public:
             c.text(*th.f_small, xr, y + 2, b, dim, Align::Right);
             sig_bars(c, xr - 30 - 14, y + 15, d.rssi, ink, s ? mix(th.accent, th.on_accent, 90) : th.surface2);
             label(d, b, sizeof b);
-            c.textFit(*th.f_small, x0 + 6, y + 2, xr - 30 - 14 - 8 - (x0 + 6), b, d.name[0] ? ink : dim);
+            if (s) draw_marquee(c, *th.f_small, x0 + 6, y + 2, xr - 30 - 14 - 8 - (x0 + 6), b, d.name[0] ? ink : dim);
+            else c.textClip(*th.f_small, x0 + 6, y + 2, xr - 30 - 14 - 8 - (x0 + 6), b, d.name[0] ? ink : dim);
         }
         c.popClip();
         scrollbar(c, a, vh, n_ * kPitch + 4, scr_);
@@ -204,7 +205,7 @@ private:
         int y = a.y + 4;
         auto row = [&](const char *k, const char *val, Color col) {
             c.text(*th.f_small, a.x + 10, y, k, th.text_dim);
-            c.textFit(*th.f_small, a.x + 66, y, a.w - 66 - 12, val, col);
+            draw_marquee(c, *th.f_small, a.x + 66, y, a.w - 66 - 12, val, col);
             y += 12;
         };
         row("Name", d.name[0] ? d.name : "(none)", d.name[0] ? th.text : th.text_dim);

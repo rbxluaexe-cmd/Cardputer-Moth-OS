@@ -88,7 +88,7 @@ public:
             }
             strncpy(s_ssid, a.ssid, sizeof s_ssid - 1);
             char prompt[48];
-            snprintf(prompt, sizeof prompt, "Password for %.28s", a.ssid);
+            snprintf(prompt, sizeof prompt, "Password for %.32s", a.ssid);  // the whole SSID: the prompt scrolls if long
             ui::push(new TextInputScreen(prompt, nullptr, 63,
                                          [](void *, const char *pw) { start_connect(s_ssid, pw); },
                                          nullptr, nullptr, true, "Wi-Fi password"));
