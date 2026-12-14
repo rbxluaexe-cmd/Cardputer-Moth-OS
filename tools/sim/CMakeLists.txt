@@ -59,7 +59,7 @@ if(SIM_APPS)
     if("lab" IN_LIST SIM_APPS)
         set(JXL ${JX_COMPONENTS}/jx_lab)
         target_sources(app_sim PRIVATE lab_stub.cpp ${JXL}/ir_encode.cpp ${JXL}/ir_db.cpp ${JXL}/ir_db_data.cpp
-                       ${JXL}/ir_file.cpp)
+                       ${JXL}/ir_file.cpp ${JXL}/net_util.cpp)
         target_include_directories(app_sim PRIVATE ${JX_COMPONENTS}/jx_lab/include)
     endif()
     target_include_directories(app_sim PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub ${CMAKE_CURRENT_LIST_DIR}
@@ -94,7 +94,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/games.cmake OPTIONAL)
 # Host tests of the IR encoders, the IR code database and the .ir file reader (tools/ir/ir_test.ps1)
 set(JXL_T ${JX_COMPONENTS}/jx_lab)
 add_executable(ir_test ${CMAKE_CURRENT_LIST_DIR}/../ir/ir_test.cpp ${JXL_T}/ir_encode.cpp ${JXL_T}/ir_db.cpp
-               ${JXL_T}/ir_db_data.cpp ${JXL_T}/ir_file.cpp)
+               ${JXL_T}/ir_db_data.cpp ${JXL_T}/ir_file.cpp ${JXL_T}/net_util.cpp)
 target_include_directories(ir_test PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub ${JXL_T}/include)
 target_compile_definitions(ir_test PRIVATE _CRT_SECURE_NO_WARNINGS)
 if(MSVC)

@@ -54,7 +54,7 @@ int hotkey(char ch)
 
 class Pad : public Screen {
 public:
-    explicit Pad(Source *s) : src_(s) { msg_[0] = 0; }
+    Pad(Source *s, Recorder *rec) : src_(s), rec_(rec) { msg_[0] = 0; }
     ~Pad() override { delete src_; release(); }
     const char *title() const override { return "Remote"; }
     bool animating() const override { return flash_ > 0; }
@@ -136,7 +136,16 @@ public:
             c.text(*th.f_small, tx + 3, a.y + 1, kPageName[p], p == page_ ? th.on_accent : th.text_dim);
             tx -= 2;
         }
-        c.textFit(*th.f_bold, a.x + 4, a.y, tx - a.x - 8, src_->title, th.text);
+        int lx = a.x + 4;
+        if (rec_) {  // recording a macro
+            char r[12];
+            snprintf(r, sizeof r, "REC %d", rec_->count());
+            const int w = Canvas::textWidth(*th.f_small, r) + 8;
+            c.fillRoundRect(lx, a.y + 1, w, 13, th.radius, th.danger);
+            c.text(*th.f_small, lx + 4, a.y + 1, r, th.on_accent);
+            lx += w + 4;
+        }
+        c.textFit(*th.f_bold, lx, a.y, tx - lx - 4, src_->title, th.text);
         if (page_ == kAll) draw_all(c, a);
         else {
             const int cw = 38, ch = 22, gx = a.x + (a.w - (kCols * cw + (kCols - 1) * 2)) / 2;
@@ -209,6 +218,10 @@ private:
         if (!src_->at(i, &s)) return;
         if (held && studio::lab::ms() - last_ < 100) return;  // a held key: about 10 sends a second
         err_ = !send(s, src_->name(i), held, msg_, sizeof msg_);
+        if (rec_ && !held && !err_ && !rec_->add(src_->saved, src_->name(i))) {
+            snprintf(msg_, sizeof msg_, "The macro is full");
+            err_ = true;
+        }
         last_ = studio::lab::ms();
         if (page_ == kAll) sel_all_ = i;
         flash_ = 160;
@@ -224,6 +237,7 @@ private:
     }
 
     Source *src_;
+    Recorder *rec_;
     int page_ = 0, cell_ = 0, sel_all_ = 0, scr_ = 0, flash_ = 0;
     uint32_t last_ = 0;
     bool err_ = false, tvnav_ = false;
@@ -232,6 +246,6 @@ private:
 
 }  // namespace
 
-Screen *make_pad(Source *src) { return new Pad(src); }
+Screen *make_pad(Source *src, Recorder *rec) { return new Pad(src, rec); }
 
 }  // namespace studio::remote

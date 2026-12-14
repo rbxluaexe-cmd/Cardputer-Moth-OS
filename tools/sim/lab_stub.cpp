@@ -9,6 +9,7 @@
 #include <vector>
 #include "jx_core.h"
 #include "jx_lab.h"
+#include "jx_net.h"
 #include "lab_common.h"
 #include "sim_core.h"
 
@@ -69,6 +70,35 @@ std::vector<std::string> split_bar(const std::string &s)
 const char *kModeNames[] = {"Off", "Input", "InputPullUp", "InputPullDown", "Output", "Analog", "Pwm"};
 
 }  // namespace
+
+// ---------------------------------------------------------------- fake LAN (Roku tests)
+struct FakeRoku { std::string ip, name; bool answers; };
+std::vector<FakeRoku> g_rokus;
+std::vector<std::string> g_http;  // "POST 192.168.1.20 /keypress/Home"
+namespace jx::lab::net {
+int ssdp_search(const char *, uint32_t, Found *out, int max)
+{
+    if (!sim_wifi_active()) return -1;
+    int n = 0;
+    for (auto &r : g_rokus)
+        if (n < max) { snprintf(out[n].ip, sizeof out[n].ip, "%s", r.ip.c_str()); out[n].port = 8060; n++; }
+    return n;
+}
+int http_request(const char *method, const char *ip, uint16_t, const char *path, char *body, size_t cap, uint32_t)
+{
+    if (body && cap) body[0] = 0;
+    if (!sim_wifi_active()) return -1;
+    for (auto &r : g_rokus) {
+        if (r.ip != ip || !r.answers) continue;
+        g_http.push_back(std::string(method) + " " + ip + " " + path);
+        if (body && !strcmp(path, "/query/device-info"))
+            snprintf(body, cap, "<device-info><model-name>Roku Express</model-name><user-device-name>%s</user-device-name></device-info>",
+                     r.name.c_str());
+        return 200;
+    }
+    return -1;
+}
+}  // namespace jx::lab::net
 
 // ---------------------------------------------------------------- platform port
 namespace studio::lab {
@@ -301,6 +331,8 @@ int sim_lab_expect(const char *arg)
     if (k == "hold") return sim_holds("lab");
     if (k == "loop") return (int)studio::lab::g_loops.size() == atoi(a1);
     if (k == "irsends") return g_ir_sends == atoi(a1);
+    if (k == "http") return !g_http.empty() && g_http.back() == std::string("POST ") + a1 + " " + a2;  // http IP PATH
+    if (k == "https") return (int)g_http.size() == atoi(a1);
     if (k == "irsends>=") return g_ir_sends >= atoi(a1);
     if (k == "irraw") return g_ir_raw_sends == atoi(a1);
     if (k == "irheld>=") return g_ir_held >= atoi(a1);
@@ -335,7 +367,16 @@ int sim_lab_cmd(const char *cmd0, const char *arg0)
         } else if (s == "clear") sim_wifi_clear();
         else if (s == "fail") sim_wifi_fail(r == "start" ? 1 : r == "mem" ? 2 : 0);
         else if (s == "delay") g_spawn_delay = atoi(r.c_str());
+        else if (s == "net") sim_wifi_net(r == "ok");
         else return -1;
+        return 1;
+    }
+    if (c == "roku") {  // roku add 192.168.1.20 | Living room   roku mute 192.168.1.20 (stops answering)
+        if (s == "add") { auto v = split_bar(r); g_rokus.push_back({v[0], v.size() > 1 ? v[1] : "", true}); }
+        else if (s == "mute") {
+            for (auto &x : g_rokus)
+                if (x.ip == r) x.answers = false;
+        } else return -1;
         return 1;
     }
     if (c == "ble") {

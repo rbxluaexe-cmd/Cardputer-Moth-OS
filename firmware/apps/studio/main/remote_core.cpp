@@ -47,6 +47,13 @@ int Source::find(int k) const
     return -1;
 }
 
+int Source::find_name(const char *n) const
+{
+    for (int i = 0; i < count(); i++)
+        if (!strcmp(name(i), n)) return i;
+    return -1;
+}
+
 Source *source_db(int set)
 {
     if (set < 0 || set >= irdb::kDb.n_sets) return nullptr;

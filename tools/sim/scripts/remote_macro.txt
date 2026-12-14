@@ -1,0 +1,62 @@
+# Macros: record from a saved remote, change pauses, rename, run, stop, delete
+face studio
+set s rm0 d|0|Samsung|Generic
+open
+key DOWN x4
+key ENTER
+shot macros_empty
+key ENTER
+shot macro_new
+# A: record from My remotes; every button pressed is sent and added
+type a
+shot record_from
+key ENTER
+type p
+type m
+type =
+expect lab irsends 3
+shot pad_rec
+key ESC
+shot macro_steps
+# pauses: Vol+ 1.0 -> 1.5 s, Mute 1.0 -> 0.5 s
+key RIGHT
+key UP
+key LEFT
+shot macro_edit
+# rename
+type r
+key BACK x8
+type Movie
+key ENTER
+shot macro_renamed
+# G: run it (Power now, Mute after 1 s, Vol+ after 0.5 s more)
+type g
+wait 100
+expect lab irsends 4
+wait 1100
+expect lab irsends 5
+wait 600
+expect lab irsends 6
+wait 1600
+shot macro_done
+key ESC
+key ESC
+shot macros_list
+expect file /data/remote/macro0.txt 1
+cat /data/remote/macro0.txt
+# run from the list and stop it after the first button
+key ENTER
+wait 100
+key ENTER
+shot macro_stopped
+expect lab irsends 7
+key ESC
+# delete it
+type d
+shot macro_delete
+key LEFT
+key ENTER
+expect file /data/remote/macro0.txt 0
+shot macros_after
+key ESC
+key ESC

@@ -10,6 +10,7 @@
 #include <vector>
 #include "jx_irdb.h"
 #include "jx_irfile.h"
+#include "jx_net.h"
 
 using namespace jx::lab;
 
@@ -205,11 +206,41 @@ static void test_file(const char *dir)
     remove(p.c_str());
 }
 
+static void test_net()
+{
+    using namespace jx::lab;
+    char ip[16], out[64];
+    uint16_t port = 0;
+    const char *ans = "HTTP/1.1 200 OK\r\nCache-Control: max-age=3600\r\nST: roku:ecp\r\nlocation: http://192.168.1.134:8060/\r\n"
+                      "USN: uuid:roku:ecp:X00000000000\r\n\r\n";
+    CHECK(net::parse_location(ans, ip, sizeof ip, &port) && !strcmp(ip, "192.168.1.134") && port == 8060, "LOCATION");
+    CHECK(!net::parse_location("HTTP/1.1 200 OK\r\nST: x\r\n\r\n", ip, sizeof ip, &port), "no LOCATION");
+    CHECK(!net::parse_location("LOCATION: http://roku.local:8060/\r\n", ip, sizeof ip, &port), "LOCATION must be an IP");
+    CHECK(net::xml_text("<a><user-device-name>Tom &amp; Jo&apos;s TV</user-device-name></a>", "user-device-name", out, sizeof out) &&
+              !strcmp(out, "Tom & Jo's TV"), "xml entities: %s", out);
+    CHECK(!net::xml_text("<a></a>", "user-device-name", out, sizeof out), "xml missing tag");
+    net::url_encode("a b/é", out, sizeof out);
+    CHECK(!strcmp(out, "a%20b%2F%C3%A9"), "url_encode %s", out);
+    CHECK(net::is_ipv4("192.168.1.20") && !net::is_ipv4("192.168.1") && !net::is_ipv4("256.1.1.1") &&
+              !net::is_ipv4("1.2.3.4.5") && !net::is_ipv4("a.b.c.d") && !net::is_ipv4("1.2.3."), "is_ipv4");
+    CHECK(!strcmp(roku::ecp_key(irdb::Ok), "Select") && !strcmp(roku::ecp_key(irdb::VolUp), "VolumeUp") &&
+              roku::ecp_key(irdb::Red) == nullptr, "ECP keys");
+    const char *t = "hé!";
+    int l = roku::lit_path(t, out, sizeof out);
+    CHECK(l == 1 && !strcmp(out, "/keypress/Lit_h"), "lit h");
+    l = roku::lit_path(t + 1, out, sizeof out);
+    CHECK(l == 2 && !strcmp(out, "/keypress/Lit_%C3%A9"), "lit é: %s", out);
+    l = roku::lit_path(t + 3, out, sizeof out);
+    CHECK(l == 1 && !strcmp(out, "/keypress/Lit_%21"), "lit !");
+    CHECK(roku::lit_path("", out, sizeof out) == 0, "lit end");
+}
+
 int main(int argc, char **argv)
 {
     test_encoders();
     test_db();
     test_file(argc > 1 ? argv[1] : ".");
+    test_net();
     printf("ir_test: %d passed, %d failed\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
 }

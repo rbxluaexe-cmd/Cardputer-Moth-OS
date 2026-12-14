@@ -227,3 +227,7 @@ Read this first in a new session. Design: docs/ARCHITECTURE.md.
     projector / soundbar files load (2 are malformed); simulator scripts remote_basic/scan/universal/card and all
     lab_* scripts pass (on Linux with small Windows shims, not committed). Firmware not built here (ESP-IDF registry
     blocked): CI builds it. NOT tested on a TV: range, codes, timing all need the device.
+  - Follow-up (same branch, PR 7): Roku over Wi-Fi (jx_lab net.cpp: SSDP + one-shot HTTP on lwIP sockets;
+    net_util.cpp platform-free parsing / URL encoding / ECP key table, host-tested) and macros (/data/remote/
+    macro<N>.txt, recorded from a pad in REC mode). Simulator: remote_roku / remote_macro scripts with a fake LAN
+    (lab_stub "roku add", "wifi net ok"). ir_test 52 checks. Not tried on a real Roku.

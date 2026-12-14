@@ -6,7 +6,7 @@ mktext /sd/janus/remotes/notes.txt | not a remote\n
 mkdir /sd/janus/remotes/Projectors
 mktext /sd/janus/remotes/Projectors/Epson.ir | Filetype: IR signals file\nVersion: 1\n#\nname: Power\ntype: parsed\nprotocol: NECext\naddress: 83 55 00 00\ncommand: 90 6F 00 00\n
 open
-key DOWN x3
+key DOWN x5
 key ENTER
 shot card
 # folder first, then the .ir files A-Z (notes.txt hidden): Projectors/, broken.ir, Living_room_TV.ir

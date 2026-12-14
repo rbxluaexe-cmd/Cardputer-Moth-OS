@@ -109,11 +109,15 @@ edge at the device. Full guide: [docs/REMOTE.md](docs/REMOTE.md).
   plus every other button of the model by name. Keyboard shortcuts: `P` power, `M` mute, `=`/`-` volume,
   `]`/`[` channel, `0`-`9`; `N` sends the arrow keys to the TV. Hold a key to keep sending. `S` saves it to
   **My remotes**.
+- **Macros**: record a chain of buttons from your saved remotes ("TV on, soundbar on, HDMI 2") and set the pause
+  after each; run it with one key.
+- **Roku over Wi-Fi**: finds Roku players and Roku TVs on your network, sends keys and types text into search (no
+  IR needed; uses a saved Wi-Fi network).
 - **From microSD**: Flipper Zero `.ir` files in `/sd/janus/remotes/` (read only), so any remote of the whole
   Flipper-IRDB (air conditioners, fans, LED strips...) or one you recorded with a Flipper works.
 - Protocols: NEC, NEC extended, NEC42, Samsung32, Sony SIRC 12/15/20, Philips RC5/RC5X/RC6, Panasonic Kaseikyo,
   RCA, Pioneer and raw recordings. The Cardputer has no IR receiver, so it cannot learn a remote or see whether the
-  TV reacted. **Not tested on real TVs yet** (range unknown too).
+  TV reacted. **Not tested on real TVs or a real Roku yet** (range unknown too).
 
 ## Lab and Files (STUDIO, phase 5)
 

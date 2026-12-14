@@ -23,6 +23,14 @@ struct Source {
     uint16_t key(int i) const;                       // standard key id or 0xFFFF
     bool at(int i, jx::lab::IrSignal *s) const;
     int find(int key) const;                         // button index of a standard key, -1 if missing
+    int find_name(const char *name) const;           // button index by its shown name, -1 if missing
+};
+
+// Macro recording: a pad given a Recorder adds every button it sends (not the repeats of a held key).
+struct Recorder {
+    virtual ~Recorder() = default;
+    virtual bool add(const char *saved, const char *button) = 0;  // false when the macro is full
+    virtual int count() const = 0;
 };
 
 Source *source_db(int set);                          // nullptr on a bad index
@@ -39,11 +47,13 @@ void saved_label(const char *s, char *out, size_t cap);
 bool send(const jx::lab::IrSignal &s, const char *what, bool held, char *msg, size_t cap);
 void release();                                      // frees the IR transmitter (when the app closes)
 
-jx::ui::Screen *make_pad(Source *src);               // takes ownership
+jx::ui::Screen *make_pad(Source *src, Recorder *rec = nullptr);  // takes ownership of src (not of rec)
 jx::ui::Screen *make_scan();                         // Find my TV
 jx::ui::Screen *make_universal();                    // every code of a button, one after the other
 jx::ui::Screen *make_brands(int cat);                // brand list -> remote list -> pad
 jx::ui::Screen *make_card();                         // .ir files on the card
+jx::ui::Screen *make_roku();                         // Roku players and TVs over Wi-Fi
+jx::ui::Screen *make_macros();                       // saved button sequences
 
 // Small shared drawing: a button cell, the key-hint footer.
 void cell(jx::Canvas &c, int x, int y, int w, int h, const char *label, bool sel, bool hot, bool off);

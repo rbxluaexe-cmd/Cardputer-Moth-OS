@@ -172,7 +172,7 @@ private:
 // ---------------- home ----------------
 class Home : public ListScreen {
 public:
-    Home() : ListScreen("Remote", kSaved + 6) {}
+    Home() : ListScreen("Remote", kSaved + 8) {}
     ~Home() override { release(); }
 
     void enter() override
@@ -192,6 +192,8 @@ public:
         add("Find my TV", ItemKind::Submenu, IconId::Infrared, "try codes");
         add("Pick a brand", ItemKind::Submenu, IconId::Infrared, "280 brands");
         add("Universal", ItemKind::Submenu, IconId::Power, "all codes");
+        add("Macros", ItemKind::Submenu, IconId::Timer, "button chains");
+        add("Roku", ItemKind::Submenu, IconId::Wifi, "over Wi-Fi");
         add("From microSD", ItemKind::Submenu, IconId::Sdcard, ".ir files");
         add("About codes", ItemKind::Action, IconId::Info);
         char v[24];
@@ -201,7 +203,9 @@ public:
         set_value(ns_ + 1, brands_);
         (void)v;
         set_callbacks(this, [](void *ctx, int i) { ((Home *)ctx)->open(i); });
-        if (keep >= old_ns) keep += ns_ - old_ns;  // stay on the same menu entry when My remotes grew or shrank
+        if (!built_) keep = 0;
+        else if (keep >= old_ns) keep += ns_ - old_ns;  // stay on the same menu entry when My remotes grew or shrank
+        built_ = true;
         if (keep >= 0 && keep < count()) set_selected(keep);
     }
 
@@ -234,7 +238,9 @@ private:
             case 0: push(make_scan()); break;
             case 1: push(new Cats()); break;
             case 2: push(make_universal()); break;
-            case 3: push(make_card()); break;
+            case 3: push(make_macros()); break;
+            case 4: push(make_roku()); break;
+            case 5: push(make_card()); break;
             default: {
                 static const char *const ok[] = {"OK"};
                 push(new DialogScreen("About codes",
@@ -247,6 +253,7 @@ private:
     }
 
     int ns_ = 0, del_ = 0, slot_[kSaved];
+    bool built_ = false;
     char lab_[kSaved][44];
     char brands_[16];
 };
