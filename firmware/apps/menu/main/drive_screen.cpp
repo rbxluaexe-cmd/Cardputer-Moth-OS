@@ -13,6 +13,7 @@
 #include "jx_icons.h"
 #include "jx_core.h"
 #include "jx_hal.h"
+#include "jx_led.h"
 #include "boot_screen.h"
 #include "drive_usb.h"
 #include "esp_err.h"
@@ -33,12 +34,14 @@ public:
     DriveScreen()
     {
         power::hold("drive");  // never dim or deep-sleep while the PC may own the card
+        led::hold(true);       // this screen shows the drive state on the LED itself
         t0_ = hal::millis();
     }
     ~DriveScreen() override
     {
         // Only reached when USB never started (ESC back to the boot screen): nothing to undo but the LED.
         hal::led_set(0, 0, 0);
+        led::hold(false);
         power::release("drive");
     }
 

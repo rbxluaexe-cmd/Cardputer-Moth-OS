@@ -4,6 +4,8 @@
 #include <math.h>
 #include "jx_core.h"
 #include "jx_hal.h"
+#include "jx_led.h"
+#include "jx_charge.h"
 #include "jx_assets.h"
 #include "jx_widgets.h"
 #include "esp_pm.h"
@@ -69,11 +71,13 @@ public:
         // a missing SD file must never mean silence: fall back to a built-in
         if (!sound::play_ramp(rt, loop, vol, ramp)) sound::play_ramp("built-in:dawn", loop, vol, ramp);
         t0_ = hal::millis();
+        led::hold(true);  // the ring screen breathes the LED itself
     }
     ~RingScreen() override
     {
         sound::stop();
         hal::led_set(0, 0, 0);
+        led::hold(false);
         power::release("ring");
         s_ringing = false;
     }
@@ -301,6 +305,66 @@ private:
 };
 
 Screen *make_night_clock() { return new NightClock(); }
+
+// =============================== charging ===============================
+// Battery level, a glowing bolt and a shine across the fill while charging, "Charged" when full. Cheap: it is
+// not animating() (that would redraw at 60 fps); update() asks for a frame every 70 ms (14 fps), and once the
+// idle policy has dimmed the screen, one still frame a second. No power hold: the device dims and, on a PC,
+// turns the panel off as usual. Any key closes it (on a dimmed screen the first key only wakes it, as anywhere).
+// Charge state is what the HAL can know: USB host present (no charge-status pin; a wall charger is not seen),
+// "charging" below 4150 mV, and the percentage from the voltage, which reads high while charging.
+class ChargeScreen : public Screen {
+public:
+    explicit ChargeScreen(bool auto_close) : auto_close_(auto_close) { read(); }
+    bool fullscreen() const override { return true; }
+    uint32_t wake_in_ms() const override
+    {
+        if (power::dimmed()) return 0;  // the 1 s tick is enough
+        return since_ >= kFrameMs ? 1 : kFrameMs - since_;
+    }
+    bool key(const KeyEvent &e) override
+    {
+        if (e.down() && !(e.flags & KF_LONG)) ui::pop(Transition::Fade);
+        return true;
+    }
+    void update(uint32_t dt) override
+    {
+        t_ += dt;
+        since_ += dt;
+        sec_ += dt;
+        if (sec_ >= 1000) {
+            sec_ = 0;
+            read();
+            if (auto_close_ && !usb_) {
+                if (++gone_s_ >= 3) { ui::pop(Transition::Fade); return; }  // unplugged
+            } else gone_s_ = 0;
+            if (power::dimmed()) invalidate();  // still frame, once a second
+        }
+        if (!power::dimmed() && since_ >= kFrameMs) {
+            since_ = 0;
+            invalidate();
+        }
+    }
+    void draw(Canvas &c, Rect a) override
+    {
+        draw_charge_screen(c, a, theme(), pct_, charging_, usb_, t_, !power::dimmed());
+    }
+
+private:
+    static constexpr uint32_t kFrameMs = 70;
+    void read()
+    {
+        auto b = hal::battery_read();
+        pct_ = b.percent;
+        charging_ = b.charging;
+        usb_ = b.usb;
+    }
+    bool auto_close_, charging_ = false, usb_ = false;
+    int pct_ = 0, gone_s_ = 0;
+    uint32_t t_ = 0, since_ = 0, sec_ = 0;
+};
+
+Screen *make_charge_screen(bool auto_close) { return new ChargeScreen(auto_close); }
 
 // =============================== power menu ===============================
 class PowerMenu : public Screen {

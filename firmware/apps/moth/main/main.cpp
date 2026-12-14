@@ -1,5 +1,6 @@
 // Moth OS Lite: one system with every app (no SCHOOL / STUDIO split, no boot menu).
 #include <stdio.h>
+#include <strings.h>
 #include "jx_shell.h"
 #include "jx_themes.h"
 #include "jx_widgets.h"
@@ -43,6 +44,7 @@ public:
         set_on_open(this, open);
     }
     void enter() override { refresh(); }
+    static void open_app(int i) { open(nullptr, i); }
     void update(uint32_t dt) override
     {
         CarouselScreen::update(dt);
@@ -96,6 +98,23 @@ private:
 
 Screen *make_home() { return new Home(); }
 
+// "startup.app" in /sd/janus/moth.conf (setting start_app): open that app right after boot. Names are the home
+// screen labels, any case ("notes", "night clock"); "home" or an unknown name stays on the home screen.
+void open_start_app()
+{
+    // name -> app pairs, not an array indexed by App: a new home app must not shift or overrun the names (with the
+    // Remote app from #7 the old kNames[Count] read a null name: a boot loop on every start)
+    static const struct { const char *name; App app; } kNames[] = {
+        {"notes", Notes}, {"calculator", Calc}, {"timer", Timer}, {"timetable", Timetable}, {"reminders", Reminders},
+        {"media", Media}, {"files", Files}, {"games", Games}, {"code", Code}, {"3d", World3d}, {"lab", Lab},
+        {"alarms", Alarms}, {"night clock", Night}, {"settings", Settings}};
+    char want[16];
+    settings::get_s("start_app", want, sizeof want, "home");
+    if (ui::depth() != 1) return;  // something rings: leave it alone
+    for (const auto &n : kNames)
+        if (!strcasecmp(want, n.name)) { Home::open_app(n.app); return; }
+}
+
 }  // namespace
 
 extern "C" void app_main(void)
@@ -105,6 +124,12 @@ extern "C" void app_main(void)
     cfg.theme = &ui::theme_moth;
     cfg.make_home = make_home;
     cfg.on_frame = studio::media_service;  // the music queue moves on from any screen
-    cfg.on_ready = [] { jx::lab::register_console(); jx::luau::register_console(); jx::g3d::register_console(); studio::game_register_console(); };
+    cfg.on_ready = [] {
+        jx::lab::register_console();
+        jx::luau::register_console();
+        jx::g3d::register_console();
+        studio::game_register_console();
+        open_start_app();
+    };
     shell::run(cfg);
 }
