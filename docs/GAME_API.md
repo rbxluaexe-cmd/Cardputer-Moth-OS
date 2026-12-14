@@ -120,7 +120,7 @@ called and `time.now()` stands still. The game also pauses by itself when the sc
 | `hud.bar(x, y, w, h, fraction, color [, back])` | a bar filled by `fraction` (0 to 1) over `back` (default dark grey) |
 | `hud.width(str [, size])` | the width of `str` in pixels (to centre or right-align text) |
 | `hud.rect(x, y, w, h [, color])` | a filled rectangle (default white) |
-| `hud.sprite(i, x, y [, mirror])` | sprite `i` (from 0) of the sprite sheet, top-left corner at `x, y`; `mirror` flips it left to right |
+| `hud.sprite(i, x, y [, mirror [, scale]])` | sprite `i` (from 0) of the sprite sheet, top-left corner at `x, y`; `mirror` flips it left to right; `scale` (0.1 to 8, default 1) draws it bigger or smaller, pixel by pixel |
 | `hud.sprite_size(i)` | the sprite's width and height, or nothing if there is no sprite `i` |
 
 Screen pixels, 240 x 135, origin top-left, `y` is the top of the text. Text has a 1-pixel dark shadow so it reads on any

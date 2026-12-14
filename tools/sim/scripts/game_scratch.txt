@@ -13,6 +13,9 @@ key SPACE
 wait 500
 expect game running
 shot scratch2
+key UP
+wait 300
+shot scratch3
 gamestat
 key ESC
 key DOWN x2

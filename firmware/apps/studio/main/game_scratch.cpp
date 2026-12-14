@@ -440,6 +440,14 @@ double tup(lua_State *L, int t, int k)
     lua_pop(L, 1);
     return d;
 }
+// how much bigger than its costumes in the sheet a sprite is drawn: size / size0 (the size they were drawn at)
+double scale(lua_State *L, int S)
+{
+    double s0 = getn(L, S, "size0"), s = getn(L, S, "size");
+    if (s0 <= 0) return 1;
+    double k = s / s0;
+    return k < 0.05 ? 0.05 : k > 8 ? 8 : k;
+}
 // left, bottom, right, top in stage units
 void box(lua_State *L, int S, double b[4])
 {
@@ -450,10 +458,11 @@ void box(lua_State *L, int S, double b[4])
         return;
     }
     int c = lua_gettop(L);
-    double l = x - tup(L, c, 4) / kK, t = y + tup(L, c, 5) / kK;
+    double sc = scale(L, S) / kK;
+    double l = x - tup(L, c, 4) * sc, t = y + tup(L, c, 5) * sc;
     b[0] = l;
-    b[1] = t - tup(L, c, 3) / kK;
-    b[2] = l + tup(L, c, 2) / kK;
+    b[1] = t - tup(L, c, 3) * sc;
+    b[2] = l + tup(L, c, 2) * sc;
     b[3] = t;
     lua_pop(L, 1);
 }
@@ -874,17 +883,19 @@ void rect(int x, int y, int w, int h, uint32_t rgb)
     it.font = 0;
     it.str = 0;
 }
-void sprite(int i, int x, int y, bool mirror)
+void sprite(int i, int x, int y, bool mirror, double sc)
 {
     Runtime &R = *g_rt;
     const Runtime::Sprite *s = R.sprite(i);
     if (!s || R.nhud_ >= Runtime::kHudItems) return;
-    if (x >= 240 || y >= 135 || x + s->w <= 0 || y + s->h <= 0) return;
+    int w = (int)lround(s->w * sc), hh = (int)lround(s->h * sc);
+    if (w < 1 || hh < 1) return;
+    if (x >= 240 || y >= 135 || x + w <= 0 || y + hh <= 0) return;
     Runtime::HudItem &h = R.hud_[R.nhud_++];
     h.x = (int16_t)x;
     h.y = (int16_t)y;
-    h.w = (int16_t)s->w;
-    h.h = (int16_t)s->h;
+    h.w = (int16_t)w;
+    h.h = (int16_t)hh;
     h.kind = 2;
     h.font = mirror ? 1 : 0;
     h.str = (uint16_t)i;
@@ -909,11 +920,12 @@ void draw(lua_State *L)
         int S = lua_gettop(L);
         if (getb(L, S, "visible") && push_costume(L, S)) {
             int c = lua_gettop(L);
-            double w = tup(L, c, 2), cx = tup(L, c, 4), cy = tup(L, c, 5);
+            double sc = scale(L, S);
+            double w = tup(L, c, 2) * sc, cx = tup(L, c, 4) * sc, cy = tup(L, c, 5) * sc;
             lua_rawgetfield(L, S, "style");
             bool flip = lua_isstring(L, -1) && is(L, -1, "left-right") && getn(L, S, "dir") < 0;
             double x = kX0 + getn(L, S, "x") * kK, y = kY0 - getn(L, S, "y") * kK - cy;
-            sprite((int)tup(L, c, 6), (int)lround(x - (flip ? w - cx : cx)), (int)lround(y), flip);
+            sprite((int)tup(L, c, 6), (int)lround(x - (flip ? w - cx : cx)), (int)lround(y), flip, sc);
             lua_rawgetfield(L, S, "say");
             size_t n = 0;
             const char *say = lua_tolstring(L, -1, &n);

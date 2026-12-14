@@ -679,11 +679,14 @@ void Runtime::draw_overlays(uint16_t *rows, int y0, int y1)
             int ra = y0 > h.y ? y0 - h.y : 0, rb = h.y + h.h < y1 ? h.h : y1 - h.y;
             int ca = h.x < 0 ? -h.x : 0, cb = h.x + h.w > kW ? kW - h.x : h.w;
             bool mirror = h.font & 1;
+            // drawn at h.w x h.h: nearest pixel of the sprite (16.16 steps; 1:1 when the sizes match)
+            const uint32_t sx = ((uint32_t)s->w << 16) / (uint32_t)h.w, sy = ((uint32_t)s->h << 16) / (uint32_t)h.h;
             for (int r = ra; r < rb; ++r) {
-                const uint16_t *src = px + (size_t)r * s->w;
+                const uint16_t *src = px + (size_t)((r * sy) >> 16) * s->w;
                 uint16_t *dst = rows + (size_t)(h.y + r - y0) * kW + h.x;
                 for (int k = ca; k < cb; ++k) {
-                    uint16_t v = src[mirror ? s->w - 1 - k : k];
+                    int u = (int)((k * sx) >> 16);
+                    uint16_t v = src[mirror ? s->w - 1 - u : u];
                     if (v != key) dst[k] = v;
                 }
             }

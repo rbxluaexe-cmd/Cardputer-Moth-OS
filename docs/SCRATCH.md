@@ -12,7 +12,7 @@ switched on by `"scratch": true` in game.json) moves the sprites, runs the scrip
 - Hats: when green flag clicked, when key pressed, when I receive, when backdrop switches to.
 - Motion: move, turn, go to (x, y / random / a sprite), glide, point in direction, point towards, change/set x and y,
   if on edge bounce, set rotation style, x position, y position, direction.
-- Looks: say / think (with or without seconds), switch / next costume, switch / next backdrop, show, hide, go to
+- Looks: say / think (with or without seconds), set / change size, switch / next costume, switch / next backdrop, show, hide, go to
   front / back, go forward / backward layers, costume number or name, backdrop number or name.
 - Events: broadcast, broadcast and wait.
 - Control: wait, repeat, forever, if, if-else, wait until, repeat until, stop (all / this script / other scripts).
@@ -36,12 +36,12 @@ switched on by `"scratch": true` in game.json) moves the sprites, runs the scrip
 - The stage (480 × 360) is drawn at 180 × 135 pixels in the middle of the screen, with dark bars left and right.
 - **Backdrops are one colour each** (the average colour of the picture). A full-screen picture would need 48 KB, more
   than a game can have.
-- **Costumes keep their starting size**, and sprites do not turn on screen. "left-right" rotation flips them. The
-  direction still steers `move`.
+- Sprites do not turn on screen: "left-right" rotation flips them, and the direction still steers `move`.
+- Costumes are drawn once, at the sprite's starting size. "Set size" and "change size" work, but a sprite made
+  bigger than it started looks blocky (its pixels are scaled up).
 - If all the costumes together do not fit in the device's 40 KB for pictures, they are drawn smaller to fit, and
   Moth Link says so.
-- Sounds are not played. Graphic effects (colour, ghost and the rest) are ignored. "Change size" is remembered but
-  not drawn.
+- Sounds are not played. Graphic effects (colour, ghost and the rest) are ignored.
 - There is no mouse, so "when this sprite clicked" never runs, "mouse down?" is false and mouse x / y are 0.
 
 ## What cannot be converted
@@ -58,7 +58,7 @@ Moth Link stops and lists the sprite and the reason for each of these:
 
 A Scratch game gets the same script memory as any game: about 55 KB on Moth OS Lite and about 63 KB on the full
 Moth OS. The VM and the Scratch runtime use about 33 KB of that. The rest holds your blocks, sprites and
-variables, and each running script also needs its own small stack. Measured on the device (Moth OS Lite): the test project with 2 sprites, 5 scripts and a custom block
+variables, and each running script also needs its own small stack. Measured on the device (Moth OS Lite): the test project with 2 sprites, 6 scripts and a custom block
 peaks at 52 KB of the 55 KB budget. **Only small projects fit: on Lite, a couple of sprites and about five short scripts; the full Moth OS has about
 8 KB more.** A project
 that is too big stops with `Out of script memory`.

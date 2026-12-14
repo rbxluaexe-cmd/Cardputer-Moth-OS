@@ -396,7 +396,8 @@ int hud_rect(lua_State *L)
     return 0;
 }
 
-// hud.sprite(i, x, y [, mirror]): sprite i (0-based) of the game's sprite sheet, top-left corner at x, y.
+// hud.sprite(i, x, y [, mirror [, scale]]): sprite i (0-based) of the game's sprite sheet, top-left corner at x, y,
+// drawn scale times its size (nearest pixel, 0.1 to 8).
 int hud_sprite(lua_State *L)
 {
     Runtime &R = RT();
@@ -405,13 +406,18 @@ int hud_sprite(lua_State *L)
     if (!s) luaL_error(L, "no sprite %d (the sheet has %d)", i, R.nspr_);
     int x = clampi(luaL_checknumber(L, 2), -1000, 1000), y = clampi(luaL_checknumber(L, 3), -1000, 1000);
     bool mirror = lua_toboolean(L, 4);
+    double sc = luaL_optnumber(L, 5, 1.0);
+    sc = sc < 0.1 ? 0.1 : sc > 8 ? 8 : sc;
+    int w = (int)lround(s->w * sc), hh = (int)lround(s->h * sc);
+    if (w < 1) w = 1;
+    if (hh < 1) hh = 1;
     if (R.nhud_ >= Runtime::kHudItems) return 0;
-    if (x >= kW || y >= kH || x + s->w <= 0 || y + s->h <= 0) return 0;   // off screen
+    if (x >= kW || y >= kH || x + w <= 0 || y + hh <= 0) return 0;   // off screen
     Runtime::HudItem &h = R.hud_[R.nhud_++];
     h.x = (int16_t)x;
     h.y = (int16_t)y;
-    h.w = (int16_t)s->w;
-    h.h = (int16_t)s->h;
+    h.w = (int16_t)w;
+    h.h = (int16_t)hh;
     h.kind = 2;
     h.font = mirror ? 1 : 0;
     h.str = (uint16_t)i;

@@ -8,7 +8,7 @@ V["hits"] = 0
 L["log"] = {}
 
 -- Stage
-local STAGE = R.sprite({name = "Stage", stage = true, x = 0, y = 0, dir = 90, size = 100, visible = false, style = "all around", costume = 1, costumes = {}})
+local STAGE = R.sprite({name = "Stage", stage = true, x = 0, y = 0, dir = 90, size = 100, size0 = 100, visible = false, style = "all around", costume = 1, costumes = {}})
 R.stage = STAGE
 R.hat(STAGE, "flag", nil, function(S)
   V["score"] = 0
@@ -21,7 +21,7 @@ R.hat(STAGE, "flag", nil, function(S)
 end)
 
 -- Ball
-local S1 = R.sprite({name = "Ball", stage = false, x = 0, y = 0, dir = 90, size = 100, visible = true, style = "all around", costume = 1, costumes = {{"red", 15, 15, 7.5, 7.5, 0}, {"blue", 15, 15, 7.5, 7.5, 1}}})
+local S1 = R.sprite({name = "Ball", stage = false, x = 0, y = 0, dir = 90, size = 100, size0 = 100, visible = true, style = "all around", costume = 1, costumes = {{"red", 15, 15, 7.5, 7.5, 0}, {"blue", 15, 15, 7.5, 7.5, 1}}})
 S1.v["speed"] = 6
 local P1
 P1 = function(S, a1)
@@ -50,7 +50,10 @@ R.hat(S1, "msg", "hit", function(S)
 end)
 
 -- Paddle
-local S2 = R.sprite({name = "Paddle", stage = false, x = 0, y = -150, dir = 90, size = 100, visible = true, style = "left-right", costume = 1, costumes = {{"bar", 45, 6, 22.5, 3, 2}}})
+local S2 = R.sprite({name = "Paddle", stage = false, x = 0, y = -150, dir = 90, size = 100, size0 = 100, visible = true, style = "left-right", costume = 1, costumes = {{"bar", 45, 6, 22.5, 3, 2}}})
+R.hat(S2, "key", "up arrow", function(S)
+  S.size = 200
+end)
 R.hat(S2, "flag", nil, function(S)
   while true do
     if R.key("left arrow") then

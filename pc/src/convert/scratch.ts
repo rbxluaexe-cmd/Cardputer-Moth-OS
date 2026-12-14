@@ -6,7 +6,8 @@
 // show/hide, layers), control (wait, repeat, forever, if, wait until, repeat until, stop), sensing (keys, touching a
 // sprite or the edge, distance, timer, "of"), operators, variables, lists and custom blocks. Not supported (the
 // converter says so with the sprite's name): clones, pen, "ask and wait", touching a colour and the extensions.
-// Drawn differently: backdrops are one colour each, costumes keep their starting size and turn only left/right.
+// Drawn differently: backdrops are one colour each; sprites turn only left/right, and a sprite made bigger than its
+// starting size is scaled up pixel by pixel (the costumes are drawn once, at the starting size).
 import { encodeJsp, JSP_MAX_BYTES, JSP_MAX_SPRITES, type RgbaImage } from "./jsp.ts";
 import { luaString } from "./python.ts";
 import { readZip } from "./zip.ts";
@@ -48,11 +49,10 @@ const BOOLEAN_OPS = new Set([
 const QUIET = new Map<string, string>([
   ["looks_seteffectto", "graphic effects are not drawn"], ["looks_changeeffectby", "graphic effects are not drawn"],
   ["looks_cleargraphiceffects", "graphic effects are not drawn"],
-  ["looks_changesizeby", "sprites keep their starting size"], ["looks_setsizeto", "sprites keep their starting size"],
   ["sound_play", "sounds are not played"], ["sound_playuntildone", "sounds are not played"], ["sound_stopallsounds", "sounds are not played"],
   ["sound_seteffectto", "sounds are not played"], ["sound_changeeffectby", "sounds are not played"], ["sound_cleareffects", "sounds are not played"],
   ["sound_setvolumeto", "sounds are not played"], ["sound_changevolumeby", "sounds are not played"],
-  ["motion_setrotationstyle", ""], ["sensing_setdragmode", "dragging needs a mouse"],
+  ["motion_setrotationstyle", ""], ["looks_setsizeto", ""], ["looks_changesizeby", ""], ["sensing_setdragmode", "dragging needs a mouse"],
 ]);
 const NOT_SUPPORTED: Array<[RegExp, string]> = [
   [/^control_(create_clone_of|delete_this_clone|start_as_clone)/, "clones are not supported"],
@@ -94,7 +94,7 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
     emit("");
     emit(`-- ${where}`);
     emit(`local ${sv} = R.sprite({name = ${luaString(target.name)}, stage = ${target.isStage}, x = ${num(target.x ?? 0)}, y = ${num(target.y ?? 0)}, ` +
-      `dir = ${num(target.direction ?? 90)}, size = ${num(target.size ?? 100)}, visible = ${target.isStage ? false : target.visible !== false}, ` +
+      `dir = ${num(target.direction ?? 90)}, size = ${num(target.size ?? 100)}, size0 = ${num(target.size ?? 100)}, visible = ${target.isStage ? false : target.visible !== false}, ` +
       `style = ${luaString(target.rotationStyle ?? "all around")}, costume = ${(target.currentCostume ?? 0) + 1}, costumes = {${cl.join(", ")}}})`);
     if (target.isStage) emit(`R.stage = STAGE`);
     if (!target.isStage) {

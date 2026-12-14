@@ -57,6 +57,8 @@
       "isStage": false, "name": "Paddle",
       "variables": {}, "lists": {},
       "blocks": {
+        "z1": { "opcode": "event_whenkeypressed", "next": "z2", "parent": null, "inputs": {}, "fields": { "KEY_OPTION": ["up arrow", null] }, "topLevel": true },
+        "z2": { "opcode": "looks_setsizeto", "next": null, "parent": "z1", "inputs": { "SIZE": [1, [4, "200"]] }, "fields": {} },
         "p1": { "opcode": "event_whenflagclicked", "next": "p2", "parent": null, "inputs": {}, "fields": {}, "topLevel": true },
         "p2": { "opcode": "control_forever", "next": null, "parent": "p1", "inputs": { "SUBSTACK": [2, "p3"] }, "fields": {} },
         "p3": { "opcode": "control_if_else", "next": null, "parent": "p2", "inputs": { "CONDITION": [2, "p4"], "SUBSTACK": [2, "p6"], "SUBSTACK2": [2, "p7"] }, "fields": {} },
