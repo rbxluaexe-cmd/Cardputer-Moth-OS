@@ -41,12 +41,16 @@ static void specs(alarm_logic::Spec *out)
         out[i] = {s_a[i].used, s_a[i].enabled, s_a[i].hour, s_a[i].minute, (uint8_t)(s_a[i].days & 0x7F)};
 }
 
+// One buffer for load and save (each a static of its own cost 769 B of RAM twice). Both run on the UI task or under
+// the console's frame lock, never at the same time.
+static uint8_t s_blob[1 + sizeof(s_a)];
+
 static void save()
 {
-    static uint8_t blob[1 + sizeof(s_a)];
+    uint8_t *blob = s_blob;
     blob[0] = kBlobVersion;
     memcpy(blob + 1, s_a, sizeof s_a);
-    settings::set_blob("alarms", blob, sizeof blob);
+    settings::set_blob("alarms", blob, sizeof s_blob);
 }
 
 static void sanitize(Alarm &a)
@@ -64,8 +68,8 @@ static void sanitize(Alarm &a)
 void init()
 {
     memset(s_a, 0, sizeof s_a);
-    static uint8_t blob[1 + sizeof(s_a)];
-    if (settings::get_blob("alarms", blob, sizeof blob) && blob[0] == kBlobVersion) {
+    uint8_t *blob = s_blob;
+    if (settings::get_blob("alarms", blob, sizeof s_blob) && blob[0] == kBlobVersion) {
         memcpy(s_a, blob + 1, sizeof s_a);
         for (auto &a : s_a)
             if (a.used) sanitize(a);

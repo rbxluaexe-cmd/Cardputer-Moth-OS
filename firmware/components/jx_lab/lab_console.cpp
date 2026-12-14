@@ -44,9 +44,11 @@ void cmd_lab(int argc, char **argv)
         if (ms < 50) ms = 50;
         if (ms > 10000) ms = 10000;
         if (argc > 3) mic_set_gain(atoi(argv[3]));
+        // Console-only buffers come from the heap for the length of the command (a static cost 1 KB of RAM always).
+        int16_t *buf = (int16_t *)malloc(512 * sizeof(int16_t));
+        if (!buf) { reply("err no memory"); return; }
         esp_err_t e = mic_start(16000);
-        if (e != ESP_OK) { reply("err mic %s", esp_err_to_name(e)); return; }
-        static int16_t buf[512];
+        if (e != ESP_OK) { free(buf); reply("err mic %s", esp_err_to_name(e)); return; }
         mic_read(buf, 512, 100);  // settle: drop the first 32 ms
         double sum = 0, mean = 0;
         int peak = 0;
@@ -62,6 +64,7 @@ void cmd_lab(int argc, char **argv)
             total += n;
         }
         mic_stop();
+        free(buf);
         if (!total) { reply("err mic no samples"); return; }
         double rms = sqrt(sum / total);
         reply("ok samples=%u rms=%.1f (%.1f dBFS) peak=%d (%.1f dBFS) dc=%.1f", (unsigned)total, rms,
@@ -75,8 +78,7 @@ void cmd_lab(int argc, char **argv)
         const size_t N = 4096;
         int16_t *lr = (int16_t *)malloc(N * 4);
         if (!lr) { mic_stop(); reply("err no memory"); return; }
-        static int16_t junk[512];
-        mic_read(junk, 512, 100);
+        mic_read(lr, 512, 100);  // settle: drop the first 32 ms (lr is overwritten by the self-test below)
         uint8_t r[0x46] = {};
         for (int i = 0; i < 0x46; i++) hal::i2c_read_regs(hal::i2c_addr::ES8311, (uint8_t)i, &r[i], 1);  // no auto-increment
         char hx[0x46 * 3 + 1] = "";
@@ -135,7 +137,8 @@ void cmd_lab(int argc, char **argv)
             ble_stop();
             reply("ok heap=%u", (unsigned)esp_get_free_heap_size());
         } else {
-            static BleDev d[48];
+            BleDev *d = (BleDev *)malloc(48 * sizeof(BleDev));  // 2.5 KB, only for this command
+            if (!d) { reply("err no memory"); return; }
             int n = ble_results(d, 48);
             for (int i = 0; i < n; i++) {
                 const char *co = ble_company_name(d[i].company);
@@ -144,6 +147,7 @@ void cmd_lab(int argc, char **argv)
                       d[i].connectable ? " conn" : "", d[i].name[0] ? d[i].name : "-", d[i].seen, d[i].company,
                       co ? " " : "", co ? co : "");
             }
+            free(d);
             reply("ok state=%d devices=%d heap=%u", (int)ble_state(), n, (unsigned)esp_get_free_heap_size());
         }
     } else if (!strcmp(w, "grove") && argc >= 3) {

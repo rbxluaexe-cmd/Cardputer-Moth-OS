@@ -4,6 +4,7 @@
 #include "jx_boot.h"
 #include <string.h>
 #include "esp_log.h"
+#include "esp_pm.h"
 
 namespace jx::power {
 
@@ -13,11 +14,29 @@ static bool s_dimmed, s_screen_off;
 static const char *s_holds[8];
 static int32_t s_dim_s, s_sleep_s;
 
+static uint32_t s_cfg_ms;  // when dim_s / sleep_s were last read from NVS
+
+// Dynamic frequency scaling: 240 MHz while any task runs, 80 MHz while both cores sit in the idle task (FreeRTOS
+// holds a per-core lock outside idle, so drawing, games and audio decoding never run slower). No automatic light
+// sleep: it would stop the backlight PWM clock (visible flicker). APB stays at 80 MHz at both speeds on the S3, so
+// SPI, I2S, I2C and LEDC timings do not change.
+void cpu_normal()
+{
+    esp_pm_config_t pm = {};
+    pm.max_freq_mhz = 240;
+    pm.min_freq_mhz = 80;
+    pm.light_sleep_enable = false;
+    esp_err_t e = esp_pm_configure(&pm);
+    if (e != ESP_OK) ESP_LOGW(TAG, "esp_pm_configure: %s (CPU stays at its current speed)", esp_err_to_name(e));
+}
+
 void init()
 {
     s_dim_s = settings::get_i("dim_s", 30);
     s_sleep_s = settings::get_i("sleep_s", 120);
     s_last = hal::millis();
+    s_cfg_ms = s_last;
+    cpu_normal();
 }
 
 static int holds()
@@ -76,9 +95,13 @@ void tick()
     if ((int32_t)(key_t - s_last) > 0) s_last = key_t;
     if (holds() || sound::playing()) { s_last = now; return; }
     uint32_t idle = now - s_last;
-    // settings can change at runtime
-    s_dim_s = settings::get_i("dim_s", 30);
-    s_sleep_s = settings::get_i("sleep_s", 120);
+    // Settings can change at runtime, but tick() runs every frame and each NVS read is a flash read that briefly
+    // stalls both cores: re-read them once a second (the same pacing as clock.cpp's h24()).
+    if (now - s_cfg_ms >= 1000) {
+        s_cfg_ms = now;
+        s_dim_s = settings::get_i("dim_s", 30);
+        s_sleep_s = settings::get_i("sleep_s", 120);
+    }
     if (!s_dimmed && s_dim_s > 0 && idle > (uint32_t)s_dim_s * 1000) {
         s_dimmed = true;
         hal::backlight_set(14, 600);
