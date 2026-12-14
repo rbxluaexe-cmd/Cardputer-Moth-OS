@@ -14,8 +14,8 @@ It comes in two editions built from the same apps:
   - **SCHOOL**: calm and quiet. Paper look, thin line icons, soft motion, silent keys by default.
   - **STUDIO**: bold. Workbench look, chunky icons, snappy motion, for experiments, media, games and code.
 
-Both editions keep their settings and notes in the same places, so you can flash one over the other without losing
-them. Lite has about 10 KB less free memory than STUDIO (measured: every game and the Bluetooth scanner still run);
+Both editions keep their settings and notes in the same places, so you can flash one over the other with
+`tools\fw.ps1` without losing them. A release `.bin` keeps your notes but resets the settings (`docs/RELEASE.md`). Lite has about 10 KB less free memory than STUDIO (measured: every game and the Bluetooth scanner still run);
 USB drive mode exists only in the dual-boot edition for now.
 
 Status: **all 7 phases run on the device** (dual boot, school apps, file transfer, media player, hardware
@@ -52,8 +52,10 @@ Alarm, timer and reminder share one ring screen, and the device wakes from deep 
 ## PC app: Moth Link (phase 3)
 
 Released installers go on the project's GitHub Releases page; to build them yourself see `AGENTS.md`:
-`Moth-Link-setup.exe` (Windows, installs for your user only, no admin needed) and `Moth-Link.AppImage` (Linux:
-`chmod +x Moth-Link.AppImage`, then run it; your user needs to be in the `dialout` group for the serial port).
+`Moth-Link-setup-<version>.exe` (Windows, installs for your user only, no admin needed) and
+`Moth-Link-<version>.AppImage` (Linux: `chmod +x Moth-Link-<version>.AppImage`, then run it; your user needs to be in
+the `dialout` group for the serial port). Each release also has both firmware editions as one `.bin` to flash at
+`0x0`; how to flash them and what they keep is in `docs/RELEASE.md`.
 
 - **Connect**: plug the Cardputer in, pick its port (only USB ports are listed) and Connect. Shows system, version,
   battery, storage and the time.
