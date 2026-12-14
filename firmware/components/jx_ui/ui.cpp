@@ -351,21 +351,29 @@ bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms)
             case Transition::Slide: {
                 // push: new slides in from the right, old drifts left (parallax); pop mirrors it.
                 int W = 240;
+                // Screens draw on the background without filling it, so the screen on top gets fresh background
+                // under it first: otherwise the one below shows through it (the old menu over the new screen).
                 if (!s_tr_back) {
+                    int x = (int)(W * (1 - p));
                     draw_stack_top(c, s_from, (int)(-W * 0.35f * p), 0);
                     c.darken({0, 0, 240, 135}, (uint8_t)(90 * p));
-                    draw_stack_top(c, cur, (int)(W * (1 - p)), 0);
+                    draw_bg(c, {(int16_t)x, 0, (int16_t)(W - x), 135}, now_ms);
+                    draw_stack_top(c, cur, x, 0);
                 } else {
+                    int x = (int)(W * p);
                     draw_stack_top(c, cur, (int)(-W * 0.35f * (1 - p)), 0);
                     c.darken({0, 0, 240, 135}, (uint8_t)(90 * (1 - p)));
-                    draw_stack_top(c, s_from, (int)(W * p), 0);
+                    draw_bg(c, {(int16_t)x, 0, (int16_t)(W - x), 135}, now_ms);
+                    draw_stack_top(c, s_from, x, 0);
                 }
                 break;
             }
             case Transition::SlideUp: {
                 int H = 135;
-                if (!s_tr_back) { draw_stack_top(c, s_from, 0, 0); draw_stack_top(c, cur, 0, (int)(H * (1 - p))); }
-                else { draw_stack_top(c, cur, 0, 0); draw_stack_top(c, s_from, 0, (int)(H * p)); }
+                int y = (int)(H * (s_tr_back ? p : 1 - p));
+                draw_stack_top(c, s_tr_back ? cur : s_from, 0, 0);
+                draw_bg(c, {0, (int16_t)y, 240, (int16_t)(H - y)}, now_ms);
+                draw_stack_top(c, s_tr_back ? s_from : cur, 0, y);
                 break;
             }
             default: {  // Fade / Zoom: dip through the background
