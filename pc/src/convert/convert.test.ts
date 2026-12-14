@@ -262,3 +262,13 @@ test("micro:bit: from random / time / music / math import name calls the module'
   assert.equal(star.ok, false);
   assert.match(star.problems[0].message, /import random/);
 });
+
+test("micro:bit: a for loop's variable keeps its last value after the loop; range(a, b, +2) stops before b", () => {
+  const r = convertMicrobit("for i in range(5):\n    pass\nprint(i)\nfor k in range(0, 10, +2):\n    pass\nfor j, x in enumerate([7]):\n    pass\n");
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  const l = r.main.split("\n");
+  assert.match(l[0], /for __f1 = 0, \(5\) - 1 do i = __f1; __loop\(\);/); // was "for i = ...": i is nil after the loop
+  assert.match(l[3], /for __f2 = 0, \(10\) - 1, 2 do k = __f2;/);         // was "(10) + 1": ran k = 10 too
+  assert.match(l[5], /for __f3, __g3 in __enumerate\(.*\) do j = __f3; x = __g3;/);
+  assert.match(l[0], /local i, k, j, x;/);
+});

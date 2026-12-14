@@ -799,6 +799,8 @@ export class Emitter {
   defs = new Map<string, string[]>(); // user functions -> parameter names (keyword arguments)
   /** from random import randint: randint -> random.randint (names the program never assigns) */
   aliases = new Map<string, string>();
+  /** for loops so far (each gets its own hidden loop variables) */
+  private loops = 0;
   private scope: Scope = { locals: new Set(), globals: new Set(), isModule: true };
   d: Dialect;
   constructor(d: Dialect) {
@@ -1105,22 +1107,27 @@ export class Emitter {
       case "for": {
         const it = s.iter;
         const names = s.targets.map(luaName);
+        // Luau's loop variables live only inside the loop; Python's stay set after it. The loop runs on hidden
+        // names and copies them into the program's variables first thing in each pass.
+        const n = ++this.loops;
+        const hidden = names.map((_, k) => `__${"fg"[k] ?? "h"}${n}`);
+        const copy = names.map((nm, k) => `${nm} = ${hidden[k]};`).join(" ");
         const callee = it.t === "call" ? this.dotted(it.f) : null;
         if (callee === "range" && names.length === 1 && it.t === "call" && it.args.length >= 1 && it.args.length <= 3 && !it.kw.length) {
           const a = it.args.length === 1 ? "0" : this.ex(it.args[0]);
           const b = this.ex(it.args.length === 1 ? it.args[0] : it.args[1]);
           const st = it.args[2];
-          if (!st) this.put(s.line, `for ${names[0]} = ${a}, (${b}) - 1 do __loop();`);
+          if (!st) this.put(s.line, `for ${hidden[0]} = ${a}, (${b}) - 1 do ${copy} __loop();`);
           else if (this.isNumLit(st)) {
-            const neg = st.t === "unary";
-            this.put(s.line, `for ${names[0]} = ${a}, (${b}) ${neg ? "+" : "-"} 1, ${this.ex(st)} do __loop();`);
-          } else this.put(s.line, `for ${names[0]} in __iter_of(range(${a}, ${b}, ${this.ex(st)})) do __loop();`);
+            const neg = st.t === "unary" && st.op === "-";
+            this.put(s.line, `for ${hidden[0]} = ${a}, (${b}) ${neg ? "+" : "-"} 1, ${this.ex(st)} do ${copy} __loop();`);
+          } else this.put(s.line, `for ${hidden[0]} in __iter_of(range(${a}, ${b}, ${this.ex(st)})) do ${copy} __loop();`);
         } else if (callee === "enumerate" && it.t === "call") {
           if (names.length !== 2) throw new PyError(s.line, "enumerate() needs two names: for i, x in enumerate(...)");
-          this.put(s.line, `for ${names.join(", ")} in __enumerate(${it.args.map((a) => this.ex(a)).join(", ")}) do __loop();`);
+          this.put(s.line, `for ${hidden.join(", ")} in __enumerate(${it.args.map((a) => this.ex(a)).join(", ")}) do ${copy} __loop();`);
         } else {
           if (names.length !== 1) throw new PyError(s.line, "only enumerate() can give two loop names");
-          this.put(s.line, `for ${names[0]} in __iter_of(${this.ex(it)}) do __loop();`);
+          this.put(s.line, `for ${hidden[0]} in __iter_of(${this.ex(it)}) do ${copy} __loop();`);
         }
         this.stmts(s.body);
         this.put(s.end, "end");
