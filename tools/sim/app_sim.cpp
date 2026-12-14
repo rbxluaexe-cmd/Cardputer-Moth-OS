@@ -7,6 +7,7 @@
 //   novalid                   clock not set (as after a flat battery)
 //   home                      push a home carousel (ENTER launches the app with a slide); after "open"
 //   fullscreen fade|slide     push a full-screen test screen (no status bar); ESC leaves it the same way
+//   dialog Title | message | OK [| Cancel]   push a message box (\n in the message = a line break)
 //   trace name / trace off    save every drawn frame (the panel, see panel_push) to out/trace_name_NNN.png
 //   nosd                      no microSD card
 //   face school|studio        theme (default school)
@@ -523,6 +524,18 @@ int main(int argc, char **argv)
         else if (cmd == "shot") { run(350); save_shot(arg); }
         else if (cmd == "shotnow") save_shot(arg);
         else if (cmd == "home") push(new Home(), Transition::None);
+        else if (cmd == "dialog") {  // dialog Title | message | Button [| Button ...]: any message box, as an app shows it
+            auto v = split_bar(arg);
+            for (auto &f : v) {  // \n in the message = a line break
+                size_t q;
+                while ((q = f.find("\\n")) != std::string::npos) f.replace(q, 2, "\n");
+            }
+            const char *b[3] = {"OK", nullptr, nullptr};
+            int nb = 0;
+            for (size_t i = 2; i < v.size() && nb < 3; i++) b[nb++] = v[i].c_str();
+            push(new DialogScreen(v.size() > 0 ? v[0].c_str() : "", v.size() > 1 ? v[1].c_str() : "", b, nb ? nb : 1,
+                                  nullptr, nullptr, 0), Transition::None);
+        }
         else if (cmd == "fullscreen") {
             Transition t = arg == "slide" ? Transition::Slide : arg == "slideup" ? Transition::SlideUp : Transition::Fade;
             push(new FullTest(t), t);
