@@ -8,7 +8,7 @@
 // converter says so with the sprite's name): clones, pen, "ask and wait", touching a colour and the extensions.
 // Drawn differently: backdrops are one colour each; sprites turn only left/right, and a sprite made bigger than its
 // starting size is scaled up pixel by pixel (the costumes are drawn once, at the starting size).
-import { encodeJsp, JSP_MAX_BYTES, JSP_MAX_SPRITES, type RgbaImage } from "./jsp.ts";
+import { encodeJsp, JSP_MAX_BYTES, SPRITE_MAX_H, SPRITE_MAX_W, JSP_MAX_SPRITES, type RgbaImage } from "./jsp.ts";
 import { luaString } from "./python.ts";
 import { readZip } from "./zip.ts";
 
@@ -523,6 +523,7 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
   let shrink = 1;
   let images: RgbaImage[] = [];
   let infos = new Map<string, CostumeInfo[]>();
+  const tooBig = new Set<string>();
   for (let attempt = 0; attempt < 4; attempt++) {
     images = [];
     infos = new Map();
@@ -536,8 +537,25 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
           continue;
         }
         const res = c.dataFormat === "svg" ? 1 : positive(c.bitmapResolution, 1);
-        const scale = (STAGE_SCALE * (positive(sp.size, 100) / 100) * shrink) / res;
-        const img = await rasterize(data, c.dataFormat, scale);
+        let scale = (STAGE_SCALE * (positive(sp.size, 100) / 100) * shrink) / res;
+        let img: RgbaImage | null = null;
+        try {
+          // a costume bigger than a device sprite (480 x 270 pixels) is drawn smaller until it fits
+          for (let t = 0; t < 6; t++) {
+            img = await rasterize(data, c.dataFormat, scale);
+            if (img.w <= SPRITE_MAX_W && img.h <= SPRITE_MAX_H) break;
+            scale *= Math.min(SPRITE_MAX_W / img.w, SPRITE_MAX_H / img.h) * 0.98;
+            img = null;
+            tooBig.add(sp.name);
+          }
+        } catch (e) {
+          problems.push({ where: sp.name, message: `the costume "${c.name}" could not be drawn (${(e as Error)?.message || "not a picture this app can read"})` });
+          continue;
+        }
+        if (!img) {
+          problems.push({ where: sp.name, message: `the costume "${c.name}" is too big to draw` });
+          continue;
+        }
         list.push({ index: images.length, w: img.w, h: img.h, cx: c.rotationCenterX * scale, cy: c.rotationCenterY * scale });
         images.push(img);
       }
@@ -550,6 +568,7 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
     shrink *= Math.sqrt(JSP_MAX_BYTES / size) * 0.95;
     if (attempt === 3) return fail("The costumes do not fit in the device's 40 KB for sprites, even shrunk");
   }
+  if (tooBig.size) warnings.push(`some costumes are bigger than the screen and were drawn smaller (${[...tooBig].join(", ")})`);
   if (shrink < 1) warnings.push(`the costumes were drawn at ${Math.round(shrink * 100)}% to fit the device's 40 KB for sprites`);
   if (!images.length) images.push({ w: 1, h: 1, rgba: new Uint8Array(4) });
 
@@ -560,8 +579,11 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
     let col = 0xffffff;
     if (data) {
       const res = c.dataFormat === "svg" ? 1 : positive(c.bitmapResolution, 1);
-      const img = await rasterize(data, c.dataFormat, 24 / 480 / res);
-      col = average(img);
+      try {
+        col = average(await rasterize(data, c.dataFormat, 24 / 480 / res));
+      } catch {
+        warnings.push(`the backdrop "${c.name}" could not be drawn: it is shown white`);
+      }
     }
     colours.push(col);
   }

@@ -6,6 +6,9 @@
 export const JSP_MAX_SPRITES = 128;
 export const JSP_MAX_BYTES = 40 * 1024;
 export const JSP_TRANSPARENT = 0xf81f;
+/** the biggest sprite the device draws (game_rt.h) */
+export const SPRITE_MAX_W = 480;
+export const SPRITE_MAX_H = 270;
 
 export interface RgbaImage {
   w: number;
@@ -29,7 +32,7 @@ export function encodeJsp(images: RgbaImage[]): Uint8Array {
   dv.setUint16(4, images.length, true);
   let off = 8 + images.length * 8;
   images.forEach((im, i) => {
-    if (im.w < 1 || im.h < 1 || im.w > 480 || im.h > 270) throw new Error(`Sprite ${i} is ${im.w} x ${im.h}: 1 to 480 x 270 pixels`);
+    if (im.w < 1 || im.h < 1 || im.w > SPRITE_MAX_W || im.h > SPRITE_MAX_H) throw new Error(`Sprite ${i} is ${im.w} x ${im.h}: 1 to ${SPRITE_MAX_W} x ${SPRITE_MAX_H} pixels`);
     dv.setUint16(8 + i * 8, im.w, true);
     dv.setUint16(10 + i * 8, im.h, true);
     dv.setUint32(12 + i * 8, off, true);

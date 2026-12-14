@@ -228,3 +228,15 @@ test("scratch: a line break in a sprite name or the title cannot add code to mai
   assert.ok(!/^R\.stopall\(\)|^error/m.test(r.main), r.main);
   assert.match(r.main, /^-- Ball R\.stopall\(\)$/m);
 });
+
+test("scratch: a costume wider than a device sprite is drawn smaller; one that cannot be decoded is named", async () => {
+  const wide = assets().map(([n, b]): [string, Uint8Array] => (n === "c2.svg" ? [n, enc.encode('{"w":2000,"h":16,"c":[240,240,240]}')] : [n, b]));
+  const r = await importSb3(writeZipStore([["project.json", fixture()], ...wide]), fakeRaster);
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.ok(r.warnings.some((w) => /bigger than the screen/.test(w)), r.warnings.join("; "));
+  assert.equal(new DataView(r.sheet.buffer).getUint16(8 + 2 * 8, true) <= 480, true); // third sprite's width
+  const broken = assets().map(([n, b]): [string, Uint8Array] => (n === "c0.svg" ? [n, enc.encode("not a picture")] : [n, b]));
+  const r2 = await importSb3(writeZipStore([["project.json", fixture()], ...broken]), fakeRaster);
+  assert.equal(r2.ok, false);
+  assert.match(r2.problems[0].message, /the costume "red" could not be drawn/);
+});
