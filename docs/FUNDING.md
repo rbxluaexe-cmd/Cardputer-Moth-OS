@@ -6,7 +6,8 @@ Moth OS is free software (AGPL-3.0). Donations never unlock features: every buil
 1. Create the account(s) on the platforms you want (the maintainer does this; nothing is created automatically).
 2. Uncomment and fill in the matching lines in `.github/FUNDING.yml`. GitHub then shows a **Sponsor** button on the
    repository page with a link for each platform.
-3. Replace the placeholder links in the README's "Support the project" section with the same accounts.
+3. The README's "Support the project" section points to the Sponsor button, so it needs no change. Add direct links
+   there only if you want them.
 
 | Platform | Good for | `FUNDING.yml` key |
 |---|---|---|
