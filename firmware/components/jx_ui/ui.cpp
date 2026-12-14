@@ -1,4 +1,5 @@
 #include "jx_ui.h"
+#include "jx_icons.h"
 #include <math.h>
 #include <string.h>
 
@@ -232,16 +233,15 @@ void draw_status_bar(Canvas &c, Rect r)
     x -= Canvas::textWidth(f, pct) + 4;
     c.text(f, x, ty, pct, th.text_dim);
     float cy = r.y + r.h / 2.0f;
-    if (st.alarm) {  // small bell
-        x -= 12;
-        c.fillCircle(x + 5, cy - 0.5f, 3.5f, th.text_dim);
-        c.fillRect(x + 1, (int)cy, 9, 2, th.text_dim);
-        c.fillCircle(x + 5, cy + 3, 1.2f, th.text_dim);
+    // Indicators use the shared icon set (same shapes as the apps), in the theme's style, on whole pixels.
+    float icy = (float)(int)cy;
+    if (st.alarm) {  // bell
+        x -= 15;
+        icon(c, IconId::Alarm, x + 6.0f, icy, 12.0f, th.text_dim, th.icons, 0, th.bg);
     }
-    if (st.timer) {  // small hourglass: the countdown timer is running
-        x -= 11;
-        c.fillTriangle(x + 1, cy - 4.5f, x + 9, cy - 4.5f, x + 5, cy, th.text_dim);
-        c.fillTriangle(x + 5, cy, x + 1, cy + 4.5f, x + 9, cy + 4.5f, th.text_dim);
+    if (st.timer) {  // hourglass: the countdown timer is running
+        x -= 13;
+        icon(c, IconId::Timer, x + 6.0f, icy, 12.0f, th.text_dim, th.icons, 0, th.bg);
     }
     if (st.wifi) {  // three arcs
         x -= 13;
@@ -321,14 +321,21 @@ void feed(const KeyEvent &k)
     s_dirty = true;
 }
 
+void advance(uint32_t dt_ms, uint32_t now_ms)
+{
+    s_now = now_ms;
+    flush_dead();
+    if (!s_theme || !s_depth || !dt_ms) return;
+    if (top()) top()->update(dt_ms);
+    if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
+}
+
 bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms)
 {
     s_now = now_ms;
     if (key) feed(*key);
-    flush_dead();
+    advance(dt_ms, now_ms);
     if (!s_theme || !s_depth) return false;
-    if (top()) top()->update(dt_ms);
-    if (s_tr != Transition::None && !s_tr_t.step(dt_ms)) finish_transition();
     if (!needs_frame()) return false;
     s_dirty = false;
 

@@ -95,6 +95,11 @@ bool needs_frame();                     // something is animating or invalid
 // Handle one key without drawing (the device loop feeds every queued key, then draws one frame).
 void feed(const KeyEvent &k);
 
+// Advance screens and transitions by dt without drawing. The device loop calls this with the time that passed
+// while it slept BEFORE it feeds new keys: otherwise an animation a key starts would be stepped by the whole idle
+// gap (up to a second) in its first frame and jump straight to its end.
+void advance(uint32_t dt_ms, uint32_t now_ms);
+
 // One UI step: feed a key (or nullptr), advance animations by dt, draw if needed.
 // Returns true if the canvas was redrawn. Used by the device loop and the simulator.
 bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms);

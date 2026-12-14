@@ -43,6 +43,11 @@ uint16_t *framebuffer();
 // Push rows [y0, y1) of the framebuffer. Returns as soon as the DMA is queued.
 void display_push_rows(int y0, int y1);
 void display_wait();                 // wait until pushes are done (call before drawing again)
+// Push only the rows in [y0, y1) whose pixels changed since the last push (a per-row hash, 540 bytes of RAM).
+// A list move or the clock tick then sends a few rows instead of the whole 13.5 ms frame. Any other push
+// (display_push_rows / display_push_buf) forgets the hashes, so the next call pushes everything again.
+// Returns the number of rows sent.
+int display_push_changed(int y0, int y1);
 // Push rows [y0, y1) of the panel from any DMA-capable internal buffer (pixel (x, y) at rows[(y - y0) * W + x],
 // byte-swapped like the framebuffer). Phase 6 game runtime: it renders the screen in bands into a small ping-pong
 // buffer. Note (esp_lcd): queuing a push first waits for the previous one to finish, so when this returns, the
