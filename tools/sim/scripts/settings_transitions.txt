@@ -1,0 +1,39 @@
+# Settings: every kind of screen change, frame by frame (trace = every pushed frame to out/trace_<name>_NNN.png).
+# The run fails if any frame would leave stale rows on the panel (the device pushes only changed rows).
+face studio
+open
+shot home
+trace s_open_display
+key DOWN x2
+key ENTER
+wait 400
+trace s_back
+key ESC
+wait 400
+trace s_about
+key DOWN x4
+key ENTER
+wait 400
+shot about
+trace s_about_back
+key ESC
+wait 400
+trace s_close
+key ESC
+wait 400
+trace s_reopen
+open
+wait 400
+trace fs_fade_in
+fullscreen fade
+wait 400
+trace fs_fade_out
+key ESC
+wait 400
+trace fs_slide_in
+fullscreen slide
+wait 400
+trace fs_slide_out
+key ESC
+wait 400
+trace off
