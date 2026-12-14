@@ -145,7 +145,9 @@ int f_rand(lua_State *L)
     if (a > b) { double t = a; a = b; b = t; }
     char b1[40], b2[40];
     bool ints = a == floor(a) && b == floor(b) && !strchr(str(L, 1, b1, sizeof b1), '.') && !strchr(str(L, 2, b2, sizeof b2), '.');
-    if (ints) lua_pushnumber(L, a + (double)(rnd() % (uint32_t)(b - a + 1)));
+    double span = b - a + 1;   // more than 32 bits (or infinite) cannot go through a uint32_t: % 0 / overflow
+    if (ints && span <= 4294967295.0) lua_pushnumber(L, a + (double)(rnd() % (uint32_t)span));
+    else if (ints) lua_pushnumber(L, fmin(b, floor(a + rnd01() * span)));
     else lua_pushnumber(L, a + rnd01() * (b - a));
     return 1;
 }
