@@ -85,3 +85,13 @@ endif()
 include(${CMAKE_CURRENT_LIST_DIR}/luau.cmake OPTIONAL)
 include(${CMAKE_CURRENT_LIST_DIR}/gfx3d.cmake OPTIONAL)
 include(${CMAKE_CURRENT_LIST_DIR}/games.cmake OPTIONAL)
+
+# Boot screen preview (Moth logo splash and boot log): tools/sim/out/splash_*.png
+add_executable(splash_preview splash_preview.cpp png.cpp ${JX_COMPONENTS}/jx_shell/moth_logo.cpp)
+target_include_directories(splash_preview PRIVATE ${JX_COMPONENTS}/jx_shell/include)
+target_link_libraries(splash_preview PRIVATE jx_ui jx_gfx jx_assets)
+target_compile_definitions(splash_preview PRIVATE _CRT_SECURE_NO_WARNINGS SIM_OUT_DIR="${CMAKE_CURRENT_LIST_DIR}/out")
+
+# Host tests of the moth.conf / theme parser
+add_executable(userconf_test userconf_test.cpp ${JX_COMPONENTS}/jx_core/userconf.cpp)
+target_include_directories(userconf_test PRIVATE ${JX_COMPONENTS}/jx_core/include)
