@@ -9,6 +9,7 @@
 //   fullscreen fade|slide     push a full-screen test screen (no status bar); ESC leaves it the same way
 //   dialog Title | message | OK [| Cancel]   push a message box (\n in the message = a line break)
 //   trace name / trace off    save every drawn frame (the panel, see panel_push) to out/trace_name_NNN.png
+//   frames [max]              print the frames drawn since the last "frames" (fails if more than max)
 //   nosd                      no microSD card
 //   face school|studio        theme (default school)
 //   open                      push the app (required; everything before it is setup)

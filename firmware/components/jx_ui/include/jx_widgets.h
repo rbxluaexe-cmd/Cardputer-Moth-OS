@@ -174,6 +174,7 @@ private:
 // The whole message is always shown: it word-wraps (with a smaller font and a wider box if that is what it takes)
 // and, when it is still taller than the screen, scrolls with Up/Down beside a scroll bar. Left/Right/Tab then pick
 // the button (with a short message Up/Down pick it too, as before).
+// An overlong title scrolls (marquee) and button labels fade at the edge: nothing ends in "...".
 // ------------------------------------------------------------------------------------------
 class DialogScreen : public Screen {
 public:
