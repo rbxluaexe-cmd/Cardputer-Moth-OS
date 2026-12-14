@@ -102,13 +102,17 @@ Screen *make_home() { return new Home(); }
 // screen labels, any case ("notes", "night clock"); "home" or an unknown name stays on the home screen.
 void open_start_app()
 {
-    static const char *const kNames[Count] = {"notes", "calculator", "timer", "timetable", "reminders", "media",
-                                              "files", "games", "code", "3d", "lab", "alarms", "night clock", "settings"};
+    // name -> app pairs, not an array indexed by App: a new home app must not shift or overrun the names (with the
+    // Remote app from #7 the old kNames[Count] read a null name: a boot loop on every start)
+    static const struct { const char *name; App app; } kNames[] = {
+        {"notes", Notes}, {"calculator", Calc}, {"timer", Timer}, {"timetable", Timetable}, {"reminders", Reminders},
+        {"media", Media}, {"files", Files}, {"games", Games}, {"code", Code}, {"3d", World3d}, {"lab", Lab},
+        {"alarms", Alarms}, {"night clock", Night}, {"settings", Settings}};
     char want[16];
     settings::get_s("start_app", want, sizeof want, "home");
     if (ui::depth() != 1) return;  // something rings: leave it alone
-    for (int i = 0; i < Count; i++)
-        if (!strcasecmp(want, kNames[i])) { Home::open_app(i); return; }
+    for (const auto &n : kNames)
+        if (!strcasecmp(want, n.name)) { Home::open_app(n.app); return; }
 }
 
 }  // namespace
