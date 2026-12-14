@@ -29,6 +29,107 @@ void colour_text(uint32_t rgb, char *out, size_t cap)
     snprintf(out, cap, "#%06lX", (unsigned long)rgb);  // set from moth.conf
 }
 
+// One status-light colour: a preset, or R/G/B 0..255 with the arrows or typed digits. The light shows it live.
+class ColourEdit : public Screen {
+public:
+    ColourEdit(led::Colour c) : c_(c), rgb_(led::colour(c)) { led::preview(rgb_); }
+    ~ColourEdit() override { led::preview_end(); }
+    const char *title() const override { return led::colour_name(c_); }
+    void enter() override { led::preview(rgb_); }
+    bool key(const KeyEvent &e) override
+    {
+        if (!e.down()) return false;
+        if (row_ > 0 && e.ch >= '0' && e.ch <= '9' && !(e.mods & (MOD_CTRL | MOD_ALT | MOD_OPT))) {
+            int v = typed_ ? get(row_) * 10 + (e.ch - '0') : e.ch - '0';
+            if (v > 255) v = e.ch - '0';  // a fourth digit starts over
+            typed_ = true;
+            put(row_, v);
+            return true;
+        }
+        Nav n = nav_of(e);
+        typed_ = false;
+        if (n == Nav::Up || n == Nav::Down) {
+            row_ = (row_ + (n == Nav::Up ? 4 - 1 : 1)) % 4;
+            sound::blip(sound::Blip::Move);
+        } else if (n == Nav::Left || n == Nav::Right) {
+            int dir = n == Nav::Right ? 1 : -1;
+            if (row_ == 0) {
+                int k = -1;
+                for (int p = 0; p < kNPal; p++) if (kPalette[p].rgb == rgb_) k = p;
+                k = k < 0 ? (dir > 0 ? 0 : kNPal - 1) : (k + (dir > 0 ? 1 : kNPal - 1)) % kNPal;
+                rgb_ = kPalette[k].rgb;
+                led::preview(rgb_);
+            } else {
+                // Held arrows speed up: 1 per press, 8 per repeat.
+                put(row_, clampi(get(row_) + dir * ((e.flags & KF_REPEAT) ? 8 : 1), 0, 255));
+            }
+            sound::blip(sound::Blip::Move);
+        } else if (n == Nav::Ok) {
+            settings::set_i(led::colour_key(c_), (int32_t)rgb_);
+            led::reload();
+            sound::blip(sound::Blip::Select);
+            ui::toast("Saved");
+            ui::pop();
+        } else if (n == Nav::Back || n == Nav::Home) {
+            ui::pop();
+        } else {
+            return false;
+        }
+        invalidate();
+        return true;
+    }
+    void draw(Canvas &c, Rect a) override
+    {
+        const Theme &th = theme();
+        const Font &f = *th.f_small;
+        c.clear(th.bg);
+        int hint_y = a.y + a.h - f.line_height - 3;
+        int top = a.y + 4, body = hint_y - 3 - top, rh = body / 4;
+        // Swatch on the left, rows on the right.
+        int sw = 60;
+        c.fillRoundRect(a.x + 8, top, sw, rh * 4 - 2, th.radius + 2, rgb_ ? hex(rgb_) : th.bg2);
+        c.roundRect(a.x + 8, top, sw, rh * 4 - 2, th.radius + 2, th.line);
+        if (!rgb_) c.text(f, a.x + 8 + sw / 2, top + rh * 2 - f.line_height / 2, "Off", th.text_dim, Align::Center);
+        int x = a.x + sw + 18, w = a.x + a.w - 10 - x;
+        static const char *const kLbl[] = {"Preset", "Red", "Green", "Blue"};
+        static const Color kBar[] = {0, rgb(255, 60, 60), rgb(60, 220, 60), rgb(70, 110, 255)};
+        for (int r = 0; r < 4; r++) {
+            int y = top + r * rh;
+            bool on = r == row_;
+            if (on) c.fillRoundRect(x - 5, y, w + 10, rh - 2, th.radius, th.surface);
+            int ty = r == 0 ? y + (rh - 2 - f.line_height) / 2 : y + 1;
+            c.text(f, x, ty, kLbl[r], on ? th.text : th.text_dim);
+            char v[16];
+            if (r == 0) {
+                const char *nm = "Custom";
+                for (const auto &p : kPalette) if (p.rgb == rgb_) nm = p.name;
+                snprintf(v, sizeof v, "< %s >", nm);
+            } else {
+                snprintf(v, sizeof v, "%d", get(r));
+                int by = y + rh - 7, val = get(r);
+                c.fillRoundRect(x, by, w, 3, 1, th.bg2);
+                if (val) c.fillRoundRect(x, by, 3 + (w - 3) * val / 255, 3, 1, kBar[r]);
+            }
+            c.text(f, x + w, ty, v, on ? th.accent : th.text, Align::Right);
+        }
+        c.textFit(f, a.x + 8, hint_y, a.w - 16,
+                  row_ ? "Arrows or type 0-255, Enter saves" : "Arrows pick, Enter saves, Esc back", th.text_dim);
+    }
+
+private:
+    int get(int r) const { return (int)(rgb_ >> (8 * (3 - r))) & 0xFF; }
+    void put(int r, int v)
+    {
+        int sh = 8 * (3 - r);
+        rgb_ = (rgb_ & ~(0xFFu << sh)) | ((uint32_t)v << sh);
+        led::preview(rgb_);
+    }
+    led::Colour c_;
+    uint32_t rgb_;
+    int row_ = 0;
+    bool typed_ = false;
+};
+
 class LedSettings : public ListScreen {
 public:
     LedSettings() : ListScreen("Status light", 12)
@@ -47,6 +148,8 @@ public:
                     led::pulse(led::Event::Error);  // three blinks: easy to see
                     return;
                 }
+                for (int c = 0; c < (int)led::Colour::Count; c++)
+                    if (i == s->i_col_[c]) { ui::push(new ColourEdit((led::Colour)c)); return; }
                 s->adjust(i, +1);
             },
             [](void *ctx, int i, bool on) {
@@ -59,7 +162,35 @@ public:
             [](void *ctx, int i, int dir) { ((LedSettings *)ctx)->adjust(i, dir); });
     }
 
+    ~LedSettings() override { led::preview_end(); }
+    // Hovering a colour shows it on the light; anything else lets the light go back to normal.
+    void update(uint32_t dt) override
+    {
+        ListScreen::update(dt);
+        int c = hovered();
+        if (c != shown_) {
+            shown_ = c;
+            if (c >= 0) led::preview(led::colour((led::Colour)c));
+            else led::preview_end();
+        }
+    }
+    void enter() override { ListScreen::enter(); shown_ = -2; refresh(); }
+    void leave() override { ListScreen::leave(); led::preview_end(); shown_ = -2; }
+    bool animating() const override { return ListScreen::animating() || hovered() != shown_; }
+    bool key(const KeyEvent &e) override
+    {
+        bool r = ListScreen::key(e);
+        if (hovered() != shown_) invalidate();  // update() runs next frame
+        return r;
+    }
+
 private:
+    int hovered() const
+    {
+        for (int c = 0; c < (int)led::Colour::Count; c++) if (selected() == i_col_[c]) return c;
+        return -1;
+    }
+    int shown_ = -2;
     void adjust(int i, int dir)
     {
         if (i == i_bri_) {
@@ -82,10 +213,7 @@ private:
                 k = k < 0 ? 0 : (k + (dir > 0 ? 1 : kNPal - 1)) % kNPal;
                 settings::set_i(led::colour_key((led::Colour)c), (int32_t)kPalette[k].rgb);
                 led::reload();
-                // Show the colour: the matching event, or a notice for the background colours.
-                led::Event e = c == (int)led::Colour::Sd ? led::Event::Sd : c == (int)led::Colour::Ir ? led::Event::Ir
-                             : c == (int)led::Colour::Error ? led::Event::Error : led::Event::Notice;
-                if (c <= (int)led::Colour::Error) led::pulse(e);
+                led::preview(kPalette[k].rgb);  // the light shows it while the row is selected
             }
         }
         refresh();

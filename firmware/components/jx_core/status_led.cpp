@@ -43,7 +43,8 @@ const struct {
 
 portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 esp_timer_handle_t s_timer;
-bool s_ready, s_on = true, s_chg_show = true, s_held;
+bool s_ready, s_on = true, s_chg_show = true, s_held, s_prev;
+uint32_t s_prev_rgb;
 uint8_t s_bri = 20;
 uint32_t s_col[(int)Colour::Count];
 // Current pulse
@@ -72,6 +73,7 @@ uint32_t scale(uint32_t rgb)
 uint32_t target(uint32_t t, bool *animating)
 {
     *animating = false;
+    if (s_prev) { *animating = true; return scale(s_prev_rgb); }  // keep the timer: the preview changes often
     if (!s_on) return 0;
     if (s_p_live) {
         uint32_t cyc = (uint32_t)s_p.on_ms + s_p.off_ms, el = t - s_p_t0;
@@ -102,11 +104,16 @@ void tick(void *)
     want = target(now_ms(), &anim);
     portEXIT_CRITICAL(&s_mux);
     if (held) { esp_timer_stop(s_timer); return; }
-    if (want != s_shown) {
+    // The LED takes its power from the backlight pin (Cardputer ADV): it loses its colour whenever the screen is
+    // off or very dim, so a lit colour is sent again twice a second (an unchanged colour does not flicker).
+    static uint32_t s_sent_ms;
+    uint32_t t = now_ms();
+    if (want != s_shown || (want && t - s_sent_ms >= 500)) {
         s_shown = want;
+        s_sent_ms = t;
         hal::led_set((uint8_t)(want >> 16), (uint8_t)(want >> 8), (uint8_t)want);
     }
-    if (!anim) esp_timer_stop(s_timer);  // still and drawn: nothing to do until the next change
+    if (!anim && !want) esp_timer_stop(s_timer);  // dark and drawn: nothing to do until the next change
 }
 
 void kick()
@@ -179,6 +186,23 @@ void hold(bool held)
     s_shown = 0xFFFFFFFF;  // whoever held it left it in an unknown state
     portEXIT_CRITICAL(&s_mux);
     if (!held) kick();
+}
+
+void preview(uint32_t rgb)
+{
+    portENTER_CRITICAL(&s_mux);
+    s_prev = true;
+    s_prev_rgb = rgb & 0xFFFFFF;
+    portEXIT_CRITICAL(&s_mux);
+    kick();
+}
+
+void preview_end()
+{
+    portENTER_CRITICAL(&s_mux);
+    s_prev = false;
+    portEXIT_CRITICAL(&s_mux);
+    kick();
 }
 
 void set_power(bool usb, bool charging, uint8_t percent)

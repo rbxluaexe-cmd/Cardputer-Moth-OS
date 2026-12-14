@@ -320,6 +320,12 @@ void core_console_register()
         jx::hal::audio_set_cap((uint8_t)atoi(argv[1]));
         reply("ok cap=%d", atoi(argv[1]));
     });
+    console::add("led", "led <r> <g> <b> | led bl <level>  (RGB LED / backlight tests)", [](int argc, char **argv) {
+        if (argc == 3 && !strcmp(argv[1], "bl")) { jx::hal::backlight_set((uint8_t)atoi(argv[2]), 0); reply("ok bl=%d", atoi(argv[2])); return; }
+        if (argc < 4) { reply("err usage: led <r> <g> <b> | led bl <level>"); return; }
+        jx::hal::led_set((uint8_t)atoi(argv[1]), (uint8_t)atoi(argv[2]), (uint8_t)atoi(argv[3]));
+        reply("ok");
+    });
     console::add("timer", "timer start <s> [label] | pause | resume | cancel | pomo | status", cmd_timer);
     console::add("rem", "rem list | add <min|0> <repeat> <text> | done <id> | rm <id>", cmd_rem);
     console::add("fs", "fs (status) | fs ls <dir> | fs rm <path> (only /data/, /sd/janus/)", cmd_fs);

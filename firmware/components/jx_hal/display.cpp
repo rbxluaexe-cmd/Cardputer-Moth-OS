@@ -36,16 +36,25 @@ static bool IRAM_ATTR on_trans_done(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_
     return hp == pdTRUE;
 }
 
-// Backlight: LEDC 12-bit at 256 Hz (the frequency M5Stack uses on this board).
-static void bl_init()
+// Backlight: LEDC at 1 kHz, 12-bit. The RGB LED (G21) takes its power from this pin on the Cardputer ADV: at
+// M5Stack's 256 Hz the off-gaps are long enough that the LED loses its colour; at 1 kHz (as Bruce does) it keeps
+// it at any brightness above the floor below. Tested on the device. With the screen off the LED is unpowered.
+static int s_bl_bits = 12;
+static void bl_timer(uint32_t hz)
 {
+    s_bl_bits = hz <= 1000 ? 12 : hz <= 20000 ? 10 : 8;
     ledc_timer_config_t t = {};
     t.speed_mode = LEDC_LOW_SPEED_MODE;
-    t.duty_resolution = LEDC_TIMER_12_BIT;
+    t.duty_resolution = (ledc_timer_bit_t)s_bl_bits;
     t.timer_num = LEDC_TIMER_3;
-    t.freq_hz = 256;
-    t.clk_cfg = LEDC_AUTO_CLK;
-    ledc_timer_config(&t);
+    t.freq_hz = hz;
+    t.clk_cfg = LEDC_USE_APB_CLK;   // the same source at every frequency (LEDC timers cannot mix sources)
+    esp_err_t e = ledc_timer_config(&t);
+    if (e != ESP_OK) ESP_LOGW("display", "backlight %u Hz: %s", (unsigned)hz, esp_err_to_name(e));
+}
+static void bl_init()
+{
+    bl_timer(1000);   // 1 kHz like Bruce: short enough off-times that the RGB LED (powered from this pin) keeps its colour
     ledc_channel_config_t c = {};
     c.gpio_num = pin::LCD_BL;
     c.speed_mode = LEDC_LOW_SPEED_MODE;
@@ -61,8 +70,11 @@ static uint32_t bl_duty(uint8_t level)
     if (level == 0) return 0;
     // Perceptual curve; the panel's LED driver needs ~6% duty to light at all (M5: offset 16/255).
     float x = level / 255.0f;
-    float d = 0.06f + 0.94f * x * x;
-    return (uint32_t)(d * 4095.0f);
+    // At 1 kHz the panel's backlight driver needs about 30% duty to start each pulse (measured: below that the screen
+    // stays black), the same floor Bruce uses on this board (pwm_min 75 of 255).
+    float d = 0.30f + 0.70f * x * x;
+    if (level == 255) return 1u << s_bl_bits;   // full duty: the pin stays high (the RGB LED's power, too)
+    return (uint32_t)(d * (float)((1u << s_bl_bits) - 1));
 }
 
 void backlight_set(uint8_t level, uint32_t fade_ms)
@@ -79,6 +91,7 @@ void backlight_set(uint8_t level, uint32_t fade_ms)
 }
 
 uint8_t backlight_get() { return s_bl; }
+
 
 esp_err_t display_init()
 {
