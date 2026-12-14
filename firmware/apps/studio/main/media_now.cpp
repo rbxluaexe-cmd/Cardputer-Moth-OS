@@ -105,7 +105,7 @@ public:
             else if (ar[0]) snprintf(s, sizeof s, "%s", ar);
             else if (al[0]) snprintf(s, sizeof s, "%s", al);
             else snprintf(s, sizeof s, "Unknown artist");
-            c.textFit(fs, x0, y, w, s, ar[0] || al[0] ? th.accent2 : th.text_dim);
+            draw_marquee(c, fs, x0, y, w, s, ar[0] || al[0] ? th.accent2 : th.text_dim);  // long: scrolls, no "..."
         }
         y += 21;
         // progress bar
@@ -166,9 +166,9 @@ public:
             if (P.gave_up()) { lab = "Too many errors"; lc = th.danger; }
             int lx = x0 + 28;
             if (err) {
-                c.textFit(*th.f_small, lx, y + 2, 118, lab, lc);
+                c.textClip(*th.f_small, lx, y + 2, 118, lab, lc);
             } else {
-                int lw = c.textFit(*th.f_bold, lx, y - 1, 100, lab, lc);
+                int lw = c.textClip(*th.f_bold, lx, y - 1, 100, lab, lc);
                 if (d == Disp::Playing || d == Disp::Loading || d == Disp::Paused)
                     draw_eq(c, lx + lw + 8, y + 3, 15, 14, now_ms_, d == Disp::Playing, th.accent2);
             }

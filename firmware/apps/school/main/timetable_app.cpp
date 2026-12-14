@@ -469,7 +469,7 @@ private:
             if (room[0]) {
                 rw = Canvas::textWidth(fs, room);
                 if (rw > 52) rw = 52;
-                c.textFit(fs, cx0 + cw - 9 - rw, ry + ty_off, rw, room, dim, Align::Right);
+                c.textClip(fs, cx0 + cw - 9 - rw, ry + ty_off, rw, room, dim, Align::Right);
             }
             Color nc = b ? (sel > 0.5f ? th.on_accent : th.text) : pal_text(s->color);
             if (in_now && !b) nc = mix(pal(s->color), th.text, 150);
@@ -500,7 +500,7 @@ private:
             int lw = a.w - 16 - (rw ? rw + 10 : 0);
             const bool live = ni.phase == T::Phase::InLesson;
             draw_marquee(c, fs, a.x + 8, fy, lw, f.left, live ? th.accent : th.text);
-            if (rw) c.textFit(fs, a.x + a.w - 8 - rw, fy, rw, f.right, th.text_dim, Align::Right);
+            if (rw) c.textClip(fs, a.x + a.w - 8 - rw, fy, rw, f.right, th.text_dim, Align::Right);
         } else {
             static const KeyHint h[] = {{"ENTER", "edit"}, {"TAB", "week"}, {"O", "setup"}};
             draw_key_hints(c, a, a.y + 105, h, 3);
@@ -565,7 +565,7 @@ private:
                 if (b) c.fillRect(x, y, w, h, pal_tint(s->color));
                 else c.fillRoundRect(x, y, w, h, 3, pal_tint(s->color));
                 if (b) c.fillRect(x, y, 2, h, pal(s->color));
-                if (texts) c.textFit(fc, x + 1, y + ty_off - (h > 12 ? 0 : 0), w - 2, s->code, th.text, Align::Center);
+                if (texts) c.textClip(fc, x + 1, y + ty_off - (h > 12 ? 0 : 0), w - 2, s->code, th.text, Align::Center);
             }
         // "now" marker: thin outline
         if (today_col >= 0 && ni.phase == T::Phase::InLesson) {
@@ -617,8 +617,8 @@ private:
             else c.fillCircle((float)x0, (float)y + 9.0f, 8.5f, th.accent);
             char nb[2] = {(char)('1' + i), 0};
             c.text(fs, x0, y + 9 - fs.line_height / 2, nb, th.on_accent, Align::Center);
-            c.textFit(fl, x0 + 16, y + 9 - fl.line_height / 2 - 1, 100, steps[i], th.text);
-            c.textFit(fs, a.x + 120, y + 9 - fs.line_height / 2, a.w - 120 - 14, detail[i], th.text_dim, Align::Right);
+            c.textClip(fl, x0 + 16, y + 9 - fl.line_height / 2 - 1, 100, steps[i], th.text);
+            c.textClip(fs, a.x + 120, y + 9 - fs.line_height / 2, a.w - 120 - 14, detail[i], th.text_dim, Align::Right);
         }
         static const KeyHint h[] = {{"ENTER", "begin"}, {"O", "bell times"}};
         draw_key_hints(c, a, a.y + a.h - 17, h, 2);

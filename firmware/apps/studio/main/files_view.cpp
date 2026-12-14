@@ -289,7 +289,7 @@ public:
         c.fillRect(cx, cy, cw, ch, th.surface);
         c.fillRect(cx, cy, 4, ch, th.accent);
         icon(c, is_dir_ ? IconId::Files : IconId::Info, (float)(cx + 22), (float)(cy + 17), 20, th.accent2, 0, th.surface);
-        c.textFit(*th.f_bold, cx + 38, cy + 3, cw - 44, name_, th.text);
+        draw_marquee(c, *th.f_bold, cx + 38, cy + 3, cw - 44, name_, th.text);
         if (!ok_) {
             c.text(f, cx + 38, cy + 24, "It is gone", th.danger);
         } else {
@@ -310,7 +310,7 @@ private:
     {
         const Theme &th = theme();
         c.text(*th.f_small, x, y, k, th.text_dim);
-        c.textFit(*th.f_small, x + 54, y, a_w() - 54 - 28, v, th.text);
+        draw_marquee(c, *th.f_small, x + 54, y, a_w() - 54 - 28, v, th.text);
     }
     static int a_w() { return 240; }
 

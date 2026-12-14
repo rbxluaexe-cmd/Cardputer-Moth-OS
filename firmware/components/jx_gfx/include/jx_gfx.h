@@ -122,11 +122,6 @@ public:
     // edge fades out softly over a few px. Returns the width used (<= max_w).
     int textClip(const Font &f, int x, int y, int max_w, const char *utf8, Color c, Align a = Align::Left,
                  int scroll = 0, uint8_t alpha = 255);
-    // Same as textClip with no scroll (kept for the existing callers): a long line fades out, no ellipsis.
-    int textFit(const Font &f, int x, int y, int max_w, const char *utf8, Color c, Align a = Align::Left)
-    {
-        return textClip(f, x, y, max_w, utf8, c, a);
-    }
 
     static int textWidth(const Font &f, const char *utf8);
     static int textWidthN(const Font &f, const char *utf8, size_t nbytes);
