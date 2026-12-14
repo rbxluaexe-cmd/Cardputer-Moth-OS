@@ -71,7 +71,7 @@ const isNumText = (v: unknown) => typeof v === "number" || (typeof v === "string
 export function generateScratch(project: any, costumes: Map<string, CostumeInfo[]>, backdrops: number[], title = "Scratch project"): ScratchCode {
   const problems: ScratchProblem[] = [];
   const warnings = new Set<string>();
-  const targets: Target[] = Array.isArray(project?.targets) ? project.targets : [];
+  const targets: Target[] = arr(project?.targets).filter((t) => t && typeof t === "object");
   const stage = targets.find((t) => t.isStage);
   if (!stage) return { ok: false, main: "", problems: [{ where: "project", message: "This is not a Scratch 3 project (no stage)" }], warnings: [] };
   const out: string[] = [];
@@ -79,11 +79,11 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
   emit(`-- ${title}: converted from Scratch by Moth Link. You can edit it as Luau; R is the firmware's Scratch runtime.`);
   emit(`local R = scratch.open("@@NAMES@@")`);
   emit(`local V, L, n, s = R.vars, R.lists, R.n, R.s`);
-  const bd = stage.costumes.map((c, i) => `{${luaString(c.name)}, 0x${(backdrops[i] ?? 0xffffff).toString(16).padStart(6, "0")}}`);
+  const bd = arr(stage.costumes).map((c, i) => `{${luaString(c?.name ?? "")}, 0x${(backdrops[i] ?? 0xffffff).toString(16).padStart(6, "0")}}`);
   emit(`R.backdrops = {${bd.join(", ")}}`);
-  emit(`R.backdrop(${(stage.currentCostume ?? 0) + 1})`);
-  for (const [, [name, value]] of Object.entries(stage.variables ?? {})) emit(`V[${luaString(name)}] = ${lit(value)}`);
-  for (const [, [name, items]] of Object.entries(stage.lists ?? {})) emit(`L[${luaString(name)}] = {${(items ?? []).map(lit).join(", ")}}`);
+  emit(`R.backdrop(${int(stage.currentCostume) + 1})`);
+  for (const [name, value] of decls(stage.variables)) emit(`V[${luaString(name)}] = ${lit(value)}`);
+  for (const [name, items] of decls(stage.lists)) emit(`L[${luaString(name)}] = {${arr(items).map(lit).join(", ")}}`);
 
   let t = 0;
   const spriteVar = new Map<string, string>();
@@ -93,16 +93,16 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
     spriteVar.set(target.name, sv);
     const where = target.isStage ? "Stage" : target.name;
     const cs = target.isStage ? [] : (costumes.get(target.name) ?? []);
-    const cl = cs.map((c, i) => `{${luaString(target.costumes[i]?.name ?? String(i + 1))}, ${c.w}, ${c.h}, ${round1(c.cx)}, ${round1(c.cy)}, ${c.index}}`);
+    const cl = cs.map((c, i) => `{${luaString(arr(target.costumes)[i]?.name ?? String(i + 1))}, ${c.w}, ${c.h}, ${num(round1(c.cx))}, ${num(round1(c.cy))}, ${c.index}}`);
     emit("");
     emit(`-- ${where}`);
-    emit(`local ${sv} = R.sprite({name = ${luaString(target.name)}, stage = ${target.isStage}, x = ${num(target.x ?? 0)}, y = ${num(target.y ?? 0)}, ` +
+    emit(`local ${sv} = R.sprite({name = ${luaString(target.name)}, stage = ${!!target.isStage}, x = ${num(target.x ?? 0)}, y = ${num(target.y ?? 0)}, ` +
       `dir = ${num(target.direction ?? 90)}, size = ${num(target.size ?? 100)}, size0 = ${num(target.size ?? 100)}, visible = ${target.isStage ? false : target.visible !== false}, ` +
-      `style = ${luaString(target.rotationStyle ?? "all around")}, costume = ${(target.currentCostume ?? 0) + 1}, costumes = {${cl.join(", ")}}})`);
+      `style = ${luaString(target.rotationStyle ?? "all around")}, costume = ${int(target.currentCostume) + 1}, costumes = {${cl.join(", ")}}})`);
     if (target.isStage) emit(`R.stage = STAGE`);
     if (!target.isStage) {
-      for (const [, [name, value]] of Object.entries(target.variables ?? {})) emit(`${sv}.v[${luaString(name)}] = ${lit(value)}`);
-      for (const [, [name, items]] of Object.entries(target.lists ?? {})) emit(`${sv}.l[${luaString(name)}] = {${(items ?? []).map(lit).join(", ")}}`);
+      for (const [name, value] of decls(target.variables)) emit(`${sv}.v[${luaString(name)}] = ${lit(value)}`);
+      for (const [name, items] of decls(target.lists)) emit(`${sv}.l[${luaString(name)}] = {${arr(items).map(lit).join(", ")}}`);
     }
     const g = new Gen(target, stage, where, problems, warnings);
     const body = g.target(sv);
@@ -117,8 +117,8 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
     if (typeof name !== "string") continue;
     const owner = m.spriteName ? spriteVar.get(m.spriteName) : undefined;
     const list = m.opcode === "data_listcontents" ? `, list = ${owner ? `${owner}.l` : "L"}[${luaString(name)}]` : "";
-    mons.push(`{name = ${luaString(name)}, label = ${luaString(m.spriteName ? `${m.spriteName}: ${name}` : name)}, x = ${Math.round(30 + (m.x ?? 0) * STAGE_SCALE)}, ` +
-      `y = ${Math.round((m.y ?? 0) * STAGE_SCALE)}, on = ${!!m.visible}${owner ? `, S = ${owner}` : ""}${list}}`);
+    mons.push(`{name = ${luaString(name)}, label = ${luaString(m.spriteName ? `${m.spriteName}: ${name}` : name)}, x = ${Math.round(30 + int(m.x) * STAGE_SCALE)}, ` +
+      `y = ${Math.round(int(m.y) * STAGE_SCALE)}, on = ${!!m.visible}${owner ? `, S = ${owner}` : ""}${list}}`);
   }
   emit("");
   if (mons.length) emit(`R.monitors = {${mons.join(", ")}}`);
@@ -133,6 +133,14 @@ export function generateScratch(project: any, costumes: Map<string, CostumeInfo[
 }
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
+/** project.json values that should be lists / whole numbers / [name, value] declarations, whatever the file holds */
+const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);
+const positive = (x: unknown, def: number) => (Number(x) > 0 && Number.isFinite(Number(x)) ? Number(x) : def);
+const int = (x: unknown) => (Number.isFinite(Number(x)) ? Math.trunc(Number(x)) : 0);
+function decls(x: unknown): Array<[string, any]> {
+  if (!x || typeof x !== "object") return [];
+  return Object.values(x).filter((v): v is unknown[] => Array.isArray(v)).map((v) => [String(v[0] ?? ""), v[1]]);
+}
 function num(x: unknown): string {
   const v = Number(x);
   return Number.isFinite(v) ? String(round1(v) === v ? v : Math.round(v * 1000) / 1000) : "0";
@@ -163,9 +171,9 @@ class Gen {
   }
 
   private block(id: unknown): Block | null {
-    if (typeof id !== "string") return null;
-    const b = this.t.blocks?.[id];
-    return b && !Array.isArray(b) ? (b as Block) : null;
+    if (typeof id !== "string" || !this.t.blocks || typeof this.t.blocks !== "object") return null;
+    const b = this.t.blocks[id];
+    return b && typeof b === "object" && !Array.isArray(b) ? ({ ...b, opcode: String((b as Block).opcode ?? "") } as Block) : null;
   }
   private fail(msg: string) {
     if (!this.problems.some((p) => p.where === this.where && p.message === msg)) this.problems.push({ where: this.where, message: msg });
@@ -173,7 +181,7 @@ class Gen {
 
   target(sv: string): string[] {
     const lines: string[] = [];
-    const tops = Object.entries(this.t.blocks ?? {}).filter(([, b]) => !Array.isArray(b) && (b as Block).topLevel) as Array<[string, Block]>;
+    const tops = Object.entries(this.t.blocks ?? {}).filter(([, b]) => b && typeof b === "object" && !Array.isArray(b) && (b as Block).topLevel) as Array<[string, Block]>;
     // custom blocks first, so every script can call them
     const defs = tops.filter(([, b]) => b.opcode === "procedures_definition");
     for (const [, d] of defs) {
@@ -270,9 +278,9 @@ class Gen {
   private ref(name: string, id: string | undefined, list: boolean): string {
     const own = (list ? this.t.lists : this.t.variables) ?? {};
     const glob = (list ? this.stage.lists : this.stage.variables) ?? {};
-    const local = !this.t.isStage && ((id && own[id]) || Object.values(own).some((v) => v[0] === name));
+    const local = !this.t.isStage && ((id && own[id]) || decls(own).some((v) => v[0] === name));
     if (local) return `S.${list ? "l" : "v"}[${luaString(name)}]`;
-    if (!(id && glob[id]) && !Object.values(glob).some((v) => v[0] === name)) this.warnings.add(`the variable "${name}" was not declared; it starts empty`);
+    if (!(id && glob[id]) && !decls(glob).some((v) => v[0] === name)) this.warnings.add(`the variable "${name}" was not declared; it starts empty`);
     return `${list ? "L" : "V"}[${luaString(name)}]`;
   }
 
@@ -498,7 +506,7 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
   } catch {
     return fail("project.json is not valid JSON");
   }
-  const targets: Target[] = Array.isArray(project?.targets) ? project.targets : [];
+  const targets: Target[] = arr(project?.targets).filter((t) => t && typeof t === "object");
   const sprites = targets.filter((t) => !t.isStage);
   const stage = targets.find((t) => t.isStage);
   if (!stage) return fail("This is not a Scratch 3 project (no stage)");
@@ -515,14 +523,15 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
     infos = new Map();
     for (const sp of sprites) {
       const list: CostumeInfo[] = [];
-      for (const c of sp.costumes ?? []) {
+      for (const c of arr(sp.costumes)) {
+        if (!c || typeof c !== "object") continue;
         const data = asset(c);
         if (!data) {
           problems.push({ where: sp.name, message: `the costume "${c.name}" is missing from the file` });
           continue;
         }
-        const res = c.dataFormat === "svg" ? 1 : (c.bitmapResolution || 1);
-        const scale = (STAGE_SCALE * ((sp.size ?? 100) / 100) * shrink) / res;
+        const res = c.dataFormat === "svg" ? 1 : positive(c.bitmapResolution, 1);
+        const scale = (STAGE_SCALE * (positive(sp.size, 100) / 100) * shrink) / res;
         const img = await rasterize(data, c.dataFormat, scale);
         list.push({ index: images.length, w: img.w, h: img.h, cx: c.rotationCenterX * scale, cy: c.rotationCenterY * scale });
         images.push(img);
@@ -541,20 +550,26 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
 
   // backdrops: one colour each, the average of the picture
   const colours: number[] = [];
-  for (const c of stage.costumes ?? []) {
-    const data = asset(c);
+  for (const c of arr(stage.costumes)) {
+    const data = c && typeof c === "object" ? asset(c) : undefined;
     let col = 0xffffff;
     if (data) {
-      const res = c.dataFormat === "svg" ? 1 : (c.bitmapResolution || 1);
+      const res = c.dataFormat === "svg" ? 1 : positive(c.bitmapResolution, 1);
       const img = await rasterize(data, c.dataFormat, 24 / 480 / res);
       col = average(img);
     }
     colours.push(col);
   }
-  if ((stage.costumes ?? []).length) warnings.push("backdrops are shown as one colour each (a full picture does not fit in memory)");
+  if (arr(stage.costumes).length) warnings.push("backdrops are shown as one colour each (a full picture does not fit in memory)");
   if (sprites.some((s) => (s.rotationStyle ?? "all around") === "all around")) warnings.push("sprites do not rotate on screen (left-right flipping works)");
 
-  const code = generateScratch(project, infos, colours, title);
+  let code: ScratchCode;
+  try {
+    code = generateScratch(project, infos, colours, title);
+  } catch (e) {
+    // a shape of project.json the converter does not expect: say so instead of a bare script error
+    return fail(`project.json is damaged or not from Scratch 3 (${(e as Error)?.message ?? e})`);
+  }
   const sheet = encodeJsp(images);
   return {
     ok: code.ok, problems: code.problems, warnings: [...warnings, ...code.warnings], main: code.main, sheet,

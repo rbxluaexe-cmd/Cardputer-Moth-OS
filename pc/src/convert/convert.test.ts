@@ -181,3 +181,27 @@ test("scratch: very deep nesting is refused by name", () => {
   assert.equal(r.ok, false);
   assert.match(r.problems[0].message, /nested more than \d+ deep/);
 });
+
+test("scratch: odd values in project.json give valid Luau or a problem, never a script error", async () => {
+  const p = JSON.parse(fixture().toString());
+  delete p.targets[0].costumes;
+  p.targets[0].variables.v_bad = null;
+  p.targets[0].lists.l_bad = ["items", "not a list"];
+  p.targets[1].name = 42;
+  p.targets[1].currentCostume = "1";
+  p.targets[1].blocks.junk = null;
+  p.targets[1].blocks.b6.opcode = undefined;
+  p.monitors = [{ opcode: "data_variable", params: { VARIABLE: "score" }, x: "abc", y: null, visible: true }];
+  const r = generateScratch(p, new Map(), []);
+  assert.ok(!/\bNaN\b|undefined/.test(r.main), r.main);
+  assert.match(r.main, /costume = 2,/);
+  assert.match(r.main, /x = 30, y = 0/);
+  assert.match(r.main, /name = "42"/);
+  // and through the whole import: still a refusal with a message, not an exception
+  const p2 = JSON.parse(fixture().toString());
+  p2.targets.push(null, 7);
+  p2.targets[1].costumes.push(null);
+  p2.targets[1].size = "big";
+  const r2 = await importSb3(writeZipStore([["project.json", enc.encode(JSON.stringify(p2))], ...assets()]), fakeRaster);
+  assert.equal(r2.ok, true, JSON.stringify(r2.problems));
+});

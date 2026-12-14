@@ -756,7 +756,7 @@ export function luaName(n: string): string {
 
 export function luaString(s: string): string {
   let out = '"';
-  for (const ch of s) {
+  for (const ch of String(s)) {
     const c = ch.codePointAt(0)!;
     if (ch === '"') out += '\\"';
     else if (ch === "\\") out += "\\\\";
