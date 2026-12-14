@@ -273,6 +273,10 @@ void ListScreen::draw(Canvas &c, Rect area)
         if (it.value[0]) {
             int vw = Canvas::textWidth(fv, it.value);
             int maxv = (cx0 + cw) / 2;  // never take more than ~half the row
+            // and leave the label whole when it is short (a long value scrolls / fades instead)
+            int lab_end = cx0 + (it.icon != IconId::None ? (bd ? 34 : 33) : (bd ? 14 : 15)) + Canvas::textWidth(fl, it.label) +
+                          (it.kind == ItemKind::Value ? 16 : 10);
+            if (right - lab_end < maxv) maxv = right - lab_end > maxv / 2 ? right - lab_end : maxv / 2;
             if (vw > maxv) vw = maxv;
             // too long: the focused row scrolls it (marquee), the others fade its end
             if (focus) draw_marquee(c, fv, right - vw, ry + (rh - fv.line_height) / 2, vw, it.value, dim, Align::Right);

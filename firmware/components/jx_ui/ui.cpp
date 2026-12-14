@@ -342,8 +342,9 @@ static void draw_toast(Canvas &c)
     float k = ease(Ease::OutCubic, in < 1 ? in : 1) * (out < 1 ? out : 1);
     const Font &f = *th.f_body;
     // a long message wraps to two lines (never cut with "...")
-    int tw = 0;
-    int lines = Canvas::textBoxMeasure(f, 240 - 12 - 20, s_toast, &tw);
+    int tw = Canvas::textWidth(f, s_toast);
+    int lines = 1;
+    if (tw > 240 - 4 - 20) lines = Canvas::textBoxMeasure(f, 240 - 12 - 20, s_toast, &tw);
     if (lines < 1) lines = 1;
     if (lines > 2) lines = 2;
     if (lines > 1) tw = 240 - 12 - 20;

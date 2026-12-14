@@ -96,7 +96,7 @@ void TextInputScreen::draw(Canvas &c, Rect a)
 
     // prompt
     if (bd) {
-        char up[44];
+        char up[sizeof prompt_];
         upper(up, sizeof up, prompt_);
         c.fillRect(fx, a.y + 10, 3, 11, th.accent2);
         draw_marquee(c, *th.f_small, fx + 8, a.y + 8, fw - 8, up, th.accent2);

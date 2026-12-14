@@ -218,7 +218,7 @@ private:
     void insert(char ch);
     void erase(int at);
     bool blink_on() const;
-    char prompt_[40], hint_[32], buf_[128];
+    char prompt_[48], hint_[32], buf_[128];
     int len_ = 0, cur_ = 0, max_ = 32;
     bool pw_ = false, last_blink_ = true, revealing_ = false;
     uint32_t t_ms_ = 0, last_key_ms_ = 0, last_type_ms_ = 0;
