@@ -9,7 +9,7 @@ import {
 import { parseObj } from "./obj.ts";
 import { cube, cylinder, makePrimitive, plane, pyramid, ramp, sphere, terrain } from "./primitives.ts";
 import {
-  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, newGameFiles, newMicrobitFiles, newScratchFiles, fromBase64, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
+  buildPackage, crc32, crcHex, checkFileStem, checkProjectName, defaultGameJson, NEW_GAME_NAME, NEW_MICROBIT_NAME, newGameFiles, newMicrobitFiles, newScratchFiles, fromBase64, luacName, parseGameJson, parseScene, sendPackage, serializeScene, type CompileResult,
 } from "./project.ts";
 
 const tris = (m: { triangles: number[] }) => m.triangles.length / 3;
@@ -351,4 +351,15 @@ test("package: an imported Scratch project sends its sprite sheet and the scratc
   assert.equal(gj.files["sprites.jsp"], crcHex(sheet));
   const missing = await buildPackage(input, ok, exp);
   assert.match(missing.problems[0].message, /sprite sheet/);
+});
+
+test("the names the New game / New micro:bit project dialogs start with are valid", () => {
+  // "My micro:bit" was refused by its own dialog (":" is not allowed in a folder name)
+  assert.equal(checkProjectName(NEW_GAME_NAME), null);
+  assert.equal(checkProjectName(NEW_MICROBIT_NAME), null);
+});
+
+test("markdown: an indented line carries on the list item above it", () => {
+  const b = parseMarkdown("- Motion: move, turn,\n  if on edge bounce.\n- Looks: say\n\nNext.\n");
+  assert.deepEqual(b, [{ t: "ul", items: ["Motion: move, turn, if on edge bounce.", "Looks: say"] }, { t: "p", text: "Next." }]);
 });

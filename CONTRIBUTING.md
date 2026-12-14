@@ -10,7 +10,7 @@ PC companion app. Everything is AGPL-3.0: by sending a change you agree to licen
 - Open an issue first for anything big, so nobody builds the same thing twice.
 
 ## Ground rules
-- **Memory is the hard limit.** About 90-110 KB of heap is free. Measure (`python -I tools/jx.py cmd stat`) before
+- **Memory is the hard limit.** About 80-110 KB of heap is free (Lite has the least). Measure (`python -I tools/jx.py cmd stat`) before
   and after anything that allocates, and say the numbers in the pull request.
 - **Be honest about limits.** If something cannot work on this chip, or only slowly, say so; do not fake a feature.
 - **Never** format the SD card or delete user files without asking, burn eFuses, or enable secure boot / flash

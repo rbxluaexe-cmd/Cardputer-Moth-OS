@@ -207,11 +207,15 @@ export type Stmt =
   | { t: "return"; e?: Expr; line: number }
   | { t: "break" | "continue" | "pass"; line: number }
   | { t: "global"; names: string[]; line: number }
-  | { t: "import"; module: string; names: string[]; line: number };
+  | { t: "import"; module: string; names: string[]; line: number; from?: boolean };
 
 // ---------------------------------------------------------------- parser
+/** deepest nesting of brackets, operators and blocks (CPython stops near here too; deeper would overflow the stack) */
+const MAX_DEPTH = 100;
+
 class Parser {
   i = 0;
+  depth = 0;
   toks: Tok[];
   constructor(toks: Tok[]) {
     this.toks = toks;
@@ -243,6 +247,14 @@ class Parser {
   lastLine() {
     return this.toks[Math.max(0, this.i - 1)].line;
   }
+  deeper<T>(f: () => T): T {
+    if (++this.depth > MAX_DEPTH) throw new PyError(this.peek().line, `nested more than ${MAX_DEPTH} levels deep`);
+    try {
+      return f();
+    } finally {
+      this.depth--;
+    }
+  }
 
   program(): Stmt[] {
     const out: Stmt[] = [];
@@ -257,6 +269,9 @@ class Parser {
   }
 
   block(): Stmt[] {
+    return this.deeper(() => this.blockIn());
+  }
+  blockIn(): Stmt[] {
     this.expectOp(":");
     if (this.peek().k !== "nl") {
       // one-line body: if x: y = 1
@@ -438,7 +453,7 @@ class Parser {
             }
             if (paren) this.expectOp(")");
           }
-          return { t: "import", module: m, names, line: t.line };
+          return { t: "import", module: m, names, line: t.line, from: true };
         }
       }
     }
@@ -494,6 +509,9 @@ class Parser {
   }
 
   expr(): Expr {
+    return this.deeper(() => this.exprIn());
+  }
+  exprIn(): Expr {
     const line = this.peek().line;
     if (this.isName("lambda")) throw new PyError(line, "lambda is not supported");
     const a = this.orExpr();
@@ -526,7 +544,7 @@ class Parser {
   notExpr(): Expr {
     if (this.isName("not")) {
       const line = this.next().line;
-      return { t: "not", e: this.notExpr(), line };
+      return { t: "not", e: this.deeper(() => this.notExpr()), line };
     }
     return this.comparison();
   }
@@ -582,7 +600,7 @@ class Parser {
   factor(): Expr {
     if (this.isOp("-") || this.isOp("+")) {
       const t = this.next();
-      return { t: "unary", op: t.v, e: this.factor(), line: t.line };
+      return { t: "unary", op: t.v, e: this.deeper(() => this.factor()), line: t.line };
     }
     if (this.isOp("~")) throw new PyError(this.peek().line, "bit operators are not supported");
     return this.power();
@@ -591,7 +609,7 @@ class Parser {
     const b = this.postfix();
     if (this.isOp("**")) {
       const t = this.next();
-      return { t: "bin", op: "**", l: b, r: this.factor(), line: t.line };
+      return { t: "bin", op: "**", l: b, r: this.deeper(() => this.factor()), line: t.line };
     }
     return b;
   }
@@ -703,6 +721,7 @@ const KEYWORDS = new Set(["False", "None", "True", "and", "as", "assert", "async
 function checkTarget(e: Expr) {
   if (e.t === "name" || e.t === "index" || e.t === "attr") return;
   if (e.t === "list") {
+    if (!e.items.length) throw new PyError(e.line, "cannot assign to an empty tuple or list");
     for (const i of e.items) if (i.t !== "name") throw new PyError(e.line, "only names can be unpacked (a, b = ...)");
     return;
   }
@@ -734,8 +753,16 @@ function parseFString(body: string, line: number): Array<string | Expr> {
       if (/:[^\]\)]*$/.test(inner) && !inner.includes("[")) throw new PyError(line, "f-string format specs ({x:.2f}) are not supported: use round()");
       if (lit) parts.push(unescape(lit, line, false));
       lit = "";
-      const p = new Parser(tokenize(inner + "\n").map((t) => ({ ...t, line })));
-      parts.push(p.expr());
+      try {
+        const p = new Parser(tokenize(inner + "\n").map((t) => ({ ...t, line })));
+        parts.push(p.expr());
+        const rest = p.peek();
+        if (rest.k !== "nl" && rest.k !== "eof") throw new PyError(line, `unexpected '${rest.v || rest.k}' in {${inner}}`);
+      } catch (e) {
+        // the expression's own line numbers start at 1: the error belongs to the f-string's line
+        if (e instanceof PyError) throw new PyError(line, e.message.startsWith("f-string") ? e.message : `f-string: ${e.message}`);
+        throw e;
+      }
       i = j;
     } else lit += c;
   }
@@ -756,7 +783,7 @@ export function luaName(n: string): string {
 
 export function luaString(s: string): string {
   let out = '"';
-  for (const ch of s) {
+  for (const ch of String(s)) {
     const c = ch.codePointAt(0)!;
     if (ch === '"') out += '\\"';
     else if (ch === "\\") out += "\\\\";
@@ -797,6 +824,10 @@ export class Emitter {
   lines: string[] = [];
   used = new Set<string>();
   defs = new Map<string, string[]>(); // user functions -> parameter names (keyword arguments)
+  /** from random import randint: randint -> random.randint (names the program never assigns) */
+  aliases = new Map<string, string>();
+  /** for loops so far (each gets its own hidden loop variables) */
+  private loops = 0;
   private scope: Scope = { locals: new Set(), globals: new Set(), isModule: true };
   d: Dialect;
   constructor(d: Dialect) {
@@ -811,7 +842,7 @@ export class Emitter {
 
   // ---- expressions ----
   dotted(e: Expr): string | null {
-    if (e.t === "name") return e.id;
+    if (e.t === "name") return this.aliases.get(e.id) ?? e.id;
     if (e.t === "attr") {
       const o = this.dotted(e.o);
       return o ? `${o}.${e.name}` : null;
@@ -833,7 +864,22 @@ export class Emitter {
     return false;
   }
   cond(e: Expr): string {
+    // Python's and / or test each side the Python way (0, "", [] and None are false; in Luau only nil and false are)
+    if (e.t === "bool") return `(${this.cond(e.l)} ${e.op} ${this.cond(e.r)})`;
     return this.isBoolish(e) ? this.ex(e) : `__truthy(${this.ex(e)})`;
+  }
+  /** a and b / a or b as a value: Python gives back one of the two sides, chosen by Python truth */
+  boolValue(e: Extract<Expr, { t: "bool" }>): string {
+    const l = this.ex(e.l);
+    const r = this.ex(e.r);
+    // a real boolean on the left: Luau's and / or already pick the same side
+    if (this.isBoolish(e.l)) return `(${l} ${e.op} ${r})`;
+    const pickLeft = e.op === "or" ? "" : "not ";
+    // a name or a literal can be read twice; anything else (a call) is evaluated once, in a small function
+    if (e.l.t === "name" || e.l.t === "num" || e.l.t === "str" || e.l.t === "const") {
+      return e.op === "or" ? `(if __truthy(${l}) then ${l} else ${r})` : `(if __truthy(${l}) then ${r} else ${l})`;
+    }
+    return `(function(__v) if ${pickLeft}__truthy(__v) then return __v end return ${r} end)(${l})`;
   }
   isNumLit(e: Expr) {
     return e.t === "num" || (e.t === "unary" && e.e.t === "num");
@@ -846,6 +892,11 @@ export class Emitter {
     if (/^0[oO]/.test(v)) return String(parseInt(v.slice(2), 8));
     return v;
   }
+  /** an expression before '.', ':' or '(': a literal needs brackets there in Luau ("".x, 0() and nil:f() do not parse) */
+  prefix(e: Expr): string {
+    const s = this.ex(e);
+    return e.t === "str" || e.t === "num" || e.t === "const" || e.t === "dict" ? `(${s})` : s;
+  }
   ex(e: Expr): string {
     switch (e.t) {
       case "num":
@@ -857,6 +908,11 @@ export class Emitter {
       case "const":
         return e.v === "True" ? "true" : e.v === "False" ? "false" : "nil";
       case "name": {
+        const alias = this.aliases.get(e.id);
+        if (alias) {
+          const [m, member] = alias.split(".");
+          return this.ex({ t: "attr", o: { t: "name", id: m, line: e.line }, name: member, line: e.line });
+        }
         this.used.add(e.id);
         const r = this.d.renames.get(e.id);
         return r ?? luaName(e.id);
@@ -871,7 +927,7 @@ export class Emitter {
       case "not":
         return `(not ${this.cond(e.e)})`;
       case "bool":
-        return `(${this.ex(e.l)} ${e.op} ${this.ex(e.r)})`;
+        return this.boolValue(e);
       case "ifexp":
         return `(if ${this.cond(e.c)} then ${this.ex(e.a)} else ${this.ex(e.b)})`;
       case "bin": {
@@ -922,7 +978,7 @@ export class Emitter {
             return s;
           }
         }
-        return `${this.ex(e.o)}.${luaName(e.name)}`;
+        return `${this.prefix(e.o)}.${luaName(e.name)}`;
       }
       case "call":
         return this.call(e);
@@ -966,8 +1022,8 @@ export class Emitter {
       }
     }
     // method call on a value: obj.method(...) -> obj:method(...)
-    if (e.f.t === "attr") return `${this.ex(e.f.o)}:${luaName(e.f.name)}`;
-    return this.ex(e.f);
+    if (e.f.t === "attr") return `${this.prefix(e.f.o)}:${luaName(e.f.name)}`;
+    return this.prefix(e.f);
   }
 
   // ---- statements ----
@@ -1003,7 +1059,10 @@ export class Emitter {
   target(tg: Expr, value: string, line: number) {
     if (tg.t === "name") this.put(line, `${luaName(tg.id)} = ${value}`);
     else if (tg.t === "index") this.put(line, `__set(${this.ex(tg.o)}, ${this.ex(tg.i)}, ${value})`);
-    else if (tg.t === "attr") this.put(line, `${this.ex(tg.o)}.${luaName(tg.name)} = ${value}`);
+    else if (tg.t === "attr") {
+      if (["str", "num", "const", "dict"].includes(tg.o.t)) throw new PyError(line, "cannot set an attribute of a literal value");
+      this.put(line, `${this.ex(tg.o)}.${luaName(tg.name)} = ${value}`);
+    }
   }
   stmt(s: Stmt) {
     switch (s.t) {
@@ -1014,17 +1073,22 @@ export class Emitter {
       case "global":
         return;
       case "break":
-        this.put(s.line, "break");
+        // in a do block: Luau wants break / continue last in a block, Python allows lines after them
+        this.put(s.line, "do break end");
         return;
       case "continue":
-        this.put(s.line, "continue");
+        this.put(s.line, "do continue end");
         return;
       case "expr":
         if (s.e.t !== "call") {
           if (s.e.t === "str") return; // docstring
           throw new PyError(s.line, "this line does nothing (a value on its own)");
         }
-        this.put(s.line, this.ex(s.e) + ";");
+        {
+          const code = this.ex(s.e);
+          // a call on a literal starts with "(", which Luau would read as more of the previous statement
+          this.put(s.line, code.startsWith("(") ? `do local _ = ${code} end` : code + ";");
+        }
         return;
       case "return":
         this.put(s.line, s.e ? `do return ${this.ex(s.e)} end` : "do return end");
@@ -1083,22 +1147,27 @@ export class Emitter {
       case "for": {
         const it = s.iter;
         const names = s.targets.map(luaName);
+        // Luau's loop variables live only inside the loop; Python's stay set after it. The loop runs on hidden
+        // names and copies them into the program's variables first thing in each pass.
+        const n = ++this.loops;
+        const hidden = names.map((_, k) => `__${"fg"[k] ?? "h"}${n}`);
+        const copy = names.map((nm, k) => `${nm} = ${hidden[k]};`).join(" ");
         const callee = it.t === "call" ? this.dotted(it.f) : null;
         if (callee === "range" && names.length === 1 && it.t === "call" && it.args.length >= 1 && it.args.length <= 3 && !it.kw.length) {
           const a = it.args.length === 1 ? "0" : this.ex(it.args[0]);
           const b = this.ex(it.args.length === 1 ? it.args[0] : it.args[1]);
           const st = it.args[2];
-          if (!st) this.put(s.line, `for ${names[0]} = ${a}, (${b}) - 1 do __loop();`);
+          if (!st) this.put(s.line, `for ${hidden[0]} = ${a}, (${b}) - 1 do ${copy} __loop();`);
           else if (this.isNumLit(st)) {
-            const neg = st.t === "unary";
-            this.put(s.line, `for ${names[0]} = ${a}, (${b}) ${neg ? "+" : "-"} 1, ${this.ex(st)} do __loop();`);
-          } else this.put(s.line, `for ${names[0]} in __iter_of(range(${a}, ${b}, ${this.ex(st)})) do __loop();`);
+            const neg = st.t === "unary" && st.op === "-";
+            this.put(s.line, `for ${hidden[0]} = ${a}, (${b}) ${neg ? "+" : "-"} 1, ${this.ex(st)} do ${copy} __loop();`);
+          } else this.put(s.line, `for ${hidden[0]} in __iter_of(range(${a}, ${b}, ${this.ex(st)})) do ${copy} __loop();`);
         } else if (callee === "enumerate" && it.t === "call") {
           if (names.length !== 2) throw new PyError(s.line, "enumerate() needs two names: for i, x in enumerate(...)");
-          this.put(s.line, `for ${names.join(", ")} in __enumerate(${it.args.map((a) => this.ex(a)).join(", ")}) do __loop();`);
+          this.put(s.line, `for ${hidden.join(", ")} in __enumerate(${it.args.map((a) => this.ex(a)).join(", ")}) do ${copy} __loop();`);
         } else {
           if (names.length !== 1) throw new PyError(s.line, "only enumerate() can give two loop names");
-          this.put(s.line, `for ${names[0]} in __iter_of(${this.ex(it)}) do __loop();`);
+          this.put(s.line, `for ${hidden[0]} in __iter_of(${this.ex(it)}) do ${copy} __loop();`);
         }
         this.stmts(s.body);
         this.put(s.end, "end");
@@ -1134,8 +1203,42 @@ export class Emitter {
   }
 }
 
+/** modules whose members can be imported by name (from music import play) */
+const FROM_MODULES = ["random", "music", "time", "utime", "math"];
+
+/** every name the program assigns, loops over, defines or takes as a parameter, anywhere */
+function assignedNames(prog: Stmt[]): Set<string> {
+  const out = new Set<string>();
+  const visit = (ss: Stmt[]) => {
+    for (const s of ss) {
+      if (s.t === "assign") for (const tg of s.targets) (tg.t === "list" ? tg.items : [tg]).forEach((i) => i.t === "name" && out.add(i.id));
+      else if (s.t === "aug" && s.target.t === "name") out.add(s.target.id);
+      else if (s.t === "for") s.targets.forEach((n) => out.add(n));
+      else if (s.t === "def") {
+        out.add(s.name);
+        s.params.forEach((p) => out.add(p.name));
+      }
+      if (s.t === "if") {
+        visit(s.body);
+        visit(s.orelse);
+      } else if (s.t === "while" || s.t === "for" || s.t === "def") visit(s.body);
+    }
+  };
+  visit(prog);
+  return out;
+}
+
 /** Parses + translates; throws PyError on the first problem. */
 export function translate(src: string, d: Dialect): { lines: string[]; moduleNames: string[]; used: Set<string> } {
+  try {
+    return translateIn(src, d);
+  } catch (e) {
+    // a very long chain (1 + 1 + ... thousands of times) is not nested for the parser but is for the translator
+    if (e instanceof RangeError) throw new PyError(1, "an expression is too long or too deeply nested to convert");
+    throw e;
+  }
+}
+function translateIn(src: string, d: Dialect): { lines: string[]; moduleNames: string[]; used: Set<string> } {
   const prog = parse(src);
   for (const s of prog) {
     if (s.t === "import") {
@@ -1145,6 +1248,13 @@ export function translate(src: string, d: Dialect): { lines: string[]; moduleNam
     }
   }
   const em = new Emitter(d);
+  // from random import randint / from time import sleep: the bare name means the module's member
+  const assigned = assignedNames(prog);
+  for (const s of prog) {
+    if (s.t !== "import" || !s.from || !FROM_MODULES.includes(s.module)) continue;
+    if (s.names.includes("*")) throw new PyError(s.line, `from ${s.module} import * is not supported: use import ${s.module} and ${s.module}.name`);
+    for (const n of s.names) if (!assigned.has(n)) em.aliases.set(n, `${s.module}.${n}`);
+  }
   const { body, globals } = em.module(prog);
   return { lines: body, moduleNames: globals, used: em.used };
 }

@@ -11,7 +11,10 @@ export async function rasterize(bytes: Uint8Array, dataFormat: string, scale: nu
     await img.decode();
     // an SVG without width/height decodes at 0 x 0 in some engines: fall back to its viewBox or 100 x 100
     const nw = img.naturalWidth || 100, nh = img.naturalHeight || 100;
-    const w = Math.max(1, Math.round(nw * scale)), h = Math.max(1, Math.round(nh * scale));
+    // never a canvas bigger than 4096 x 4096 (a damaged size would ask for gigabytes): the caller sees the image is
+    // too big for a sprite and asks again at a smaller scale
+    const s = Math.min(scale, 4096 / nw, 4096 / nh);
+    const w = Math.max(1, Math.round(nw * s)), h = Math.max(1, Math.round(nh * s));
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;

@@ -13,14 +13,14 @@ switched on by `"scratch": true` in game.json) moves the sprites, runs the scrip
 - Motion: move, turn, go to (x, y / random / a sprite), glide, point in direction, point towards, change/set x and y,
   if on edge bounce, set rotation style, x position, y position, direction.
 - Looks: say / think (with or without seconds), set / change size, switch / next costume, switch / next backdrop, show, hide, go to
-  front / back, go forward / backward layers, costume number or name, backdrop number or name.
+  front / back, go forward / backward layers, costume number or name, backdrop number or name, size.
 - Events: broadcast, broadcast and wait.
 - Control: wait, repeat, forever, if, if-else, wait until, repeat until, stop (all / this script / other scripts).
 - Sensing: key pressed, touching a sprite or the edge, distance to, timer, reset timer, "x position of Sprite" and the
   other "of" properties.
 - Operators: all of them (+ − × ÷, random, comparisons, and / or / not, join, letter of, length, contains, mod,
   round, the maths functions).
-- Variables and lists (for all sprites and for one sprite), including show / hide variable on the stage.
+- Variables and lists (for all sprites and for one sprite), including show / hide variable and list on the stage.
 - My Blocks (custom blocks with inputs).
 
 ## Keys
@@ -43,6 +43,8 @@ switched on by `"scratch": true` in game.json) moves the sprites, runs the scrip
   Moth Link says so.
 - Sounds are not played. Graphic effects (colour, ghost and the rest) are ignored.
 - There is no mouse, so "when this sprite clicked" never runs, "mouse down?" is false and mouse x / y are 0.
+- Loudness, the date and time blocks and "days since 2000" give 0; username is empty. "When loudness / timer >"
+  never runs.
 
 ## What cannot be converted
 

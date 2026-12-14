@@ -43,7 +43,12 @@ export function parseMarkdown(md: string): Block[] {
     }
     if (/^\s*[-*]\s+/.test(l)) {
       const items: string[] = [];
-      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ""));
+      for (; i < lines.length; i++) {
+        if (/^\s*[-*]\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*[-*]\s+/, ""));
+        // an indented line after an item carries on that item (docs/SCRATCH.md and MICROBIT.md wrap long items)
+        else if (/^\s+\S/.test(lines[i])) items[items.length - 1] += " " + lines[i].trim();
+        else break;
+      }
       out.push({ t: "ul", items });
       continue;
     }

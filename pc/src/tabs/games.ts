@@ -3,7 +3,7 @@ import type { AppCtx } from "../ctx.ts";
 import { defaultScene, type Scene } from "../games/model.ts";
 import { serializeScene } from "../games/project.ts";
 import {
-  buildPackage, checkFileStem, checkProjectName, DEVICE_GAMES, luacName, newGameFiles, newMicrobitFiles, newScratchFiles, sendPackage, type GameMeta, type Package,
+  buildPackage, checkFileStem, checkProjectName, DEVICE_GAMES, luacName, NEW_GAME_NAME, NEW_MICROBIT_NAME, newGameFiles, newMicrobitFiles, newScratchFiles, sendPackage, type GameMeta, type Package,
 } from "../games/project.ts";
 import { loadProject, Saver, scenePath, sceneText, scriptPath, type OpenProject } from "../games/session.ts";
 import type { ScenePane } from "../games/scenepane.ts";
@@ -116,7 +116,7 @@ export function mountGames(el: HTMLElement, ctx: AppCtx) {
   }
 
   async function create(microbit = false) {
-    const name = await promptDialog({ title: microbit ? "New micro:bit project" : "New game", label: "Name", value: microbit ? "My micro:bit" : "My game", ok: "Create", validate: checkProjectName });
+    const name = await promptDialog({ title: microbit ? "New micro:bit project" : "New game", label: "Name", value: microbit ? NEW_MICROBIT_NAME : NEW_GAME_NAME, ok: "Create", validate: checkProjectName });
     if (!name) return;
     try {
       await api.gamesCreate(name, microbit ? newMicrobitFiles(name) : newGameFiles(name));

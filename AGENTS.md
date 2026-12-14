@@ -1,6 +1,6 @@
 # Moth OS (working name JANUS): handoff for an AI (or person) continuing the work
 
-Custom dual-boot firmware for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
+Custom firmware (dual boot, or the one-system Lite edition) for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
 companion app, **Moth Link** (Tauri: Rust + TypeScript).
 
 ## Read in this order
@@ -17,7 +17,8 @@ companion app, **Moth Link** (Tauri: Rust + TypeScript).
 | `firmware/apps/menu` | boot menu (factory slot) and the custom routing bootloader |
 | `firmware/apps/school` | SCHOOL system |
 | `firmware/apps/studio` | STUDIO system: media, files, lab, games, code, 3D |
-| `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot |
+| `firmware/apps/moth` | Moth OS Lite: one system with the SCHOOL and STUDIO apps |
+| `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot, common |
 | `pc/` | Moth Link (`src/` TypeScript, `src-tauri/` Rust) |
 | `tools/` | build, flash, device console, simulator, tests |
 | `tools/sim` | PC simulator: run and screenshot the UI without the device |
@@ -49,6 +50,8 @@ Build (PowerShell; logs go to `%TEMP%\janus_build_<app>.log`, UTF-16):
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
 ```
+
+Moth OS Lite is `tools\fw.ps1 build moth` (and `flash moth`).
 
 Tests that need no device. Run the first one first: it builds the Luau compiler the game tests use.
 
@@ -93,7 +96,7 @@ Open work, most useful first:
 2. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
 3. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
-4. Phase 7 limits worth lifting: Scratch clones, sprite size changes and rotation; bigger programs (memory).
+4. Phase 7 limits worth lifting: Scratch clones and rotation (sprites only flip left/right); bigger programs (memory).
 5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
 
 ## Traps
