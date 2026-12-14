@@ -1,0 +1,309 @@
+name: Release
+
+# Builds the firmware images and the Moth Link installers and puts them on a DRAFT GitHub release.
+# The owner reviews the draft and publishes it by hand. How to cut a release: docs/RELEASE.md.
+#
+# - Push a tag vX.Y.Z: builds that tag and creates the draft release for it.
+# - Run it by hand (Actions -> Release -> Run workflow) with a tag:
+#   - dry_run on: builds the branch chosen in "Use workflow from", names the files after the tag, and only uploads
+#     them as workflow artifacts. No release, no tag needed.
+#   - dry_run off: builds the (already pushed) tag and creates the draft release, like a tag push.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag, e.g. v0.3.0 (with dry_run off it must already be pushed)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Build everything and upload workflow artifacts only (no release)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # Luau is not vendored: the firmware and the PC app build it from this exact commit (same as ci.yml).
+  LUAU_COMMIT: d87dca357ec377579c12e68651356f7d08fbedfb
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # What gets built: the tag itself, except for a dry run, which builds the commit the run was started on.
+  SRC_REF: ${{ (github.event_name == 'workflow_dispatch' && !inputs.dry_run) && format('refs/tags/{0}', inputs.tag) || github.sha }}
+
+jobs:
+  version:
+    name: Version check
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - name: Tag matches every version file
+        id: v
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::tag '$TAG' is not vMAJOR.MINOR.PATCH[-pre]"; exit 1
+          fi
+          ver="${TAG#v}"
+          bad=0
+          check() {  # file, version found in it
+            if [ "$2" != "$ver" ]; then echo "::error file=$1::version '$2', the tag says '$ver'"; bad=1;
+            else echo "$1: $2"; fi
+          }
+          check pc/package.json "$(jq -r .version pc/package.json)"
+          check pc/package-lock.json "$(jq -r .version pc/package-lock.json)"
+          check pc/package-lock.json "$(jq -r '.packages[""].version' pc/package-lock.json)"
+          check pc/src-tauri/tauri.conf.json "$(jq -r .version pc/src-tauri/tauri.conf.json)"
+          check pc/src-tauri/Cargo.toml "$(sed -n 's/^version = "\(.*\)"$/\1/p' pc/src-tauri/Cargo.toml | head -1)"
+          check pc/src-tauri/Cargo.lock "$(grep -A1 '^name = "janus-link"$' pc/src-tauri/Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')"
+          [ "$bad" = 0 ] || exit 1
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+  firmware:
+    name: Firmware (${{ matrix.app }})
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [moth, menu, school, studio]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - name: Fetch Luau
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout "$LUAU_COMMIT"
+      - name: Stamp the version
+        # ESP-IDF takes the app version (Settings -> About, Moth Link's Connect card) from version.txt when the
+        # project sets no PROJECT_VER; without it, it would be `git describe` of a shallow clone.
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          APP: ${{ matrix.app }}
+        run: echo "$VERSION" > "firmware/apps/$APP/version.txt"
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          path: firmware/apps/${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw-${{ matrix.app }}
+          path: |
+            firmware/apps/${{ matrix.app }}/build/*.bin
+            firmware/apps/${{ matrix.app }}/build/bootloader/bootloader.bin
+            firmware/apps/${{ matrix.app }}/build/partition_table/partition-table.bin
+            firmware/apps/${{ matrix.app }}/build/flash_args
+            firmware/apps/${{ matrix.app }}/build/flasher_args.json
+          if-no-files-found: error
+
+  images:
+    name: Firmware images (merge + size check)
+    needs: [version, firmware]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install esptool
+        run: python -m pip install 'esptool>=5.0,<6'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*
+          path: builds
+      - name: Size check and merge (fails if an app is bigger than its partition)
+        run: python -I tools/release/make_images.py --builds builds --version "$VERSION" --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-firmware
+          path: out/*.bin
+          if-no-files-found: error
+
+  windows:
+    name: Moth Link (Windows NSIS)
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - name: Fetch Luau
+        shell: pwsh
+        working-directory: .
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout $env:LUAU_COMMIT
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - name: Rename
+        shell: pwsh
+        run: |
+          $exe = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)
+          if ($exe.Count -ne 1) { Write-Error "expected one NSIS setup exe, found $($exe.Count)"; exit 1 }
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          Copy-Item $exe[0].FullName "../dist/Moth-Link-setup-$env:VERSION.exe"
+          Get-ChildItem ../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/Moth-Link-setup-*.exe
+          if-no-files-found: error
+
+  linux:
+    name: Moth Link (Linux AppImage)
+    needs: version
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - name: Fetch Luau
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout "$LUAU_COMMIT"
+      - name: Tauri's Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            libudev-dev pkg-config build-essential file libfuse2 rsync
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the AppImage (as tools/build_appimage.sh does)
+        # Same steps as tools/build_appimage.sh: copy pc/, ref/luau (build.rs compiles the Luau compiler) and docs/
+        # (the Games tab embeds docs/GAME_API.md, MICROBIT.md, SCRATCH.md) side by side into a work folder, then build.
+        run: |
+          work="$RUNNER_TEMP/moth-build"
+          mkdir -p "$work/ref"
+          rsync -a --delete --exclude node_modules --exclude src-tauri/target --exclude dist pc/ "$work/pc/"
+          rsync -a --delete --exclude .git ref/luau/ "$work/ref/luau/"
+          rsync -a --delete docs/ "$work/docs/"
+          cd "$work/pc"
+          npm ci
+          npm run tauri build -- --bundles appimage
+          img=( src-tauri/target/release/bundle/appimage/*.AppImage )
+          if [ "${#img[@]}" -ne 1 ] || [ ! -f "${img[0]}" ]; then echo "::error::expected one AppImage, found: ${img[*]}"; exit 1; fi
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "${img[0]}" "$GITHUB_WORKSPACE/dist/Moth-Link-$VERSION.AppImage"
+          chmod +x "$GITHUB_WORKSPACE/dist/Moth-Link-$VERSION.AppImage"
+          ls -l "$GITHUB_WORKSPACE/dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/Moth-Link-*.AppImage
+          if-no-files-found: error
+
+  assemble:
+    name: Checksums and notes
+    needs: [version, images, windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+      - name: Expect every asset
+        working-directory: assets
+        run: |
+          for f in "moth-os-lite-$VERSION.bin" "moth-os-dualboot-$VERSION.bin" \
+                   "Moth-Link-setup-$VERSION.exe" "Moth-Link-$VERSION.AppImage"; do
+            [ -s "$f" ] || { echo "::error::missing asset $f"; exit 1; }
+          done
+          [ "$(find . -maxdepth 1 -type f | wc -l)" = 4 ] || { echo "::error::unexpected files:"; ls -l; exit 1; }
+      - name: SHA256SUMS.txt
+        working-directory: assets
+        run: |
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          cat SHA256SUMS.txt
+      - name: Release notes (docs/RELEASE_NOTES.md section "## <version>", if present)
+        run: |
+          python3 -I - <<'EOF'
+          import os, re
+          ver = os.environ["VERSION"]
+          body = ""
+          if os.path.exists("docs/RELEASE_NOTES.md"):
+              text = open("docs/RELEASE_NOTES.md", encoding="utf-8").read()
+              m = re.search(r"^## v?" + re.escape(ver) + r"\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+              if m:
+                  body = m.group(1).strip()
+          if not body:
+              print(f"::warning::no '## {ver}' section in docs/RELEASE_NOTES.md; using a stub")
+              body = f"Moth OS {ver}. See README.md for what it does and docs/RELEASE.md for how to flash it."
+          body += "\n\nCheck downloads against SHA256SUMS.txt. How to flash a .bin: docs/RELEASE.md."
+          open("notes.md", "w", encoding="utf-8").write(body + "\n")
+          EOF
+          cat notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moth-os-${{ needs.version.outputs.version }}
+          path: |
+            assets/*
+            notes.md
+          if-no-files-found: error
+
+  draft-release:
+    name: Draft GitHub release
+    needs: [version, assemble]
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: moth-os-${{ needs.version.outputs.version }}
+          path: rel
+      - name: Create the draft (the owner publishes it)
+        run: |
+          pre=()
+          [[ "$VERSION" == *-* ]] && pre=(--prerelease)
+          gh release create "$TAG" --draft --verify-tag "${pre[@]}" \
+            --title "Moth OS $VERSION" --notes-file rel/notes.md \
+            rel/assets/*
