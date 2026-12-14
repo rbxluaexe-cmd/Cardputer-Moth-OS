@@ -366,7 +366,7 @@ void DaysPickerScreen::draw(Canvas &c, Rect a)
     char up[48];
     if (bd) { upper(up, sizeof up, sum); }
     else copy(up, sizeof up, sum);
-    c.textFit(*th.f_body, a.x + 14, y0 + ch + 10, a.w - 28, up, bd ? th.accent2 : th.text, Align::Center);
+    c.textClip(*th.f_body, a.x + 14, y0 + ch + 10, a.w - 28, up, bd ? th.accent2 : th.text, Align::Center);
 
     static const KeyHint hints[] = {{"SPACE", "toggle"}, {"ENTER", "ok"}, {"ESC", "cancel"}};
     draw_key_hints(c, a, a.y + a.h - 18, hints, 3);

@@ -190,9 +190,10 @@ public:
         // --- right: title, card, state
         int rx = a.x + 80, rw = a.x + a.w - rx - 6;
         c.text(*th.f_title, rx, a.y + 4, "USB drive", th.text);
-        c.textFit(*th.f_small, rx, a.y + 28, rw, card_line_, th.text_dim);
-        c.textFit(*th.f_bold, rx, a.y + 46, rw, state, sc);
-        c.textFit(*th.f_small, rx, a.y + 64, rw, sub, th.text_dim);
+        // long lines scroll (marquee), never end in "..."
+        draw_marquee(c, *th.f_small, rx, a.y + 28, rw, card_line_, th.text_dim);
+        draw_marquee(c, *th.f_bold, rx, a.y + 46, rw, state, sc);
+        draw_marquee(c, *th.f_small, rx, a.y + 64, rw, sub, th.text_dim);
 
         // --- bottom: the rule, then the keys
         int by = a.y + a.h - 36;
@@ -201,7 +202,7 @@ public:
             if (w > a.w - 8) w = a.w - 8;
             int x = a.x + (a.w - w) / 2;
             c.fillRoundRect(x, by - 2, w, th.f_small->line_height + 4, (th.f_small->line_height + 4) / 2, th.surface);
-            c.textFit(*th.f_small, x + 8, by, w - 16, rule, th.text, Align::Center);
+            draw_marquee(c, *th.f_small, x + 8, by, w - 16, rule, th.text, Align::Center);
         }
         KeyHint h[2];
         int nh = 0;

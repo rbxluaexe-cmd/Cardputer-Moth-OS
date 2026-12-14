@@ -110,12 +110,18 @@ public:
     // y is the TOP of the line box; returns the advance width in px.
     int text(const Font &f, int x, int y, const char *utf8, Color c, Align a = Align::Left, uint8_t alpha = 255);
     int textN(const Font &f, int x, int y, const char *utf8, size_t nbytes, Color c, uint8_t alpha = 255);
-    // Word-wrapped text inside box, returns the number of lines drawn (stops at the box bottom, last line
-    // ends with an ellipsis if it overflows).
-    int textBox(const Font &f, Rect box, const char *utf8, Color c, Align a = Align::Left, int line_gap = 0);
-    // Draws a single line, truncating with "…" (or "...") to fit max_w. x is the LEFT edge of the max_w box; a
-    // selects the alignment inside that box. Returns the drawn width.
-    int textFit(const Font &f, int x, int y, int max_w, const char *utf8, Color c, Align a = Align::Left);
+    // Word-wrapped text inside box, returns the number of lines drawn (stops at the box bottom; if the text
+    // overflows, the last line fades out at the right edge: text is never cut with "...").
+    int textBox(const Font &f, Rect box, const char *utf8, Color c, Align a = Align::Left, int line_gap = 0,
+                uint8_t alpha = 255);
+    // How textBox would wrap utf8 into lines of at most w px: returns the line count (0 for empty text) and
+    // the widest line in *widest (may be nullptr). Draws nothing.
+    static int textBoxMeasure(const Font &f, int w, const char *utf8, int *widest = nullptr);
+    // One line in the box [x, x+max_w) that never ends in "...". If it fits, it is drawn aligned (a) in the box.
+    // If not, it starts at the box's left edge, shifted left by `scroll` px, is clipped to the box, and each cut
+    // edge fades out softly over a few px. Returns the width used (<= max_w).
+    int textClip(const Font &f, int x, int y, int max_w, const char *utf8, Color c, Align a = Align::Left,
+                 int scroll = 0, uint8_t alpha = 255);
 
     static int textWidth(const Font &f, const char *utf8);
     static int textWidthN(const Font &f, const char *utf8, size_t nbytes);

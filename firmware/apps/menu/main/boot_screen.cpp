@@ -147,7 +147,7 @@ public:
         // --- bottom: countdown bar under the selected face, or key hints / banner
         if (banner_[0]) {
             c.fillRect(0, 117, 240, 18, T.danger);
-            c.textFit(status_10, 4, 120, 232, banner_, hex(0xFFFFFF), Align::Center);
+            draw_marquee(c, status_10, 4, 120, 232, banner_, hex(0xFFFFFF), Align::Center, 255, 0);  // long: scrolls, no "..."
         } else if (autoboot_) {
             float p = (hal::millis() - t0_) / (boot_s_ * 1000.0f);
             if (p > 1) p = 1;

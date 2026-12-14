@@ -7,6 +7,7 @@
 #include "jx_led.h"
 #include "jx_charge.h"
 #include "jx_assets.h"
+#include "jx_widgets.h"
 #include "esp_pm.h"
 
 namespace jx::shell {
@@ -162,15 +163,22 @@ public:
         char hm[8];
         clock::fmt_time(hm, sizeof hm, lt);
         const Font &f = *th.f_small;
+        const int hint_y = a.y + a.h - f.line_height - 6;
+        // The label / reminder text is what the user must read: wrapped on the lines that fit above the hint (in the
+        // smaller bold font if the big one needs too many), or, longer still, one line that keeps scrolling while it
+        // rings. Never cut with "...".
         if (kind_ == RingKind::Alarm) {
             c.text(*th.f_clock, a.x + a.w / 2, a.y + 22, hm, th.text, Align::Center);
-            c.textFit(*th.f_title, a.x + 10, a.y + 70, a.w - 20, title_, th.accent, Align::Center);
+            int y0 = a.y + 64;
+            Rect box = {(int16_t)(a.x + 10), (int16_t)y0, (int16_t)(a.w - 20), (int16_t)(hint_y - 2 - y0)};
+            draw_text_lines(c, title_font(th, box), box, title_, th.accent, Align::Center, 0);
         } else {
             char top[48];
             snprintf(top, sizeof top, "%s  ·  %s", sub_, hm);
-            c.text(f, a.x + a.w / 2, a.y + 14, top, th.text_dim, Align::Center);
-            // the reminder text may be long: up to two lines
-            c.textFit(*th.f_title, a.x + 10, a.y + 44, a.w - 20, title_, th.accent, Align::Center);
+            c.textClip(f, a.x + 10, a.y + 14, a.w - 20, top, th.text_dim, Align::Center);
+            int y0 = a.y + 32;
+            Rect box = {(int16_t)(a.x + 10), (int16_t)y0, (int16_t)(a.w - 20), (int16_t)(hint_y - 2 - y0)};
+            draw_text_lines(c, title_font(th, box), box, title_, th.accent, Align::Center, 0);
         }
         const char *hint = nullptr;
         char s[64];
@@ -186,10 +194,19 @@ public:
                 break;
             case RingKind::Reminder: hint = "ENTER done  ·  ESC close  ·  keys snooze"; break;
         }
-        c.textFit(f, a.x + 4, a.y + a.h - f.line_height - 6, a.w - 8, hint, th.text_dim, Align::Center);
+        draw_hint_line(c, f, a.x + 4, hint_y, a.w - 8, hint, th.text_dim, Align::Center);  // drops whole parts, never "..."
     }
 
 private:
+    // The big title font when the text wraps into the box with it, else the bold body font when that fits, else the
+    // title font again (draw_text_lines then scrolls it on one line).
+    const Font &title_font(const Theme &th, Rect box) const
+    {
+        const Font *fonts[2] = {th.f_title, th.f_bold};
+        for (const Font *f : fonts)
+            if (Canvas::textBoxMeasure(*f, box.w, title_) <= box.h / f->line_height) return *f;
+        return *th.f_title;
+    }
     static void jx_cpy(char *d, size_t cap, const char *src)
     {
         size_t n = strlen(src);

@@ -102,8 +102,8 @@ void draw_logo_screen(Canvas &c, const ui::Theme &th, float open, const char *no
     k = 1 - (1 - k) * (1 - k) * (1 - k);  // ease out
     draw_moth_logo(c, W / 2.0f, 46, 132, k, mix(th.surface2, th.text, 30), th.bg, th.accent);
     c.text(*th.f_title, W / 2, 84, "Moth OS", th.text, Align::Center);
-    c.textFit(*th.f_small, 8, 112, 150, now, th.text_dim);
-    c.textFit(*th.f_small, 160, 112, W - 168, version, th.text_dim, Align::Right);
+    c.textClip(*th.f_small, 8, 112, 150, now, th.text_dim);
+    c.textClip(*th.f_small, 160, 112, W - 168, version, th.text_dim, Align::Right);
     int w = expected > 0 ? (W - 16) * steps / expected : 0;
     c.fillRect(8, 129, W - 16, 2, th.surface2);
     c.fillRect(8, 129, w, 2, th.accent);
@@ -127,10 +127,10 @@ void draw_log_screen(Canvas &c, const ui::Theme &th, const BootLine *lines, int 
                 x += c.text(f, x, y, "OK", th.ok);
                 x += c.text(f, x, y, " ] ", th.text_dim);
             } else x += c.text(f, x, y, "[ .. ] ", th.text_dim);
-            c.textFit(f, x, y, W - x - 2, l.text, hex(0xE8E8E8));
+            c.textClip(f, x, y, W - x - 2, l.text, hex(0xE8E8E8));
         } else {
             Color col = l.kind == BootLine::Err ? th.danger : l.kind == BootLine::Warn ? th.warn : hex(0x8A8F8D);
-            c.textFit(f, x, y, W - x - 2, l.text, col);
+            c.textClip(f, x, y, W - x - 2, l.text, col);
         }
     }
 }

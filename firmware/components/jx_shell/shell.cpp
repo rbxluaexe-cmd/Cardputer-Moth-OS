@@ -323,6 +323,11 @@ void run(const Config &cfg)
             wait_ms = 1000 - (t % 1000);
             uint32_t w = ui::wake_in_ms();  // a slow animation (the charging screen) wants a frame sooner
             if (w && w < wait_ms) wait_ms = w;
+            uint32_t due = ui::next_frame_due();  // a long line that scrolls (marquee) resumes after its pause
+            if (due) {
+                uint32_t d = (int32_t)(due - t) > 0 ? due - t : 0;
+                if (d < wait_ms) wait_ms = d;
+            }
         }
         // Take every key that is waiting and draw one frame after them: drawing a frame per key capped input at
         // ~15 presses/s, so fast typing or a slow frame (a flash save) overflowed the queue and lost keys.

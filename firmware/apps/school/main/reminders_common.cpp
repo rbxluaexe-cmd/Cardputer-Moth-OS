@@ -129,14 +129,4 @@ void default_time(int *hour, int *minute)
     *minute = m;
 }
 
-void clip_text(const char *s, char *out, size_t cap, size_t max_bytes)
-{
-    size_t n = strlen(s);
-    if (n <= max_bytes && n < cap) { memcpy(out, s, n + 1); return; }
-    size_t k = max_bytes < cap - 4 ? max_bytes : cap - 4;
-    while (k > 0 && ((unsigned char)s[k] & 0xC0) == 0x80) k--;  // do not cut inside a UTF-8 sequence
-    memcpy(out, s, k);
-    memcpy(out + k, "...", 4);
-}
-
 }  // namespace school::rem

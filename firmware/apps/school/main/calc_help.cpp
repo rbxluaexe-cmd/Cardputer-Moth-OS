@@ -164,7 +164,8 @@ public:
             int lw = Canvas::textWidth(fb, r.label);
             c.text(fb, rx + 8, ry + 14 - fb.ascent + 1, r.label, lc);
             int dx = rx + 8 + lw + 8;
-            c.textFit(fs, dx, ry + 13 - fs.ascent + 1, rx + rw - 8 - dx, r.desc, dc, Align::Right);
+            if (sel) draw_marquee(c, fs, dx, ry + 13 - fs.ascent + 1, rx + rw - 8 - dx, r.desc, dc, Align::Right);
+            else c.textClip(fs, dx, ry + 13 - fs.ascent + 1, rx + rw - 8 - dx, r.desc, dc, Align::Right);
         }
         c.popClip();
         if (pg.n > vis) {

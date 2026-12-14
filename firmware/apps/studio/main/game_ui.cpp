@@ -116,7 +116,7 @@ public:
         c.fillRect(a.x, a.y, a.w, a.h, hex(0x0B0E14));
         if (phase_ == Phase::Waiting) {
             c.text(*th.f_small, a.x + a.w / 2, a.y + 44, "Loading", th.text_dim, Align::Center);
-            c.textFit(*th.f_title, a.x + 8, a.y + 60, a.w - 16, l_.title, th.text, Align::Center);
+            draw_marquee(c, *th.f_title, a.x + 8, a.y + 60, a.w - 16, l_.title, th.text, Align::Center);
             drawn_ = true;
             return;
         }
