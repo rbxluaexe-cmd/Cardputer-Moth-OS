@@ -20,7 +20,10 @@ The owner's plan (2026-12-13). JANUS is the working code base; **Moth OS** is wh
 
 ## Not done yet
 - Name check: nobody has checked whether "Moth OS" is already taken.
-- Website and funding: not started.
+- Website and funding: the website is built (`site/`, deployed to GitHub Pages by `.github/workflows/pages.yml`,
+  with a browser installer for Lite) but **not live yet**: Pages must be switched on (see `AGENTS.md`, Website), and
+  the browser installer has not been tried on a device. Donation accounts are **not chosen**: the site says links
+  are coming (setup notes in `docs/FUNDING.md`).
 - The code, screens and PC app still say JANUS.
 
 ## Suggestions for whoever builds it (not decided by the owner)
