@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Moth OS Lite</title>
+<meta name="description" content="Install Moth OS Lite on an M5Stack Cardputer ADV from Chrome or Edge, or with esptool.">
+<meta name="theme-color" content="#141515">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<!-- ESP Web Tools (Apache-2.0), pinned. It only talks to the serial port after you click Install and pick a port. -->
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="img/moth.jpg" alt="" width="48" height="32"><span>Moth <b>OS</b></span></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="./">Home</a></li>
+        <li><a href="install.html" aria-current="page">Install</a></li>
+        <li><a href="./#docs">Docs</a></li>
+        <li><a href="./#support">Support</a></li>
+        <li><a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section aria-labelledby="install">
+    <div class="wrap">
+      <h1 id="install" style="font-size:clamp(1.9rem,5vw,2.6rem);margin:0 0 0.75rem">Install Moth OS Lite</h1>
+      <p class="lead">Put Moth OS Lite on your Cardputer ADV straight from the browser, or with esptool.</p>
+
+      <div class="note warn">
+        <p><strong>This is a development build, and the browser installer is new.</strong> The file is built by GitHub Actions from the latest commit on the <code>main</code> branch; it is not a tested release. Installing through this page has not been tried on a device yet. If it fails, use <a href="#manual">esptool</a> instead and please <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/issues">report it</a>.</p>
+      </div>
+
+      <h2>What is kept</h2>
+      <ul>
+        <li><strong>Your microSD card is never touched.</strong> The installer writes only to the Cardputer's internal flash.</li>
+        <li><strong>Notes and settings in internal storage are kept.</strong> The installer never erases by default: it writes the bootloader, the partition table and the system, and leaves the settings and storage areas alone. This works when you update Moth OS Lite, or move from the dual-boot edition, which keeps them in the same places.</li>
+        <li><strong>The firmware already on the Cardputer is replaced</strong>, for example M5Stack's own firmware or the dual-boot edition. <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os#restore-the-original-firmware">Back up your Cardputer first</a> if you may want it back: the browser installer cannot make a backup.</li>
+      </ul>
+
+      <h2>Install from the browser</h2>
+      <p>You need <strong>Chrome or Edge on a desktop computer</strong> (Windows, macOS, Linux or ChromeOS): installing uses Web Serial, which other browsers do not have. You also need a USB-C cable that carries data, not only power.</p>
+      <ol class="steps">
+        <li>Plug the Cardputer into the computer and switch it on.</li>
+        <li>Click <strong>Install Moth OS Lite</strong> below and pick the Cardputer's port in the list.</li>
+        <li>Click <strong>Install Moth OS Lite</strong> in the window that opens. When it asks <strong>"Erase device"</strong>, <strong>leave the box unticked</strong> and click Next. Ticking it wipes all internal flash, including your notes and settings (the microSD card is still not touched).</li>
+        <li>Wait until it says the installation is complete. If the Cardputer does not restart into Moth OS by itself, switch it off and on.</li>
+      </ol>
+
+      <div class="flasher">
+        <esp-web-install-button manifest="flash/manifest.json">
+          <button slot="activate" class="btn btn-primary" type="button">Install Moth OS Lite</button>
+          <p slot="unsupported"><strong>This browser cannot install firmware.</strong> Open this page in Chrome or Edge on a desktop computer, or use <a href="#manual">esptool</a>.</p>
+          <p slot="not-allowed"><strong>Installing needs a secure (HTTPS) page.</strong> Open this site over HTTPS, or use <a href="#manual">esptool</a>.</p>
+        </esp-web-install-button>
+        <p class="flasher-fallback">The installer has not loaded. It needs JavaScript and a connection to unpkg.com; you can use <a href="#manual">esptool</a> instead.</p>
+      </div>
+
+      <p><strong>If it cannot connect:</strong> switch the Cardputer off, hold the <strong>G0</strong> button on its side, plug in USB, then try again. After installing in this mode, switch it off and on to start Moth OS.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="manual">
+    <div class="wrap">
+      <h2 id="manual">Install with esptool</h2>
+      <p>Needs Python 3 and <a href="https://github.com/espressif/esptool">esptool</a> (<code>pip install esptool</code>). Download both files from this site:</p>
+      <div class="table-scroll">
+        <table class="files">
+          <thead><tr><th scope="col">File</th><th scope="col">Write at</th><th scope="col">What it is</th></tr></thead>
+          <tbody>
+            <tr><td><a href="flash/moth-lite-boot.bin" download><code>moth-lite-boot.bin</code></a></td><td><code>0x0</code></td><td>Bootloader and partition table, in one file</td></tr>
+            <tr><td><a href="flash/moth-lite-app.bin" download><code>moth-lite-app.bin</code></a></td><td><code>0x10000</code></td><td>The Moth OS Lite system</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted"><a href="flash/build.txt">build.txt</a> says which commit the files were built from, with their SHA-256 checksums.</p>
+      <p>Then, with the Cardputer plugged in (replace <code>COM7</code> with your port, for example <code>/dev/ttyACM0</code> on Linux):</p>
+      <pre><code>esptool --port COM7 --chip esp32s3 write-flash 0x0 moth-lite-boot.bin 0x10000 moth-lite-app.bin</code></pre>
+      <p class="muted">Older esptool versions spell it <code>write_flash</code>. Do not add <code>--flash-mode qio</code>: the Cardputer then restarts in a loop. Do not add <code>--erase-all</code> unless you want to lose your notes and settings. Neither command touches the microSD card.</p>
+      <p>Why two files and not one: a single image starting at <code>0x0</code> would also overwrite the settings area at <code>0x9000</code>, which sits between the partition table and the system.</p>
+
+      <h2>Build it yourself</h2>
+      <p>With ESP-IDF v5.5.6 and Luau checked out as described in <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/AGENTS.md">AGENTS.md</a> (Windows, PowerShell):</p>
+      <pre><code>powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build moth
+powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash moth</code></pre>
+
+      <h2>Go back</h2>
+      <p>To put your own backup or M5Stack's firmware back, see <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os#restore-the-original-firmware">Restore the original firmware</a> in the README. Restoring does not touch the microSD card either.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Moth OS is free software under the <a href="https://github.com/rbxluaexe-cmd/cardputer-moth-os/blob/main/LICENSE">GNU AGPL-3.0</a>. The installer is <a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a> 10.5.2, loaded from unpkg.com.</p>
+    <p>An independent project. Cardputer is a product of M5Stack.</p>
+    <p>No trackers, no cookies, no external fonts.</p>
+  </div>
+</footer>
+</body>
+</html>

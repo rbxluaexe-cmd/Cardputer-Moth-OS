@@ -393,134 +393,151 @@ int Canvas::text(const Font &f, int x, int y, const char *s, Color c, Align a, u
     return w;
 }
 
-static const char kEllipsisUtf8[] = "\xE2\x80\xA6";
-
-// Draw s[0..n) truncated with an ellipsis to max_w; x is the left edge of the max_w box.
-static int fitDraw(Canvas &cv, const Font &f, int x, int y, int max_w, const char *s, size_t n, Color c, Align a) {
-    const char *ell = findGlyphExact(f, 0x2026) ? kEllipsisUtf8 : "...";
-    size_t elln = strlen(ell);
+// Draw s[0..n) in the box [x, x+max_w): aligned if it fits, else from the left edge shifted by `scroll`, clipped,
+// with each cut edge fading out over a few px (2 px slices of falling alpha). Never adds "...".
+static int clipDraw(Canvas &cv, const Font &f, int x, int y, int max_w, const char *s, size_t n, Color c, Align a,
+                    int scroll, uint8_t alpha) {
     int total = Canvas::textWidthN(f, s, n);
-    const char *draw = s;
-    size_t drawn = n;
-    bool useEll = false;
-    int w = total;
-    if (total > max_w) {
-        int ellW = Canvas::textWidthN(f, ell, elln);
-        int budget = max_w - ellW;
-        int acc = 0;
-        const char *p = s;
-        const char *end = s + n;
-        const char *fitEnd = s;
-        while (p < end) {
-            const char *before = p;
-            uint32_t cp = utf8_next(&p, end);
-            if (!cp) break;
-            const Glyph *g = findGlyph(f, cp);
-            int adv = g ? g->advance : 0;
-            if (acc + adv > budget) {
-                p = before;
-                break;
-            }
-            acc += adv;
-            fitEnd = p;
-        }
-        drawn = (size_t)(fitEnd - s);
-        useEll = true;
-        w = acc + ellW;
+    const int ch = f.line_height + 4, cy = y - 2;
+    if (total <= max_w) {
+        int px = x;
+        if (a == Align::Center) px = x + (max_w - total) / 2;
+        else if (a == Align::Right) px = x + max_w - total;
+        cv.pushClip(makeRect(x, cy, max_w, ch));
+        cv.textN(f, px, y, s, n, c, alpha);
+        cv.popClip();
+        return total;
     }
-    int px = x;
-    if (a == Align::Center)
-        px = x + (max_w - w) / 2;
-    else if (a == Align::Right)
-        px = x + max_w - w;
-    cv.pushClip(makeRect(x, y - 2, max_w, f.line_height + 4));
-    int adv = cv.textN(f, px, y, draw, drawn, c);
-    if (useEll) cv.textN(f, px + adv, y, ell, elln, c);
-    cv.popClip();
-    return w;
+    if (scroll < 0) scroll = 0;
+    if (scroll > total - max_w) scroll = total - max_w;
+    int fade = max_w / 4;
+    if (fade > 14) fade = 14;
+    fade &= ~1;
+    const bool fadeL = scroll > 0 && fade > 0;
+    const bool fadeR = scroll < total - max_w && fade > 0;
+    const int px = x - scroll;
+    const int bx0 = x + (fadeL ? fade : 0), bx1 = x + max_w - (fadeR ? fade : 0);
+    if (bx1 > bx0) {
+        cv.pushClip(makeRect(bx0, cy, bx1 - bx0, ch));
+        cv.textN(f, px, y, s, n, c, alpha);
+        cv.popClip();
+    }
+    for (int i = 0; i < fade; i += 2) {
+        // slice i (0 = nearest the solid part) gets alpha falling towards the cut edge
+        uint8_t al = (uint8_t)(alpha * (fade - i) / (fade + 2));
+        if (fadeR) {
+            cv.pushClip(makeRect(x + max_w - fade + i, cy, 2, ch));
+            cv.textN(f, px, y, s, n, c, al);
+            cv.popClip();
+        }
+        if (fadeL) {
+            cv.pushClip(makeRect(x + fade - i - 2, cy, 2, ch));
+            cv.textN(f, px, y, s, n, c, al);
+            cv.popClip();
+        }
+    }
+    return max_w;
 }
 
-int Canvas::textFit(const Font &f, int x, int y, int max_w, const char *s, Color c, Align a) {
+int Canvas::textClip(const Font &f, int x, int y, int max_w, const char *s, Color c, Align a, int scroll,
+                     uint8_t alpha) {
     if (!s || max_w <= 0) return 0;
-    return fitDraw(*this, f, x, y, max_w, s, strlen(s), c, a);
+    return clipDraw(*this, f, x, y, max_w, s, strlen(s), c, a, scroll, alpha);
 }
 
-int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, int line_gap) {
+// One wrapped line starting at p, at most w px wide: [p, *lineEnd) is drawn, *next starts the next line.
+static int breakLine(const Font &f, int w_max, const char *p, const char **lineEnd, const char **next) {
+    const char *q = p;
+    int w = 0;
+    const char *breakPos = nullptr;  // start of the last run of spaces (candidate break)
+    int breakW = 0;
+    bool prevSpace = true;  // leading spaces are never break candidates
+    *lineEnd = *next = nullptr;
+    while (true) {
+        const char *before = q;
+        uint32_t cp = utf8_next(&q, nullptr);
+        if (cp == 0) {
+            *lineEnd = before;
+            *next = before;
+            break;
+        }
+        if (cp == '\n') {
+            *lineEnd = before;
+            *next = q;
+            break;
+        }
+        const Glyph *g = findGlyph(f, cp);
+        int adv = g ? g->advance : 0;
+        bool isSpace = (cp == ' ');
+        if (w + adv > w_max && !isSpace && before != p) {
+            if (breakPos) {
+                *lineEnd = breakPos;
+                *next = breakPos;
+                while (**next == ' ') ++*next;
+                w = breakW;
+            } else {
+                *lineEnd = before;  // hard break inside a long word
+                *next = before;
+            }
+            break;
+        }
+        if (isSpace && !prevSpace) {
+            breakPos = before;
+            breakW = w;
+        }
+        prevSpace = isSpace;
+        w += adv;
+    }
+    // trim trailing spaces
+    while (*lineEnd > p && (*lineEnd)[-1] == ' ') --*lineEnd;
+    return Canvas::textWidthN(f, p, (size_t)(*lineEnd - p));
+}
+
+int Canvas::textBoxMeasure(const Font &f, int w, const char *s, int *widest) {
+    if (widest) *widest = 0;
+    if (!s || w <= 0) return 0;
+    const char *p = s;
+    int lines = 0;
+    while (*p) {
+        const char *le, *nx;
+        int lw = breakLine(f, w, p, &le, &nx);
+        if (widest && lw > *widest) *widest = lw;
+        ++lines;
+        p = nx;
+    }
+    return lines;
+}
+
+int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, int line_gap, uint8_t alpha) {
     if (!s || box.empty()) return 0;
     const int lh = f.line_height + line_gap;
     const int maxLines = (box.h + line_gap) / lh;
     if (maxLines < 1) return 0;
-    const Glyph *spaceG = findGlyphExact(f, ' ');
-    (void)spaceG;
     const char *p = s;
     int y = box.y, lines = 0;
     while (*p && lines < maxLines) {
-        // ---- find the end of this line ----
-        const char *q = p;
-        int w = 0;
-        const char *breakPos = nullptr;  // start of the last run of spaces (candidate break)
-        int breakW = 0;
-        const char *lineEnd = nullptr;
-        const char *next = nullptr;
-        bool prevSpace = true;  // leading spaces are never break candidates
-        while (true) {
-            const char *before = q;
-            uint32_t cp = utf8_next(&q, nullptr);
-            if (cp == 0) {
-                lineEnd = before;
-                next = before;
-                break;
-            }
-            if (cp == '\n') {
-                lineEnd = before;
-                next = q;
-                break;
-            }
-            const Glyph *g = findGlyph(f, cp);
-            int adv = g ? g->advance : 0;
-            bool isSpace = (cp == ' ');
-            if (w + adv > box.w && !isSpace && before != p) {
-                if (breakPos) {
-                    lineEnd = breakPos;
-                    next = breakPos;
-                    while (*next == ' ') ++next;
-                    w = breakW;
-                } else {
-                    lineEnd = before;  // hard break inside a long word
-                    next = before;
-                }
-                break;
-            }
-            if (isSpace && !prevSpace) {
-                breakPos = before;
-                breakW = w;
-            }
-            prevSpace = isSpace;
-            w += adv;
-        }
-        // trim trailing spaces
-        while (lineEnd > p && lineEnd[-1] == ' ') --lineEnd;
+        const char *lineEnd, *next;
+        int lw = breakLine(f, box.w, p, &lineEnd, &next);
         size_t len = (size_t)(lineEnd - p);
         // ---- more text after this line? ----
         const char *r = next;
         while (*r == ' ' || *r == '\n') ++r;
         bool more = *r != 0;
         if (lines == maxLines - 1 && more) {
-            // last allowed line: let fitDraw truncate the rest of the paragraph
+            // last allowed line: the rest of the paragraph fades out at the right edge
             const char *pe = p;
             while (*pe && *pe != '\n') ++pe;
-            fitDraw(*this, f, box.x, y, box.w, p, (size_t)(pe - p), c, a);
+            clipDraw(*this, f, box.x, y, box.w, p, (size_t)(pe - p), c, a, 0, alpha);
             ++lines;
             break;
         }
-        int lw = textWidthN(f, p, len);
         int px = box.x;
         if (a == Align::Center)
             px = box.x + (box.w - lw) / 2;
         else if (a == Align::Right)
             px = box.x + box.w - lw;
         pushClip(box);
-        textN(f, px, y, p, len, c);
+        textN(f, px, y, p, len, c, alpha);
         popClip();
         y += lh;
         ++lines;

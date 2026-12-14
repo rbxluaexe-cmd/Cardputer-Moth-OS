@@ -33,11 +33,11 @@ check((((len(a) == 2) and __in(3, a)) and (not __in(2, a))), "remove/in");
 b = __add(a, __list({[0] = 7, 8}, 2))
 check((((len(b) == 4) and (sum(b) == 19)) and (str(__list({[0] = "x", 1}, 2)) == "['x', 1]")), "list add/sum/str");
 total = 0
-for i, v in __enumerate(b) do __loop();
+for __f1, __g1 in __enumerate(b) do i = __f1; v = __g1; __loop();
 total = __add(total, (i * v))
 end check((total == __add(__add(__add((0 * 3), (1 * 1)), (2 * 7)), (3 * 8))), "enumerate");
 evens = 0
-for k = 0, (10) - 1, 2 do __loop();
+for __f2 = 0, (10) - 1, 2 do k = __f2; __loop();
 evens = __add(evens, k)
 end check((evens == 20), "range step");
 r = range(3)
@@ -51,9 +51,9 @@ n = 0
 while true do __loop();
 n = (n + 1)
 if ((n % 2) == 0) then
-continue
+do continue end
 end if (n > 6) then
-break
+do break end
 end end check((n == 7), "while");
 
 if (len(bad) == 0) then

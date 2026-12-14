@@ -302,6 +302,10 @@ void add_num(luaL_Strbuf *b, double v)
     }
     luaL_addstring(b, t);
 }
+// Luau keeps a growing luaL_Strbuf in a stack slot that must stay at the top while text is added (or just below
+// the value luaL_addvalue adds). So nothing may be left pushed over it during an add: a list item is turned into
+// its own string first (push_repr), then added with luaL_addvalue.
+void push_repr(lua_State *L, int idx, bool quote, int depth);
 void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
 {
     switch (lua_type(L, idx)) {
@@ -325,8 +329,9 @@ void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
         for (int k = 0; k < n; ++k) {
             if (k) luaL_addstring(b, ", ");
             lua_rawgeti(L, idx, k);
-            add_str(L, b, lua_gettop(L), true, depth + 1);
-            lua_pop(L, 1);
+            push_repr(L, lua_gettop(L), true, depth + 1);
+            lua_remove(L, -2);
+            luaL_addvalue(b);
         }
         luaL_addchar(b, ']');
         return;
@@ -337,27 +342,29 @@ void add_str(lua_State *L, luaL_Strbuf *b, int idx, bool quote, int depth)
         int w = (int)lua_tointeger(L, -1);
         lua_rawgetfield(L, idx, "s");
         size_t n = 0;
-        const char *s = lua_tolstring(L, -1, &n);
+        const char *s = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &n) : nullptr;
+        lua_pop(L, 2);   // s stays alive: the image (at idx) holds it
         for (size_t i = 0; s && w > 0 && i < n; ++i) {
             luaL_addchar(b, s[i]);
             if ((int)(i % (size_t)w) == w - 1) luaL_addchar(b, ':');
         }
-        lua_pop(L, 2);
         luaL_addstring(b, "')");
         return;
     }
-    size_t n = 0;
-    const char *s = luaL_tolstring(L, idx, &n);
-    luaL_addlstring(b, s, n);
-    lua_pop(L, 1);
+    luaL_tolstring(L, idx, nullptr);
+    luaL_addvalue(b);
 }
-void push_str(lua_State *L, int idx, bool quote = false)   // Python str(x) (repr for strings when quote)
+void push_repr(lua_State *L, int idx, bool quote, int depth)
 {
     idx = abs_idx(L, idx);
     luaL_Strbuf b;
     luaL_buffinit(L, &b);
-    add_str(L, &b, idx, quote, 0);
+    add_str(L, &b, idx, quote, depth);
     luaL_pushresult(&b);
+}
+void push_str(lua_State *L, int idx, bool quote = false)   // Python str(x) (repr for strings when quote)
+{
+    push_repr(L, idx, quote, 0);
 }
 
 int f_str(lua_State *L)
@@ -583,12 +590,15 @@ int f_mul(lua_State *L)
         return 1;
     }
     int seq = ta == LUA_TNUMBER ? 2 : 1;
-    int times = (int)check_num(L, seq == 1 ? 2 : 1, "*");
-    if (times < 0) times = 0;
+    // the count stays a double until it is checked: (int) of 1e10 or nan is undefined, n * times could wrap past
+    // the limit, and "" * 1e9 would spin a billion times inside C, where the script time limit cannot stop it
+    double t = check_num(L, seq == 1 ? 2 : 1, "*");
+    t = t >= 1 ? floor(t) : 0;
     if (lua_type(L, seq) == LUA_TSTRING) {
         size_t n = 0;
         const char *s = lua_tolstring(L, seq, &n);
-        if (n * (size_t)times > 4096) luaL_error(L, "string too long");
+        if ((double)n * t > 4096) luaL_error(L, "string too long");
+        int times = n ? (int)t : 0;
         luaL_Strbuf b;
         luaL_buffinit(L, &b);
         for (int i = 0; i < times; ++i) luaL_addlstring(&b, s, n);
@@ -597,13 +607,14 @@ int f_mul(lua_State *L)
     }
     if (is_list(L, seq)) {
         int n = list_n(L, seq);
-        if (n * times > 2000) luaL_error(L, "list too long");
-        new_list(L, n * times);
-        for (int k = 0; k < n * times; ++k) {
+        if ((double)n * t > 2000) luaL_error(L, "list too long");
+        int total = n > 0 ? n * (int)t : 0;
+        new_list(L, total);
+        for (int k = 0; k < total; ++k) {
             lua_rawgeti(L, seq, k % n);
             lua_rawseti(L, 3, k);
         }
-        set_n(L, 3, n * times);
+        set_n(L, 3, total);
         return 1;
     }
     luaL_error(L, "cannot multiply %s and %s", type_name(L, 1), type_name(L, 2));
@@ -662,6 +673,7 @@ int f_range(lua_State *L)
     if (!lua_isnoneornil(L, 3)) s = check_num(L, 3, "range()");
     if (s == 0) luaL_error(L, "range() step must not be zero");
     double cnt = ceil((b - a) / s);
+    if (cnt != cnt) luaL_error(L, "range() needs whole numbers");   // nan: (int)cnt below would be undefined
     if (cnt < 0) cnt = 0;
     if (cnt > 2000) luaL_error(L, "range() too long for a list (2000 items at most)");
     new_list(L, (int)cnt);
@@ -1010,8 +1022,13 @@ ImgV check_img(lua_State *L, int i)
     lua_rawgetfield(L, i, "h");
     v.h = (int)lua_tointeger(L, -1);
     lua_rawgetfield(L, i, "s");
-    v.s = lua_tostring(L, -1);   // stays alive: the image holds it
+    size_t n = 0;
+    v.s = lua_type(L, -1) == LUA_TSTRING ? lua_tolstring(L, -1, &n) : nullptr;   // stays alive: the image holds it
     lua_pop(L, 3);
+    // the fields are plain table fields a program can change (img.w = 30): every method copies w * h bytes of s
+    // into a kImgMax * kImgMax buffer, so they must still agree
+    if (!v.s || v.w < 1 || v.h < 1 || v.w > kImgMax || v.h > kImgMax || n != (size_t)(v.w * v.h))
+        luaL_error(L, "this Image was damaged (its w, h or s were changed)");
     return v;
 }
 char digit(double v) { return (char)('0' + (v < 0 ? 0 : v > 9 ? 9 : (int)v)); }
@@ -1308,12 +1325,17 @@ bool parse_note(const char *&p, Note &out)
     if (*p == ':') {
         p++;
         int d = 0;
-        while (isdigit((unsigned char)*p)) d = d * 10 + (*p++ - '0');
+        while (isdigit((unsigned char)*p)) {   // capped: a long digit string must not overflow
+            int c = *p++ - '0';
+            if (d < 100000) d = d * 10 + c;
+        }
         if (d > 0) g_dur = d;
     }
     while (*p && *p != ' ') p++;
     out.hz = rest ? 0 : (uint16_t)lrint(440.0 * pow(2.0, (semi + (g_oct - 4) * 12) / 12.0));
-    out.ms = (uint16_t)(60000 / (g_bpm * g_ticks) * g_dur);
+    // in doubles: an int tick (60000 / (bpm * ticks)) rounded fast tempos to 0 ms, and uint16_t wrapped long notes
+    double ms = floor(60000.0 / (g_bpm * g_ticks) * g_dur + 0.5);
+    out.ms = (uint16_t)(ms > 65535 ? 65535 : ms);
     return true;
 }
 void add_tune(const char *s)
@@ -1349,7 +1371,9 @@ int m_play(lua_State *L)
 // music.pitch(frequency, duration=-1, wait=True): -1 = 3 s here (the speaker's longest tone)
 int m_pitch(lua_State *L)
 {
-    int hz = (int)check_num(L, 1, "pitch()"), ms = (int)luaL_optnumber(L, 2, -1);
+    // clamped as doubles: (int) of 1e10 or nan is undefined
+    double hzd = check_num(L, 1, "pitch()"), msd = luaL_optnumber(L, 2, -1);
+    int hz = !(hzd >= 0) ? 0 : hzd > 20000 ? 20000 : (int)hzd, ms = !(msd >= 0) || msd > 3000 ? 3000 : (int)msd;
     bool wait = lua_isnoneornil(L, 3) || lua_toboolean(L, 3);
     g_nnotes = g_note = 0;
     if (ms < 0 || ms > 3000) ms = 3000;

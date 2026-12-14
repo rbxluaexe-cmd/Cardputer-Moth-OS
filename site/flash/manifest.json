@@ -1,0 +1,15 @@
+{
+  "name": "Moth OS Lite",
+  "version": "main",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        { "path": "moth-lite-boot.bin", "offset": 0 },
+        { "path": "moth-lite-app.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

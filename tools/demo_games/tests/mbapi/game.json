@@ -7,7 +7,7 @@
   "scenes": ["level"],
   "coroutines": true, "microbit": true,
   "files": {
-    "main.luac": "c612b497",
+    "main.luac": "5d39bce5",
     "microbit.luac": "1f70de70",
     "level.j3d": "92dc058b"
   }

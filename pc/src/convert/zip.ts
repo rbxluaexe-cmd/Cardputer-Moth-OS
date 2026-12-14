@@ -3,13 +3,39 @@
 
 export class ZipError extends Error {}
 
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+/** Most bytes readZip unpacks in all (a zip bomb stops here instead of filling the PC's memory). */
+export const ZIP_MAX_TOTAL = 64 * 1024 * 1024;
+
+/** Inflates, giving up once more than `max` bytes come out. Throws ZipError when the data is damaged or too big. */
+async function inflateRaw(data: Uint8Array, max: number, name: string): Promise<Uint8Array> {
+  const reader = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > max) throw new ZipError(`The zip unpacks to more than ${Math.floor(ZIP_MAX_TOTAL / 1048576)} MB (at ${name})`);
+      parts.push(value);
+    }
+  } catch (e) {
+    void reader.cancel().catch(() => {});
+    if (e instanceof ZipError) throw e;
+    throw new ZipError(`The zip entry ${name} is damaged`);
+  }
+  const out = new Uint8Array(size);
+  let p = 0;
+  for (const x of parts) {
+    out.set(x, p);
+    p += x.length;
+  }
+  return out;
 }
 
-/** Every file in the archive (folders left out), by its path inside the zip. */
-export async function readZip(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
+/** Every file in the archive (folders left out), by its path inside the zip. `want` picks the files to unpack
+ * (default: all). At most ZIP_MAX_TOTAL bytes are unpacked in all. */
+export async function readZip(bytes: Uint8Array, want: (name: string) => boolean = () => true): Promise<Map<string, Uint8Array>> {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // end of central directory: the last 22+ bytes, signature 0x06054b50
   let eocd = -1;
@@ -24,6 +50,7 @@ export async function readZip(bytes: Uint8Array): Promise<Map<string, Uint8Array
   let p = dv.getUint32(eocd + 16, true);
   const dec = new TextDecoder();
   const out = new Map<string, Uint8Array>();
+  let total = 0;
   for (let n = 0; n < count; n++) {
     if (p + 46 > bytes.length || dv.getUint32(p, true) !== 0x02014b50) throw new ZipError("The zip's file list is damaged");
     const method = dv.getUint16(p + 10, true);
@@ -34,13 +61,19 @@ export async function readZip(bytes: Uint8Array): Promise<Map<string, Uint8Array
     const local = dv.getUint32(p + 42, true);
     const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
     p += 46 + nameLen + extraLen + commentLen;
-    if (name.endsWith("/")) continue;
+    if (name.endsWith("/") || !want(name)) continue;
     if (local + 30 > bytes.length || dv.getUint32(local, true) !== 0x04034b50) throw new ZipError(`The zip entry ${name} is damaged`);
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    if (start + csize > bytes.length) throw new ZipError(`The zip entry ${name} is cut short (the file is incomplete)`);
     const raw = bytes.subarray(start, start + csize);
-    if (method === 0) out.set(name, raw.slice());
-    else if (method === 8) out.set(name, await inflateRaw(raw));
+    let data: Uint8Array;
+    if (method === 0) {
+      if (total + raw.length > ZIP_MAX_TOTAL) throw new ZipError(`The zip unpacks to more than ${Math.floor(ZIP_MAX_TOTAL / 1048576)} MB`);
+      data = raw.slice();
+    } else if (method === 8) data = await inflateRaw(raw, ZIP_MAX_TOTAL - total, name);
     else throw new ZipError(`The zip entry ${name} uses a compression this reader does not know (${method})`);
+    total += data.length;
+    out.set(name, data);
   }
   return out;
 }

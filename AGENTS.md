@@ -1,6 +1,6 @@
 # Moth OS (working name JANUS): handoff for an AI (or person) continuing the work
 
-Custom dual-boot firmware for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
+Custom firmware (dual boot, or the one-system Lite edition) for the M5Stack **Cardputer ADV** (ESP32-S3FN8, 8 MB flash, **no PSRAM**) plus a PC
 companion app, **Moth Link** (Tauri: Rust + TypeScript).
 
 ## Read in this order
@@ -17,10 +17,12 @@ companion app, **Moth Link** (Tauri: Rust + TypeScript).
 | `firmware/apps/menu` | boot menu (factory slot) and the custom routing bootloader |
 | `firmware/apps/school` | SCHOOL system |
 | `firmware/apps/studio` | STUDIO system: media, files, lab, games, code, 3D |
-| `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot |
+| `firmware/apps/moth` | Moth OS Lite: one system with the SCHOOL and STUDIO apps |
+| `firmware/components/jx_*` | shared code: hal, core, ui, gfx, shell, sysapps, lab, luau, 3d, assets, boot, common |
 | `pc/` | Moth Link (`src/` TypeScript, `src-tauri/` Rust) |
 | `tools/` | build, flash, device console, simulator, tests |
 | `tools/sim` | PC simulator: run and screenshot the UI without the device |
+| `site/` | the website, with the browser installer for Moth OS Lite |
 
 ## The owner's rules (keep them)
 - **Never format the microSD card or delete files on it without asking.**
@@ -49,6 +51,8 @@ Build (PowerShell; logs go to `%TEMP%\janus_build_<app>.log`, UTF-16):
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\fw.ps1 build menu school studio
 ```
+
+Moth OS Lite is `tools\fw.ps1 build moth` (and `flash moth`).
 
 Tests that need no device. Run the first one first: it builds the Luau compiler the game tests use.
 
@@ -93,8 +97,26 @@ Open work, most useful first:
 2. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
 3. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
-4. Phase 7 limits worth lifting: Scratch clones, sprite size changes and rotation; bigger programs (memory).
+4. Phase 7 limits worth lifting: Scratch clones and rotation (sprites only flip left/right); bigger programs (memory).
 5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
+
+## Website
+`site/` is the project website: plain HTML and CSS, no build step, no trackers, no external fonts. Colours are
+`theme_moth` from `firmware/components/jx_ui/themes.cpp`. The Install page uses ESP Web Tools (pinned in
+`site/install.html`, loaded from unpkg.com) with `site/flash/manifest.json`.
+
+`.github/workflows/pages.yml` builds Moth OS Lite (like CI), then writes two files into `site/flash/`:
+`moth-lite-boot.bin` (bootloader + partition table, `merge_bin` of `flash_args` without the app line, at 0x0)
+and `moth-lite-app.bin` (at 0x10000), plus `build.txt` (commit and checksums). It is deliberately **not** one
+merged image from 0x0: that would fill 0x9000-0xFFFF with 0xFF and wipe the NVS settings on every install.
+The manifest sets `new_install_prompt_erase: true` on purpose: with `false`, ESP Web Tools **erases the whole
+flash** on a device without Improv (like ours) without asking; with `true` it asks, and the box starts unticked.
+Pull requests build and upload the site as an artifact; pushes to `main` (and manual runs) also deploy it.
+Never commit the `.bin` files (`site/flash/.gitignore`).
+
+Preview locally: `python -m http.server` in `site/` (the installer needs HTTPS or localhost, and a manifest with
+real files next to it). **Once, the owner must set Settings -> Pages -> Source to "GitHub Actions"**, or the
+deploy job fails. Not yet done: the site is not live, and installing through it has not been tried on a device.
 
 ## Traps
 - `idf.py` silently does nothing under Git Bash (`MSYSTEM`); use `tools\fw.ps1`.

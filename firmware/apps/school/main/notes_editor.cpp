@@ -1,4 +1,5 @@
 #include "notes_editor.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,10 +18,28 @@ constexpr int kHeaderH = 14;
 constexpr uint32_t kAutosaveMs = 3000;
 constexpr uint32_t kSavedFlashMs = 1800;
 constexpr int kMaxLines = 1200;   // visual line cache (2 bytes each)
+constexpr const char *kHold = "notes";  // wake lock while typed text exists only in RAM
+
+// Text that could not be saved when its editor closed without a chance to ask (G0 straight home): kept in RAM
+// and reopened by the Notes list, so it is never lost. Only exists after a failed save.
+struct Rescue {
+    char *text = nullptr;
+    size_t n = 0;
+    char path[96] = "";
+    bool created_here = false;
+} s_rescue;
+
+// The wake lock goes once nothing unsaved is left in RAM (this editor's text or a rescued one).
+void release_hold()
+{
+    if (!s_rescue.text) jx::power::release(kHold);
+}
+
+enum class Fail : uint8_t { None, DataFull, CardFull, NoCard, Error };
 
 class NoteEditor : public Screen {
 public:
-    explicit NoteEditor(const char *path) : ta_(notes::kMaxBytes, kMaxLines)
+    explicit NoteEditor(const char *path, bool rescue = false) : ta_(notes::kMaxBytes, kMaxLines)
     {
         path_[0] = 0;
         title_[0] = 0;
@@ -28,9 +47,19 @@ public:
         if (!ta_.ok()) {
             ro_ = true;
             toast("Out of memory");
-            return;
+            return;  // a pending rescue stays in RAM for the next try
         }
-        if (path) {
+        if (rescue && s_rescue.text) {
+            snprintf(path_, sizeof path_, "%s", s_rescue.path);
+            ta_.set_text(s_rescue.text, s_rescue.n);
+            created_here_ = s_rescue.created_here;
+            exists_ = path_[0] && storage::exists(path_);
+            free(s_rescue.text);
+            s_rescue = Rescue();
+            dirty_ = true;
+            failed_ = true;  // it could not be saved before; the hold stays until it is
+            toast("Unsaved note recovered");
+        } else if (path) {
             snprintf(path_, sizeof path_, "%s", path);
             load();
         } else {
@@ -42,8 +71,22 @@ public:
         refresh_meta();
     }
 
-    // Leaving in any way (Esc, G0 straight home) keeps what was typed.
-    ~NoteEditor() override { save(); }
+    // Leaving in any way (Esc, G0 straight home) keeps what was typed: saved, or if that fails, kept in RAM
+    // for the Notes list to reopen (the "notes" wake lock stays on so deep sleep does not wipe it).
+    ~NoteEditor() override
+    {
+        if (save()) { release_hold(); return; }
+        if (s_rescue.text || !ta_.ok()) return;
+        size_t n = ta_.size();
+        char *copy = (char *)malloc(n ? n : 1);
+        if (!copy) { release_hold(); return; }  // no RAM even for a copy: nothing more can be done
+        memcpy(copy, ta_.text(), n);
+        s_rescue.text = copy;
+        s_rescue.n = n;
+        snprintf(s_rescue.path, sizeof s_rescue.path, "%s", path_);
+        s_rescue.created_here = created_here_;
+        power::hold(kHold);
+    }
 
     void leave() override { save(); }
 
@@ -57,8 +100,10 @@ public:
             return true;
         }
         if (e.key == 's' && (e.mods & MOD_CTRL)) {   // Ctrl+S: save now
-            if (!save()) toast("Could not save");
-            invalidate();
+            if (e.flags & KF_DOWN) {
+                if (!save()) ask(false);
+                invalidate();
+            }
             return true;
         }
         TextArea::KeyResult r = ta_.handle_key(e);
@@ -89,7 +134,9 @@ public:
             if (autosave_ms_ >= kAutosaveMs) {
                 autosave_ms_ = 0;
                 bool was_failed = failed_;
-                if (!save() && !was_failed) toast("Could not save: storage is full");
+                // Never a dialog here: it would take the keys being typed. Say it once; Ctrl+S or Esc ask.
+                if (!save() && !was_failed) toast(fail_ == Fail::DataFull && sd_offer() ? "Device full. Ctrl+S: save to card"
+                                                                                        : fail_text(), 2600);
                 invalidate();
             }
         }
@@ -127,8 +174,8 @@ public:
         c.fillCircle((float)dot_x, (float)(a.y + 6), 2.6f, dc);
         const int title_x = a.x + 8;
         const int title_w = dot_x - 7 - rw - 8 - title_x;
-        if (title_[0]) c.textFit(fs, title_x, a.y - 1, title_w, title_, th.text);
-        else c.textFit(fs, title_x, a.y - 1, title_w, "New note", th.text_dim);
+        if (title_[0]) draw_marquee(c, fs, title_x, a.y - 1, title_w, title_, th.text);  // long: scrolls, no "..."
+        else c.textClip(fs, title_x, a.y - 1, title_w, "New note", th.text_dim);
 
         // ---- text ----
         ta_.draw(c, view_, th.text, th.accent);
@@ -212,38 +259,127 @@ private:
         if (!path_[0]) {
             char name[24];
             if (!storage::data_ok() || !storage::ensure_dir(notes::kDir) || !notes::new_name(false, name, sizeof name)) {
-                failed_ = true;
+                uint64_t fr;
+                fail(storage::data_ok() && storage::space(notes::kDir, &fr, nullptr) && fr < 8192 ? Fail::DataFull : Fail::Error, errno);
                 return false;
             }
             notes::path_of(false, name, path_, sizeof path_);
         }
         if (!storage::write_atomic(path_, ta_.text(), n)) {
-            failed_ = true;
+            const int e = storage::last_write_error();
+            const bool sd = is_sd(path_);
+            if (sd && !storage::sd_ok()) fail(Fail::NoCard, e);
+            else if (e == ENOSPC) fail(sd ? Fail::CardFull : Fail::DataFull, e);
+            else fail(sd && e == EIO ? Fail::NoCard : Fail::Error, e);
             return false;
         }
         exists_ = true;
         dirty_ = false;
         failed_ = false;
+        fail_ = Fail::None;
         flash_ms_ = kSavedFlashMs;
         notes::bump();
+        release_hold();
         return true;
+    }
+
+    static bool is_sd(const char *p) { return !strncmp(p, "/sd/", 4); }
+
+    void fail(Fail why, int err)
+    {
+        failed_ = true;
+        fail_ = why;
+        err_ = err;
+        power::hold(kHold);  // the text exists only in RAM now: no deep sleep until it is saved
+    }
+
+    // Why the last save failed (short: it ends a toast on a 240 px screen).
+    const char *reason()
+    {
+        switch (fail_) {
+            case Fail::DataFull: return "device storage full";
+            case Fail::CardFull: return "microSD card full";
+            case Fail::NoCard: return "no microSD card";
+            default: break;
+        }
+        snprintf(reason_, sizeof reason_, "write error %d", err_);
+        return reason_;
+    }
+
+    const char *fail_text()
+    {
+        snprintf(msg_, sizeof msg_, "Not saved: %s", reason());
+        return msg_;
+    }
+
+    // The note can go to the card instead: only when it is not already a card note, a card is in and it has room.
+    bool sd_offer() const
+    {
+        if (is_sd(path_) || !storage::sd_ok()) return false;
+        uint64_t fr = 0;
+        return storage::space("/sd", &fr, nullptr) && fr >= ta_.size() + 65536;
+    }
+
+    // Writes the text as a new note on the card and edits that from now on. A copy already on the device is
+    // left alone (nothing is ever deleted to make room).
+    bool save_to_sd()
+    {
+        char name[24], p[96];
+        if (!storage::ensure_dir(notes::kSdDir) || !notes::new_name(true, name, sizeof name)) return false;
+        notes::path_of(true, name, p, sizeof p);
+        if (!storage::write_atomic(p, ta_.text(), ta_.size())) return false;
+        const bool kept = exists_;
+        snprintf(path_, sizeof path_, "%s", p);
+        exists_ = true;
+        created_here_ = true;
+        dirty_ = false;
+        failed_ = false;
+        fail_ = Fail::None;
+        flash_ms_ = kSavedFlashMs;
+        notes::bump();
+        release_hold();
+        toast(kept ? "Saved on SD; device copy kept" : "Saved on microSD", 2600);
+        return true;
+    }
+
+    // After a failed Ctrl+S (closing = false) or Esc (closing = true): say why, offer the card when the device is
+    // full, and when closing let the user throw the text away. Keep editing is always the default.
+    void ask(bool closing)
+    {
+        const bool offer = fail_ == Fail::DataFull && sd_offer();
+        static char msg[160];
+        if (offer) snprintf(msg, sizeof msg, "Device is full. Save the note on the microSD card?");
+        else if (fail_ == Fail::DataFull && storage::sd_ok()) snprintf(msg, sizeof msg, "Device and card are full. Your text is kept.");
+        else snprintf(msg, sizeof msg, "Not saved: %s. Your text is kept.", reason());
+        const char *btn[3];
+        int n = 0;
+        btn_act_[n] = 0; btn[n++] = "Keep";
+        if (offer) { btn_act_[n] = 1; btn[n++] = closing ? "To SD" : "To card"; }
+        if (closing) { btn_act_[n] = 2; btn[n++] = offer ? "Drop" : "Discard"; }
+        closing_ = closing;
+        push(new DialogScreen("Could not save", msg, btn, n, [](void *ctx, int choice) {
+                 auto *self = (NoteEditor *)ctx;
+                 if (choice < 0) return;
+                 switch (self->btn_act_[choice]) {
+                     case 1:
+                         if (!self->save_to_sd()) toast("Could not save on the card", 2600);
+                         else if (self->closing_) pop();  // saved: leave, as Esc asked
+                         self->invalidate();
+                         break;
+                     case 2:  // discard and leave
+                         self->dirty_ = false;
+                         release_hold();
+                         pop();
+                         break;
+                     default: break;
+                 }
+             }, this, 0),
+             Transition::Fade);
     }
 
     void close()
     {
-        if (!save()) {
-            static const char *const btn[] = {"Keep editing", "Discard"};
-            push(new DialogScreen("Could not save", "The storage is full or not available. Your text is still here.",
-                                  btn, 2, [](void *ctx, int choice) {
-                                      auto *self = (NoteEditor *)ctx;
-                                      if (choice == 1) {  // discard and leave
-                                          self->dirty_ = false;
-                                          pop();
-                                      }
-                                  }, this, 0),
-                 Transition::Fade);
-            return;
-        }
+        if (!save()) { ask(true); return; }
         pop();
     }
 
@@ -254,10 +390,19 @@ private:
     int words_ = 0;
     bool dirty_ = false, failed_ = false, ro_ = false, exists_ = false, created_here_ = false, meta_dirty_ = false;
     uint32_t autosave_ms_ = 0, flash_ms_ = 0, meta_ms_ = 0;
+    Fail fail_ = Fail::None;
+    int err_ = 0;
+    uint8_t btn_act_[3] = {};
+    bool closing_ = false;
+    char msg_[64], reason_[24];
 };
 
 }  // namespace
 
 Screen *make_note_editor(const char *path) { return new NoteEditor(path); }
+
+bool note_rescue_pending() { return s_rescue.text != nullptr; }
+
+Screen *make_rescued_note_editor() { return new NoteEditor(nullptr, true); }
 
 }  // namespace school

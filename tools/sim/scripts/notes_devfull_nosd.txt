@@ -1,0 +1,31 @@
+# device storage full and no card: no card offer, Esc asks Keep editing / Discard, G0 home keeps the text in RAM
+# and the Notes list reopens it; freeing space then saves it
+time 2026-12-12 17:50
+nosd
+mkfile /data/filler.bin 890000
+open
+key ENTER
+type Lab notes
+key ENTER
+type titration 12.5 ml
+wait 3200
+shotnow toast_nosd
+key ESC
+shot ask_close
+key ENTER
+type  ok
+wait 200
+expect hold notes 1
+
+home
+wait 400
+open
+wait 200
+shot recovered
+rm /data/filler.bin
+wait 3500
+ls /data/notes
+cat /data/notes/n0001.txt
+key ESC
+shot list
+expect hold notes 0

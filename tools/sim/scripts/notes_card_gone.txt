@@ -1,0 +1,13 @@
+# a note on the microSD card, then the card goes away: the message names the card, not "storage is full"
+time 2026-12-12 17:50
+mkdir /sd/janus/notes
+mkfile /sd/janus/notes/n0005.txt 20
+open
+key DOWN x2
+key ENTER
+type  more
+nosd
+wait 3200
+shotnow card_gone_toast
+key ctrl+s
+shot card_gone_ask

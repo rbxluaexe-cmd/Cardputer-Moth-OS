@@ -1,0 +1,15 @@
+# Scratch runtime edge cases (tools/demo_games/tests/scratchrt/main.luau, hand-written): a script that restarts
+# itself by broadcasting, pick random over a wide range, list text; at the free heap of Moth OS Lite
+heap 80212
+copygame tests/scratchrt
+open
+key ENTER
+wait 1500
+expect gameprint SCRATCH RT OK
+expect game running
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0

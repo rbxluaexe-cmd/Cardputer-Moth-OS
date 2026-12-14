@@ -103,6 +103,18 @@ bool step(Canvas &c, const KeyEvent *key, uint32_t dt_ms, uint32_t now_ms);
 using KeyHook = bool (*)(const KeyEvent &e);
 void set_key_hook(KeyHook h);
 
+// ---------------- marquee ----------------
+// One line that is the main content and may be too long for its box (x = left edge, w = width): drawn with
+// Canvas::textClip, and when it does not fit it scrolls: a pause at the start, a glide left at ~30 px/s until
+// its end is fully visible, a pause, then back to the start. A key press or a screen change restarts it, and it
+// rests at the start after `loops` rounds (0 = it keeps going). Frames are only requested while it moves.
+int draw_marquee(Canvas &c, const Font &f, int x, int y, int w, const char *s, Color col, Align a = Align::Left,
+                 uint8_t alpha = 255, int loops = 3);
+// The clock passed to the last step() (ms).
+uint32_t now_ms();
+// Time (same clock) at which a marquee needs its next frame, or 0 when none: the device loop must not sleep past it.
+uint32_t next_frame_due();
+
 // ---------------- shared drawing helpers (theme-aware) ----------------
 void draw_status_bar(Canvas &c, Rect r);
 void draw_battery(Canvas &c, int x, int y, uint8_t pct, bool charging, Color fg);

@@ -31,7 +31,7 @@ https://docs.m5stack.com/en/core/Cardputer-Adv:
 | G0 button | G0 (also strapping pin for download mode) |
 
 There is no RTC chip. Timekeeping in deep sleep uses the ESP32-S3 RTC timer,
-so the clock drifts (expect seconds to about a minute per day) and must be
+so the clock drifts (measured about 0.4 %, a few minutes per day of sleep) and must be
 resynced over Wi-Fi or from the PC app. If the battery runs completely flat,
 the time is lost.
 
@@ -65,7 +65,7 @@ straight from `apps/school/main` and `apps/studio/main`, so both editions always
   the calculator. Idle heap 82 KB (largest block 69 KB), about 10 KB below STUDIO. Glowmaze 42.7 fps with 26 KB
   left, the editor's starter game 62 fps, Bluetooth scan with 28 KB left, a 128 kbps MP3 with 31 KB left after a
   Wi-Fi scan. No leak after games, Bluetooth or Wi-Fi.
-- Not in Lite yet: USB drive mode (it lives in the menu app; the link command `drive` does nothing in Lite).
+- Not in Lite yet: USB drive mode (it lives in the menu app; the link command `drive` answers `err unsupported` in Lite).
 
 ## Dual boot: how a system is chosen
 
@@ -98,14 +98,20 @@ firmware/
     jx_ui     app/screen stack, themes, status bar, widgets, tweens
     jx_core   settings, clock + SNTP, alarms, ringtones, Wi-Fi manager,
               serial console, power manager (idle dim / sleep / night clock)
+    jx_shell  start-up, UI loop, alarm checks, idle power, ring screen, night
+              clock, power menu
+    jx_sysapps  Settings, Alarms and Wi-Fi apps (in every system)
+    jx_lab    Lab hardware: IMU, mic, IR, Bluetooth LE, Grove
+    jx_luau   Luau VM;  jx_3d  3D engine;  jx_assets  fonts;  jx_common  key codes
   apps/menu     factory app
+    bootloader_components/   custom partition selection (built with apps/menu)
   apps/school   ota_0
   apps/studio   ota_1
-  bootloader_components/   custom partition selection (built with apps/menu)
+  apps/moth     Moth OS Lite (its own partition table, standard bootloader)
 tools/          PC-side dev tools (screenshot, key injection, asset generators)
 ```
 
-All three apps link the same components, so the clock, alarms, status bar and
+All the apps link the same components, so the clock, alarms, status bar and
 sleep behave the same everywhere; only the theme and the app list differ.
 
 ### Rendering
@@ -129,7 +135,7 @@ Fn combos for extras. The serial console can inject keys for automated tests.
 
 * Idle: dim after N s, then sleep after M s (configurable).
 * Deep sleep: display, backlight, radios and codec off. Wake sources: RTC timer
-  at `jx::next_wake()` (the earliest alarm, countdown timer or reminder), G0 (ext0), and keyboard INT G11 (ext1). The TCA8418 stays
+  at `jx::next_wake()` (the earliest alarm, countdown timer or reminder), G0 and keyboard INT G11 (both ext1, any low). The TCA8418 stays
   powered and configured, so any key wakes the device.
 * Night clock: a separate screen with the backlight at its minimum PWM. It
   redraws once a minute, runs the CPU at 80 MHz with automatic light sleep, and

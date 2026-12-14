@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <string>
+#include <initializer_list>
 
 #include "game_port.h"
 #include "game_rt.h"
@@ -143,9 +143,12 @@ int f_rand(lua_State *L)
 {
     double a = num(L, 1), b = num(L, 2);
     if (a > b) { double t = a; a = b; b = t; }
-    char b1[40], b2[40];
-    bool ints = a == floor(a) && b == floor(b) && !strchr(str(L, 1, b1, sizeof b1), '.') && !strchr(str(L, 2, b2, sizeof b2), '.');
-    if (ints) lua_pushnumber(L, a + (double)(rnd() % (uint32_t)(b - a + 1)));
+    // Scratch: "1.0" typed as text picks decimals; a number has no such mark (and formatting a huge one is slow)
+    auto dotted = [&](int i) { return lua_type(L, i) == LUA_TSTRING && strchr(lua_tostring(L, i), '.') != nullptr; };
+    bool ints = a == floor(a) && b == floor(b) && !dotted(1) && !dotted(2);
+    double span = b - a + 1;   // more than 32 bits (or infinite) cannot go through a uint32_t: % 0 / overflow
+    if (ints && span <= 4294967295.0) lua_pushnumber(L, a + (double)(rnd() % (uint32_t)span));
+    else if (ints) lua_pushnumber(L, fmin(b, floor(a + rnd01() * span)));
     else lua_pushnumber(L, a + rnd01() * (b - a));
     return 1;
 }
@@ -228,14 +231,23 @@ int f_listtext(lua_State *L)
         single = strlen(str(L, -1, buf, sizeof buf)) == 1;
         lua_pop(L, 1);
     }
-    std::string out;
+    // a Luau buffer, not std::string: errors are longjmps here (LUA_USE_LONGJMP), which skip C++ destructors, so an
+    // out-of-memory error while building the text would leak the string's heap block. The buffer's stack slot must
+    // stay at the top (or just below the value luaL_addvalue adds) whenever text is added.
+    luaL_Strbuf b;
+    luaL_buffinit(L, &b);
     for (int i = 1; i <= n; ++i) {
-        if (i > 1 && !single) out += ' ';
+        if (i > 1 && !single) luaL_addchar(&b, ' ');
         lua_rawgeti(L, 1, i);
-        out += str(L, -1, buf, sizeof buf);
-        lua_pop(L, 1);
+        if (lua_type(L, -1) == LUA_TSTRING) {
+            luaL_addvalue(&b);   // pops it
+        } else {
+            const char *s = str(L, -1, buf, sizeof buf);   // buf or a literal
+            lua_pop(L, 1);
+            luaL_addstring(&b, s);
+        }
     }
-    lua_pushlstring(L, out.data(), out.size());
+    luaL_pushresult(&b);
     return 1;
 }
 int f_find(lua_State *L)
@@ -720,22 +732,26 @@ void broadcast(lua_State *L, int i)
     lua_pop(L, 1);
 }
 int f_broadcast(lua_State *L) { return broadcast(L, 1), 0; }
-// the record of the running thread L, pushed (a script error if L is not a Scratch script)
-void push_me(lua_State *L)
+// the record of the running thread L, pushed; false (nothing pushed) if L is a script that is no longer listed: it
+// was stopped or restarted (a script that broadcasts its own message restarts itself, as in Scratch) and its old run
+// ends at this wait. A script error if L is not a Scratch script at all.
+bool push_me(lua_State *L)
 {
     push_hidden(L, "_threads");
     int threads = lua_gettop(L);
-    lua_pushthread(L);
+    bool main = lua_pushthread(L);
     int at = thread_pos(L, threads, "co", lua_gettop(L));
-    if (!at) luaL_error(L, "scratch: waiting works only inside a Scratch script");
+    if (!at && main) luaL_error(L, "scratch: waiting works only inside a Scratch script");
+    if (!at) return lua_settop(L, threads - 1), false;
     lua_rawgeti(L, threads, at);
     lua_replace(L, threads);
     lua_settop(L, threads);
+    return true;
 }
 int f_broadcastwait(lua_State *L)
 {
     broadcast(L, 1);
-    push_me(L);
+    if (!push_me(L)) return lua_settop(L, 0), lua_yield(L, 0);
     lua_pushvalue(L, -2);
     lua_rawsetfield(L, -2, "wl");
     lua_settop(L, 0);
@@ -744,15 +760,14 @@ int f_broadcastwait(lua_State *L)
 int f_wait(lua_State *L)
 {
     double t = num(L, 1);
-    push_me(L);
-    setn(L, -1, "wk", g_now + t);
+    if (push_me(L)) setn(L, -1, "wk", g_now + t);
     lua_settop(L, 0);
     return lua_yield(L, 0);
 }
 int f_yield(lua_State *L) { return lua_settop(L, 0), lua_yield(L, 0); }
 void glide(lua_State *L, int S, double t, double x, double y)
 {
-    push_me(L);
+    if (!push_me(L)) return;
     lua_createtable(L, 7, 0);
     double v[7] = {getn(L, S, "x"), getn(L, S, "y"), x, y, g_now, t};
     for (int i = 0; i < 6; ++i) {

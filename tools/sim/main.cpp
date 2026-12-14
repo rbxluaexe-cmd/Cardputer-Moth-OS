@@ -228,17 +228,17 @@ static void screenText(Canvas &c) {
     c.rect(124, 48, 112, 40, LINE);
     c.textBox(school_12, Rect{126, 50, 108, 36}, "Allineato a destra con un testo abbastanza lungo da andare a capo",
               SAGE, Align::Right, 1);
-    // textFit
+    // textClip
     const char *s = "Una descrizione molto lunga che non entra";
     int y = 86;
     for (int w : {116, 90, 66, 40}) {
         c.rect(4, y, w, 11, LINE);
-        c.textFit(school_12, 4, y - 2, w, s, INK);
+        c.textClip(school_12, 4, y - 2, w, s, INK);
         y += 12;
     }
     c.rect(124, 92, 112, 20, LINE);
-    c.textFit(studio_12, 124, 92, 112, "Centered fit text that is far too long", ORANGE, Align::Center);
-    c.textFit(studio_12, 124, 102, 112, "Short", ORANGE, Align::Center);
+    c.textClip(studio_12, 124, 92, 112, "Centered fit text that is far too long", ORANGE, Align::Center);
+    c.textClip(studio_12, 124, 102, 112, "Short", ORANGE, Align::Center);
     // clipping
     c.pushClip(Rect{128, 116, 60, 14});
     c.fillRect(120, 112, 200, 30, SAGE_L);
@@ -301,7 +301,7 @@ static void screenMockSchool(Canvas &c) {
     c.fillRoundRect(8, 82, 224, 44, 10, CARD);
     c.roundRect(8, 82, 224, 44, 10, LINE);
     c.text(school_b15, 18, 86, "Prossima verifica", INK);
-    c.textFit(school_12, 18, 106, 150, "Matematica: equazioni e disequazioni", MUTED);
+    c.textClip(school_12, 18, 106, 150, "Matematica: equazioni e disequazioni", MUTED);
     c.fillRoundRect(184, 92, 40, 24, 8, SAGE_L);
     c.text(school_b15, 204, 95, "3 g", INK, Align::Center);
 }
@@ -620,10 +620,10 @@ static void selfTest() {
             for (int x = 120 - w / 2 - 1; x < 120 - w / 2 + 3; ++x)
                 if (c.get(x, y)) inkLeft = true;
         CHECK(inkLeft);
-        // textFit never exceeds max_w
+        // textClip never exceeds max_w
         for (int mw = 10; mw < 160; mw += 7) {
             c.clear(0);
-            int fw = c.textFit(school_12, 20, 20, mw, "Una descrizione molto lunga", 0xFFFF);
+            int fw = c.textClip(school_12, 20, 20, mw, "Una descrizione molto lunga", 0xFFFF);
             CHECK(fw <= mw || mw < 12);
             bool over = false;
             for (int y = 0; y < H; ++y)
@@ -672,7 +672,7 @@ static void selfTest() {
                     case 11: z.darken(Rect{(int16_t)irnd(-80, 300), (int16_t)irnd(-80, 200), (int16_t)irnd(-20, 300), (int16_t)irnd(-20, 200)}, (uint8_t)rnd()); break;
                     case 12: z.text(school_b20, irnd(-100, 300), irnd(-30, 160), "Hello World \xC3\xA0\xC3\xA8 \xE2\x80\xA6", col, (Align)(rnd() % 3), (uint8_t)rnd()); break;
                     case 13: z.textBox(school_12, Rect{(int16_t)irnd(-50, 250), (int16_t)irnd(-50, 150), (int16_t)irnd(-10, 200), (int16_t)irnd(-10, 150)}, "alpha beta gamma delta\nepsilon zeta eta theta iota kappa", col, (Align)(rnd() % 3), irnd(0, 3)); break;
-                    case 14: z.textFit(studio_12, irnd(-100, 300), irnd(-30, 160), irnd(-5, 200), "A very long string to truncate", col, (Align)(rnd() % 3)); break;
+                    case 14: z.textClip(studio_12, irnd(-100, 300), irnd(-30, 160), irnd(-5, 200), "A very long string to truncate", col, (Align)(rnd() % 3)); break;
                     case 15: z.iconScaled(g_icon, irnd(-40, 280), irnd(-40, 180), irnd(1, 1500), col, (uint8_t)rnd()); break;
                     case 16: z.icon(g_icon, irnd(-40, 280), irnd(-40, 180), col, (uint8_t)rnd()); break;
                     case 17: {
@@ -753,7 +753,7 @@ static void benchmark() {
     bench("text: studio_clock 5 chars", 5000, [&](int i) { c.text(studio_clock, 120, 40, "23:59", (Color)i, Align::Center); });
     const char *para = "Domani verifica di matematica: ripassare le equazioni e portare la calcolatrice, poi studiare storia.";
     bench("textBox school_12 in 200x100", 1000, [&](int i) { c.textBox(school_12, Rect{20, 10, 200, 100}, para, (Color)i); });
-    bench("textFit school_12 w=100", 5000, [&](int i) { c.textFit(school_12, 20, 10, 100, para, (Color)i); });
+    bench("textClip school_12 w=100", 5000, [&](int i) { c.textClip(school_12, 20, 10, 100, para, (Color)i); });
     Rect d = c.takeDirty();
     (void)d;
 }

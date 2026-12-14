@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run it replaces (runs on main always finish).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Luau is not vendored: the firmware, the simulator and the PC app all build it from this exact commit.
 env:
   LUAU_COMMIT: d87dca357ec377579c12e68651356f7d08fbedfb
@@ -18,7 +26,7 @@ jobs:
       matrix:
         app: [moth, menu, school, studio]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch Luau
         run: |
           git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
@@ -29,7 +37,7 @@ jobs:
           esp_idf_version: v5.5.6
           target: esp32s3
           path: firmware/apps/${{ matrix.app }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: firmware-${{ matrix.app }}
           path: |
@@ -38,12 +46,32 @@ jobs:
             firmware/apps/${{ matrix.app }}/build/partition_table/partition-table.bin
             firmware/apps/${{ matrix.app }}/build/flash_args
           if-no-files-found: error
+      # One image for 0x0 (what the release ships for Moth OS Lite): proves the merge works on every pull request.
+      # The build ran as root inside Docker, so take the build folder back before writing into it.
+      - uses: actions/setup-python@v7
+        if: matrix.app == 'moth'
+        with:
+          python-version: '3.12'
+      - name: Merge Moth OS Lite into one image
+        if: matrix.app == 'moth'
+        working-directory: firmware/apps/moth/build
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" .
+          python -m pip install esptool
+          python -m esptool --chip esp32s3 merge_bin -o moth-lite.bin @flash_args
+          ls -l moth-lite.bin
+      - uses: actions/upload-artifact@v7
+        if: matrix.app == 'moth'
+        with:
+          name: moth-lite
+          path: firmware/apps/moth/build/moth-lite.bin
+          if-no-files-found: error
 
   host-tests:
     name: Host tests (core, calculator, Luau)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch Luau
         shell: pwsh
         run: |
@@ -66,14 +94,14 @@ jobs:
       run:
         working-directory: pc
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch Luau
         shell: pwsh
         working-directory: .
         run: |
           git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
           git -C ref/luau checkout $env:LUAU_COMMIT
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm

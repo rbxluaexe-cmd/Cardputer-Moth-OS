@@ -1,0 +1,99 @@
+name: Website
+
+# Builds Moth OS Lite and the website in site/, with the firmware files the browser installer writes.
+# Pull requests only build (the site is uploaded as an artifact to look at); pushes to main deploy to GitHub Pages.
+# Repository settings -> Pages -> Source must be "GitHub Actions" once, or the deploy job fails.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LUAU_COMMIT: d87dca357ec377579c12e68651356f7d08fbedfb
+
+jobs:
+  build:
+    name: Build firmware and site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Luau
+        run: |
+          git clone --filter=blob:none https://github.com/luau-lang/luau ref/luau
+          git -C ref/luau checkout "$LUAU_COMMIT"
+
+      - name: Build Moth OS Lite
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          path: firmware/apps/moth
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install esptool
+        run: python -m pip install esptool
+
+      # Two files, not one merged image from 0x0: a single image would fill 0x9000-0xFFFF (the NVS settings
+      # partition, see firmware/partitions_lite.csv) with 0xFF and wipe the user's settings on every install.
+      # moth-lite-boot.bin = bootloader + partition table (everything below 0x9000), merged with the flash
+      # mode/size/frequency line from flash_args; moth-lite-app.bin = the system at 0x10000.
+      - name: Make the installer files
+        working-directory: firmware/apps/moth/build
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/site/flash"
+          cat flash_args
+          app=$(awk '$1 == "0x10000" { print $2 }' flash_args)
+          test -n "$app"
+          test -f "$app"
+          test "$(grep -c '^0x' flash_args)" -eq 3     # bootloader, partition table, app: nothing else
+          grep -v '^0x10000 ' flash_args > "$RUNNER_TEMP/boot_args"
+          python -m esptool --chip esp32s3 merge_bin -o "$out/moth-lite-boot.bin" "@$RUNNER_TEMP/boot_args"
+          cp "$app" "$out/moth-lite-app.bin"
+          boot_size=$(stat -c %s "$out/moth-lite-boot.bin")
+          echo "boot image: $boot_size bytes, app: $(stat -c %s "$out/moth-lite-app.bin") bytes"
+          test "$boot_size" -le $((0x9000))           # must end before the NVS partition
+          python -m esptool --chip esp32s3 image-info "$out/moth-lite-app.bin"
+          version="main-${GITHUB_SHA::7}"
+          jq --arg v "$version" '.version = $v' "$out/manifest.json" > "$RUNNER_TEMP/manifest.json"
+          mv "$RUNNER_TEMP/manifest.json" "$out/manifest.json"
+          {
+            echo "Moth OS Lite, built by GitHub Actions"
+            echo "commit: $GITHUB_SHA"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "ESP-IDF: v5.5.6"
+            echo
+            (cd "$out" && sha256sum moth-lite-boot.bin moth-lite-app.bin)
+          } > "$out/build.txt"
+          cat "$out/manifest.json" "$out/build.txt"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
