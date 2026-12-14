@@ -1,0 +1,12 @@
+# Any app: launch from a home carousel and back, frame by frame (run it with any app name:
+#   app_sim <app> scripts/launch_transitions.txt). Fails if a frame would leave stale rows on the panel.
+open
+carousel
+wait 400
+trace launch
+key ENTER
+wait 400
+trace back
+key ESC
+wait 400
+trace off

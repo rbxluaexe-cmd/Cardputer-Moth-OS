@@ -35,7 +35,7 @@ endif()
 
 # App simulator: one or more SCHOOL apps driven by a key script (tools/sim/app.ps1 -App calc -Script ...).
 # SIM_APPS picks which apps are compiled, so one app's half-written code never breaks another's build.
-set(SIM_APPS "" CACHE STRING "apps built into app_sim: SCHOOL calc;notes;timer;timetable;reminders  STUDIO media;files;lab")
+set(SIM_APPS "" CACHE STRING "apps built into app_sim: SCHOOL calc;notes;timer;timetable;reminders  STUDIO media;files;lab  system settings")
 if(SIM_APPS)
     set(JXC ${JX_COMPONENTS}/jx_core)
     set(SCHOOL_MAIN ${CMAKE_CURRENT_LIST_DIR}/../../firmware/apps/school/main)
@@ -53,12 +53,19 @@ if(SIM_APPS)
     endforeach()
     add_executable(app_sim app_sim.cpp png.cpp core_stub.cpp ${JXC}/storage.cpp ${JXC}/timer.cpp
                    ${JXC}/reminders.cpp ${JXC}/wake.cpp ${JXC}/media.cpp ${APP_SRCS})
+    if("settings" IN_LIST SIM_APPS)  # Settings (jx_sysapps) with fake hardware values (sys_stub.cpp)
+        set(SYSA ${JX_COMPONENTS}/jx_sysapps)
+        target_sources(app_sim PRIVATE sys_stub.cpp ${SYSA}/settings_app.cpp)
+        target_include_directories(app_sim PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub_sys ${SYSA}/include
+                                   ${JX_COMPONENTS}/jx_hal/include ${JX_COMPONENTS}/jx_boot/include)
+    endif()
     if("lab" IN_LIST SIM_APPS)
         target_sources(app_sim PRIVATE lab_stub.cpp)
         target_include_directories(app_sim PRIVATE ${JX_COMPONENTS}/jx_lab/include)
     endif()
     target_include_directories(app_sim PRIVATE ${CMAKE_CURRENT_LIST_DIR}/stub ${CMAKE_CURRENT_LIST_DIR}
                                ${JXC}/include ${JXC} ${SCHOOL_MAIN} ${STUDIO_MAIN})
+    target_include_directories(app_sim PRIVATE ${JX_COMPONENTS}/jx_hal/include)  # jx_rowhash.h (panel model)
     target_link_libraries(app_sim PRIVATE jx_ui jx_gfx jx_assets)
     target_compile_definitions(app_sim PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX ${APP_DEFS}
                                SIM_OUT_DIR="${CMAKE_CURRENT_LIST_DIR}/out" SIM_FS_DIR="${CMAKE_CURRENT_LIST_DIR}")

@@ -7,6 +7,8 @@
 #include "esp_lcd_panel_st7789.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "jx_rowhash.h"
 #include "driver/gpio.h"
 #include "freertos/semphr.h"
 
@@ -22,6 +24,11 @@ static uint32_t s_frames;
 static uint8_t s_bl;
 
 static constexpr int kRowsPerChunk = 34;  // 240*34*2 = 16320 bytes per DMA transaction
+
+// display_push_changed(): a hash per framebuffer row of what the panel shows now.
+static uint32_t s_row_hash[H];
+static bool s_hash_ok;
+static uint32_t s_hash_full_ms;  // last time every row was sent (a periodic full push heals any hash collision)
 
 static bool IRAM_ATTR on_trans_done(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *)
 {
@@ -126,22 +133,61 @@ esp_err_t display_init()
 
 uint16_t *framebuffer() { return s_fb; }
 
-void display_push_rows(int y0, int y1)
+static void push_fb_rows(int y0, int y1)
 {
-    if (!s_panel) return;
-    if (y0 < 0) y0 = 0;
-    if (y1 > H) y1 = H;
     for (int y = y0; y < y1; y += kRowsPerChunk) {
         int ye = y + kRowsPerChunk < y1 ? y + kRowsPerChunk : y1;
         s_inflight++;
         esp_lcd_panel_draw_bitmap(s_panel, 0, y, W, ye, s_fb + y * W);
     }
+}
+
+void display_push_rows(int y0, int y1)
+{
+    if (!s_panel) return;
+    if (y0 < 0) y0 = 0;
+    if (y1 > H) y1 = H;
+    s_hash_ok = false;  // the caller may have drawn anything (a game, the 3D console)
+    push_fb_rows(y0, y1);
     s_frames++;
+}
+
+int display_push_changed(int y0, int y1)
+{
+    if (!s_panel) return 0;
+    if (y0 < 0) y0 = 0;
+    if (y1 > H) y1 = H;
+    uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+    bool all = !s_hash_ok || now - s_hash_full_ms > 2000;
+    if (all) { y0 = 0; y1 = H; s_hash_full_ms = now; }
+    int sent = 0, run0 = -1, gap = 0;
+    for (int y = y0; y < y1; y++) {
+        uint32_t h = row_hash(s_fb + y * W, W);
+        bool changed = all || h != s_row_hash[y];
+        s_row_hash[y] = h;
+        if (changed) {
+            if (run0 < 0) run0 = y;
+            gap = 0;
+        } else if (run0 >= 0 && ++gap > 3) {  // short gaps are cheaper to send than a new transaction
+            push_fb_rows(run0, y - gap + 1);
+            sent += y - gap + 1 - run0;
+            run0 = -1;
+        }
+    }
+    if (run0 >= 0) {
+        int ye = y1 - gap;
+        push_fb_rows(run0, ye);
+        sent += ye - run0;
+    }
+    s_hash_ok = true;
+    if (sent) s_frames++;
+    return sent;
 }
 
 void display_push_buf(int y0, int y1, const uint16_t *rows)
 {
     if (!s_panel || !rows) return;
+    s_hash_ok = false;
     if (y0 < 0) y0 = 0;
     if (y1 > H) y1 = H;
     // Count finished pushes now (without waiting): a game pushes 10 bands a frame and calls display_wait() only at

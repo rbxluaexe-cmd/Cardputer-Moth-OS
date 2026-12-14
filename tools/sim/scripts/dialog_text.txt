@@ -1,0 +1,26 @@
+# Message boxes never lose text: long messages wrap, then scroll with Up/Down (a scroll bar shows there is more).
+# SCHOOL face; dialog_text_studio.txt shows the same messages in the STUDIO face.
+open
+dialog Delete note? | "Chemistry lab" will be removed for good. | Delete | Cancel
+shot short
+key ESC
+dialog Could not save | The storage is full or not available. Your text is still here. | OK
+shot medium
+key ESC
+dialog Stop the music? | The game needs the memory the music player is using. | Stop | Cancel
+shot two_buttons
+key ESC
+dialog About codes | Codes: Flipper-IRDB (CC0, public domain) by its contributors. Send only: the IR LED is on the top edge and there is no IR receiver, so it cannot learn a remote. | OK
+shot about_codes
+key DOWN x3
+shot about_codes_scrolled
+key ESC
+dialog Damaged game | The package /sd/janus/games/a_very_long_folder_name_for_a_game/game.luac is damaged: the header says 48213 bytes but the file has 1024. Copy the game again from Moth Link. If it still fails, rebuild it with the converter, then copy it again.\nLine two after a break. | OK | Details
+shot long
+key DOWN x2
+shot long_scrolled
+key DOWN x20
+shot long_end
+key RIGHT
+shot long_button2
+key ESC

@@ -235,6 +235,7 @@ void run(const Config &cfg)
     if (cfg.on_ready) cfg.on_ready();
 
     uint32_t last = hal::millis(), last_sec = 0;
+    uint32_t ui_last = last;  // time the UI clock was last advanced (see ui::advance)
     s_fps_t0 = last;
     for (;;) {
         // Wait for a key: no wait while animating (frame pacing ~60 fps), else until the next second.
@@ -254,6 +255,15 @@ void run(const Config &cfg)
         KeyEvent e;
         int nkeys = 0;
         bool have = hal::key_get(&e, pdMS_TO_TICKS(wait_ms));
+        if (have) {
+            // Let the UI catch up on the time we slept BEFORE the key starts an animation; stepping the new
+            // animation by the idle gap made it skip to its end, so most single presses jumped instead of moving.
+            uint32_t kn = hal::millis();
+            console::frame_lock();
+            ui::advance(kn - ui_last, kn);
+            console::frame_unlock();
+            ui_last = kn;
+        }
         while (have) {
             if (e.flags & KF_DOWN) s_key_got++;
             bool swallow = power::dimmed() && e.down();  // first key on a dimmed screen just wakes it
@@ -288,12 +298,13 @@ void run(const Config &cfg)
         hal::display_wait();  // never draw while the DMA still reads the framebuffer
         if (s_cfg_on_frame) s_cfg_on_frame(dt);
         int64_t d0 = esp_timer_get_time();
-        bool drew = ui::step(canvas, nullptr, dt, now);
+        bool drew = ui::step(canvas, nullptr, now - ui_last, now);
+        ui_last = now;
         int64_t d1 = esp_timer_get_time();
         last = now;
         if (drew) {
             Rect d = canvas.takeDirty();
-            if (!d.empty()) hal::display_push_rows(d.y, d.y + d.h);
+            if (!d.empty()) hal::display_push_changed(d.y, d.y + d.h);  // only rows that really changed
             hal::display_wait();
             s_draw_sum += (uint32_t)(d1 - d0);
             s_push_sum += (uint32_t)(esp_timer_get_time() - d1);

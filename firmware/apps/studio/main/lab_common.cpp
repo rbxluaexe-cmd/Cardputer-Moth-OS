@@ -51,12 +51,16 @@ void hints(Canvas &c, Rect a, const KeyHint *h, int n) { draw_key_hints(c, a, a.
 void card(Canvas &c, Rect a, IconId ic, const char *head, const char *sub, Color headcol)
 {
     const Theme &th = theme();
-    const int cw = 216, ch = 84, cx = a.x + (a.w - cw) / 2, cy = a.y + 8;
+    // The card grows down to the key hints so the whole explanation shows (two lines used to cut a third off).
+    const Font &fs = *th.f_small;
+    const int cw = 216, cx = a.x + (a.w - cw) / 2, cy = a.y + 8;
+    const int need = 44 + Canvas::textBoxMeasure(fs, cw - 20, sub) * fs.line_height + 4;
+    const int ch = need < 84 ? 84 : need > kFootY - 10 ? kFootY - 10 : need;
     c.fillRect(cx, cy, cw, ch, th.surface);
     c.fillRect(cx, cy, 4, ch, th.accent);
     icon(c, ic, (float)(cx + 26), (float)(cy + 24), 28, th.accent2, 0, th.surface);
     draw_marquee(c, *th.f_small, cx + 48, cy + 16, cw - 56, head, headcol);
-    c.textBox(*th.f_small, Rect{(int16_t)(cx + 12), (int16_t)(cy + 44), (int16_t)(cw - 20), 38}, sub, th.text_dim);
+    c.textBox(fs, Rect{(int16_t)(cx + 12), (int16_t)(cy + 44), (int16_t)(cw - 20), (int16_t)(ch - 46)}, sub, th.text_dim);
 }
 
 void sig_bars(Canvas &c, int x, int yb, int rssi, Color on, Color off)
