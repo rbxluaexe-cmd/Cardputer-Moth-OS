@@ -233,6 +233,49 @@ static void print_cb(void *ud, const char *s, size_t n)
     port_print(s, n);
 }
 
+const Runtime::Sprite *Runtime::sprite(int i) const
+{
+    if (i < 0 || i >= nspr_) return nullptr;
+    return (const Sprite *)(spr_data_ + 8) + i;
+}
+
+// Reads and checks a .jsp sheet into the arena. Every entry must lie inside the file, so drawing never checks again.
+bool Runtime::load_sprites(const Launch &l, Arena &arena, char *why, size_t cap)
+{
+    char path[160];
+    snprintf(path, sizeof path, "%s/%s", l.dir, l.sprites);
+    FILE *f = storage::open(path, "rb");
+    if (!f) return snprintf(why, cap, "Sprite file %s is missing", l.sprites), false;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n < 8 || (size_t)n > kMaxSpriteBytes) {
+        fclose(f);
+        return snprintf(why, cap, "%s: %ld bytes (the limit is %u KB)", l.sprites, n, (unsigned)(kMaxSpriteBytes / 1024)), false;
+    }
+    uint8_t *b = (uint8_t *)arena.alloc((size_t)n);
+    if (!b) {
+        fclose(f);
+        return snprintf(why, cap, "Sprites need %ld KB, %u KB are left for them", (n + 1023) / 1024,
+                        (unsigned)((arena.cap() - arena.used()) / 1024)), false;
+    }
+    bool ok = fread(b, 1, (size_t)n, f) == (size_t)n;
+    fclose(f);
+    spr_data_ = b;   // released by unload() whatever happens next
+    if (!ok || memcmp(b, "JSP1", 4) != 0) return snprintf(why, cap, "%s is not a sprite sheet", l.sprites), false;
+    int cnt = b[4] | b[5] << 8;
+    if (cnt > kMaxSprites || 8 + (size_t)cnt * sizeof(Sprite) > (size_t)n)
+        return snprintf(why, cap, "%s: bad sprite count", l.sprites), false;
+    const Sprite *s = (const Sprite *)(b + 8);
+    for (int i = 0; i < cnt; ++i)
+        if (s[i].w == 0 || s[i].h == 0 || s[i].w > kW * 2 || s[i].h > kH * 2 || s[i].off & 1 ||
+            (size_t)s[i].off + (size_t)s[i].w * s[i].h * 2 > (size_t)n)
+            return snprintf(why, cap, "%s: sprite %d is damaged", l.sprites, i), false;
+    spr_len_ = (size_t)n;
+    nspr_ = cnt;
+    return true;
+}
+
 bool Runtime::load(const Launch &l, Arena &arena, size_t heap_free_now)
 {
     launch_ = l;
@@ -306,6 +349,16 @@ bool Runtime::load(const Launch &l, Arena &arena, size_t heap_free_now)
         return false;
     }
 
+    // 3b. sprite sheet (arena only: it must not eat the script's heap)
+    if (l.sprites[0] && !load_sprites(l, arena, msg_, sizeof msg_)) return false;
+    if (l.imu) {
+        if (!port_imu_start()) {
+            snprintf(msg_, sizeof msg_, "This game needs the motion sensor, and it did not start");
+            return false;
+        }
+        imu_on_ = true;
+    }
+
     // 4. Luau, its budget from what is free now (the bytecode copy below is freed right after loading)
     size_t fr = port_heap_free();
     budget_ = budget_for(fr, 0);
@@ -316,7 +369,7 @@ bool Runtime::load(const Launch &l, Arena &arena, size_t heap_free_now)
     }
     jx::luau::Config cfg;
     cfg.budget = budget_;
-    cfg.libs = kLuauLibs;
+    cfg.libs = kLuauLibs | (l.coroutines ? (uint32_t)jx::luau::LIB_COROUTINE : 0u);
     cfg.print = print_cb;
     cfg.print_ud = this;
     cfg.open_extra = bind_open;
@@ -418,13 +471,19 @@ void Runtime::unload()
 {
     if (loaded_ && save_dirty_) save_flush();
     loaded_ = false;
+    if (imu_on_) port_imu_stop();
+    imu_on_ = false;
     vm_.close();
     rend_.release();
     scene_.clear();
     if (ox_ && arena_) arena_->release(ox_);
     if (mbox_ && arena_) arena_->release(mbox_);
+    if (spr_data_ && arena_) arena_->release((void *)spr_data_);
     ox_ = nullptr;
     mbox_ = nullptr;
+    spr_data_ = nullptr;
+    spr_len_ = 0;
+    nspr_ = 0;
     if (g_rt == this) g_rt = nullptr;
 }
 
@@ -607,10 +666,30 @@ void Runtime::draw_overlays(uint16_t *rows, int y0, int y1)
             const char *s = hud_chars_ + h.str;
             c.text(f, h.x + 1, y + 1, s, h.back);   // shadow: readable on any background
             c.text(f, h.x, y, s, h.color);
-        } else {
+        } else if (h.kind == 1) {
             c.fillRect(h.x, y, h.w, h.h, h.back);
             int fw = (int)(h.w * h.frac + 0.5f);
             if (fw > 0) c.fillRect(h.x, y, fw, h.h, h.color);
+        } else {
+            // sprite: copy the rows that fall in this band, skipping the transparent key; bit 0 of font = mirror
+            const Sprite *s = sprite(h.str);
+            if (!s) continue;
+            const uint16_t *px = (const uint16_t *)(spr_data_ + s->off);
+            const uint16_t key = (uint16_t)(0xF81F >> 8 | (0xF81F & 0xFF) << 8);   // big-endian magenta
+            int ra = y0 > h.y ? y0 - h.y : 0, rb = h.y + h.h < y1 ? h.h : y1 - h.y;
+            int ca = h.x < 0 ? -h.x : 0, cb = h.x + h.w > kW ? kW - h.x : h.w;
+            bool mirror = h.font & 1;
+            // drawn at h.w x h.h: nearest pixel of the sprite (16.16 steps; 1:1 when the sizes match)
+            const uint32_t sx = ((uint32_t)s->w << 16) / (uint32_t)h.w, sy = ((uint32_t)s->h << 16) / (uint32_t)h.h;
+            for (int r = ra; r < rb; ++r) {
+                const uint16_t *src = px + (size_t)((r * sy) >> 16) * s->w;
+                uint16_t *dst = rows + (size_t)(h.y + r - y0) * kW + h.x;
+                for (int k = ca; k < cb; ++k) {
+                    int u = (int)((k * sx) >> 16);
+                    uint16_t v = src[mirror ? s->w - 1 - u : u];
+                    if (v != key) dst[k] = v;
+                }
+            }
         }
     }
     if (paused_) draw_pause(c, y0);

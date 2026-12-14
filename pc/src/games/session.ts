@@ -1,13 +1,15 @@
 // An open game project in memory + debounced saving to Documents/JANUS Games/<name>/.
 import type { DeviceApi } from "../types.ts";
 import { SceneError, type Scene } from "./model.ts";
-import { parseGameJson, parseScene, SCENE_DIR, SCRIPT_DIR, serializeScene, type GameMeta } from "./project.ts";
+import { fromBase64, parseGameJson, parseScene, SCENE_DIR, SCRIPT_DIR, serializeScene, type GameMeta } from "./project.ts";
 
 export interface OpenProject {
   name: string;
   meta: GameMeta;
   scenes: Map<string, Scene>;
   scripts: Map<string, string>;
+  /** sprites/<file>.b64: files sent as they are (device name -> bytes) */
+  data: Map<string, Uint8Array>;
   /** scene files that could not be read (name -> why): left untouched on disk */
   broken: Map<string, string>;
 }
@@ -15,7 +17,7 @@ export interface OpenProject {
 export async function loadProject(api: DeviceApi, name: string): Promise<OpenProject> {
   const files = await api.gamesFiles(name);
   const meta = parseGameJson(files.includes("game.json") ? await api.gamesRead(name, "game.json") : "", name);
-  const p: OpenProject = { name, meta, scenes: new Map(), scripts: new Map(), broken: new Map() };
+  const p: OpenProject = { name, meta, scenes: new Map(), scripts: new Map(), data: new Map(), broken: new Map() };
   for (const f of files) {
     const m = /^scenes\/([A-Za-z0-9_-]+)\.json$/.exec(f);
     if (m) {
@@ -25,8 +27,16 @@ export async function loadProject(api: DeviceApi, name: string): Promise<OpenPro
         p.broken.set(m[1], e instanceof SceneError ? e.message : String(e));
       }
     }
-    const s = /^scripts\/([A-Za-z0-9_-]+\.luau)$/.exec(f);
+    const s = /^scripts\/([A-Za-z0-9_-]+\.(?:luau|py))$/.exec(f);
     if (s) p.scripts.set(s[1], await api.gamesRead(name, f));
+    const d = /^sprites\/([A-Za-z0-9_-]{1,30}\.jsp)\.b64$/.exec(f);
+    if (d) {
+      try {
+        p.data.set(d[1], fromBase64(await api.gamesRead(name, f)));
+      } catch {
+        p.broken.set(f, "not valid base64");
+      }
+    }
   }
   return p;
 }

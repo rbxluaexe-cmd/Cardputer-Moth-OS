@@ -10,6 +10,7 @@ work=~/moth-build
 mkdir -p "$work/ref"
 rsync -a --delete --exclude node_modules --exclude src-tauri/target --exclude dist "$repo/pc/" "$work/pc/"
 rsync -a --delete --exclude .git "$repo/ref/luau/" "$work/ref/luau/"   # build.rs compiles the Luau compiler
+rsync -a --delete "$repo/docs/" "$work/docs/"   # the Games tab shows docs/GAME_API.md, MICROBIT.md, SCRATCH.md
 cd "$work/pc"
 npm ci --silent
 npm run tauri build -- --bundles appimage 2>&1 | tail -5

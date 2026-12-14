@@ -23,5 +23,6 @@ void blob_end();
 // reading, so screenshots never catch a half-drawn frame. [any]
 void frame_lock();
 void frame_unlock();
+bool frame_try_lock(int ms);   // frame_lock, giving up after ms (false: not taken)
 
 }  // namespace jx::console

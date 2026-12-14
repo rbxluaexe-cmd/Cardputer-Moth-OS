@@ -1,0 +1,14 @@
+{
+  "name": "Test micro:bit Python",
+  "author": "sim",
+  "version": 1,
+  "start": "level",
+  "script": "main.luac",
+  "scenes": ["level"],
+  "coroutines": true, "microbit": true,
+  "files": {
+    "main.luac": "c612b497",
+    "microbit.luac": "1f70de70",
+    "level.j3d": "92dc058b"
+  }
+}

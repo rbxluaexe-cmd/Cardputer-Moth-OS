@@ -1,0 +1,87 @@
+{
+  "targets": [
+    {
+      "isStage": true, "name": "Stage",
+      "variables": { "v_score": ["score", 0], "v_hits": ["hits", 0] },
+      "lists": { "l_log": ["log", []] },
+      "broadcasts": { "b_hit": "hit" },
+      "blocks": {
+        "st1": { "opcode": "event_whenflagclicked", "next": "st2", "parent": null, "inputs": {}, "fields": {}, "topLevel": true },
+        "st2": { "opcode": "data_setvariableto", "next": "st3", "parent": "st1", "inputs": { "VALUE": [1, [10, "0"]] }, "fields": { "VARIABLE": ["score", "v_score"] } },
+        "st3": { "opcode": "data_deletealloflist", "next": "st4", "parent": "st2", "inputs": {}, "fields": { "LIST": ["log", "l_log"] } },
+        "st4": { "opcode": "control_forever", "next": null, "parent": "st3", "inputs": { "SUBSTACK": [2, "st5"] }, "fields": {} },
+        "st5": { "opcode": "control_wait", "next": "st6", "parent": "st4", "inputs": { "DURATION": [1, [5, "1"]] }, "fields": {} },
+        "st6": { "opcode": "data_changevariableby", "next": null, "parent": "st5", "inputs": { "VALUE": [1, [4, "1"]] }, "fields": { "VARIABLE": ["score", "v_score"] } }
+      },
+      "costumes": [
+        { "name": "sky", "assetId": "bd0", "md5ext": "bd0.svg", "dataFormat": "svg", "rotationCenterX": 240, "rotationCenterY": 180 },
+        { "name": "night", "assetId": "bd1", "md5ext": "bd1.svg", "dataFormat": "svg", "rotationCenterX": 240, "rotationCenterY": 180 }
+      ],
+      "currentCostume": 0, "layerOrder": 0
+    },
+    {
+      "isStage": false, "name": "Ball",
+      "variables": { "v_speed": ["speed", 6] }, "lists": {},
+      "blocks": {
+        "b1": { "opcode": "event_whenflagclicked", "next": "b2", "parent": null, "inputs": {}, "fields": {}, "topLevel": true },
+        "b2": { "opcode": "procedures_call", "next": "b3", "parent": "b1", "inputs": { "arg_x": [1, [10, "-50"]] }, "fields": {}, "mutation": { "tagName": "mutation", "proccode": "reset at %s", "argumentids": "[\"arg_x\"]", "warp": "false" } },
+        "b3": { "opcode": "motion_pointindirection", "next": "b4", "parent": "b2", "inputs": { "DIRECTION": [1, [8, "45"]] }, "fields": {} },
+        "b4": { "opcode": "control_forever", "next": null, "parent": "b3", "inputs": { "SUBSTACK": [2, "b5"] }, "fields": {} },
+        "b5": { "opcode": "motion_movesteps", "next": "b6", "parent": "b4", "inputs": { "STEPS": [3, "b5v", [4, "10"]] }, "fields": {} },
+        "b5v": { "opcode": "data_variable", "next": null, "parent": "b5", "inputs": {}, "fields": { "VARIABLE": ["speed", "v_speed"] } },
+        "b6": { "opcode": "motion_ifonedgebounce", "next": "b7", "parent": "b5", "inputs": {}, "fields": {} },
+        "b7": { "opcode": "control_if", "next": "b10", "parent": "b6", "inputs": { "CONDITION": [2, "b8"], "SUBSTACK": [2, "b9"] }, "fields": {} },
+        "b8": { "opcode": "sensing_touchingobject", "next": null, "parent": "b7", "inputs": { "TOUCHINGOBJECTMENU": [1, "b8m"] }, "fields": {} },
+        "b8m": { "opcode": "sensing_touchingobjectmenu", "next": null, "parent": "b8", "inputs": {}, "fields": { "TOUCHINGOBJECTMENU": ["Paddle", null] }, "shadow": true },
+        "b9": { "opcode": "event_broadcastandwait", "next": null, "parent": "b7", "inputs": { "BROADCAST_INPUT": [1, [11, "hit", "b_hit"]] }, "fields": {} },
+        "b10": { "opcode": "looks_nextcostume", "next": null, "parent": "b7", "inputs": {}, "fields": {} },
+        "d1": { "opcode": "procedures_definition", "next": "d2", "parent": null, "inputs": { "custom_block": [1, "d1p"] }, "fields": {}, "topLevel": true },
+        "d1p": { "opcode": "procedures_prototype", "next": null, "parent": "d1", "inputs": { "arg_x": [1, "d1a"] }, "fields": {}, "shadow": true, "mutation": { "tagName": "mutation", "proccode": "reset at %s", "argumentids": "[\"arg_x\"]", "argumentnames": "[\"x\"]", "argumentdefaults": "[\"\"]", "warp": "false" } },
+        "d1a": { "opcode": "argument_reporter_string_number", "next": null, "parent": "d1p", "inputs": {}, "fields": { "VALUE": ["x", null] }, "shadow": true },
+        "d2": { "opcode": "motion_gotoxy", "next": null, "parent": "d1", "inputs": { "X": [3, "d2a", [4, "0"]], "Y": [1, [4, "40"]] }, "fields": {} },
+        "d2a": { "opcode": "argument_reporter_string_number", "next": null, "parent": "d2", "inputs": {}, "fields": { "VALUE": ["x", null] } },
+        "h1": { "opcode": "event_whenbroadcastreceived", "next": "h2", "parent": null, "inputs": {}, "fields": { "BROADCAST_OPTION": ["hit", "b_hit"] }, "topLevel": true },
+        "h2": { "opcode": "data_changevariableby", "next": "h3", "parent": "h1", "inputs": { "VALUE": [1, [4, "1"]] }, "fields": { "VARIABLE": ["hits", "v_hits"] } },
+        "h3": { "opcode": "data_addtolist", "next": "h4", "parent": "h2", "inputs": { "ITEM": [3, "h3j", [10, ""]] }, "fields": { "LIST": ["log", "l_log"] } },
+        "h3j": { "opcode": "operator_join", "next": null, "parent": "h3", "inputs": { "STRING1": [1, [10, "hit "]], "STRING2": [3, [12, "hits", "v_hits"], [10, ""]] }, "fields": {} },
+        "h4": { "opcode": "motion_turnright", "next": "h5", "parent": "h3", "inputs": { "DEGREES": [1, [4, "180"]] }, "fields": {} },
+        "h5": { "opcode": "looks_sayforsecs", "next": null, "parent": "h4", "inputs": { "MESSAGE": [1, [10, "Hit!"]], "SECS": [1, [4, "0.3"]] }, "fields": {} }
+      },
+      "costumes": [
+        { "name": "red", "assetId": "c0", "md5ext": "c0.svg", "dataFormat": "svg", "rotationCenterX": 20, "rotationCenterY": 20 },
+        { "name": "blue", "assetId": "c1", "md5ext": "c1.png", "dataFormat": "png", "bitmapResolution": 2, "rotationCenterX": 40, "rotationCenterY": 40 }
+      ],
+      "currentCostume": 0, "visible": true, "x": 0, "y": 0, "size": 100, "direction": 90, "rotationStyle": "all around", "layerOrder": 1
+    },
+    {
+      "isStage": false, "name": "Paddle",
+      "variables": {}, "lists": {},
+      "blocks": {
+        "z1": { "opcode": "event_whenkeypressed", "next": "z2", "parent": null, "inputs": {}, "fields": { "KEY_OPTION": ["up arrow", null] }, "topLevel": true },
+        "z2": { "opcode": "looks_setsizeto", "next": null, "parent": "z1", "inputs": { "SIZE": [1, [4, "200"]] }, "fields": {} },
+        "p1": { "opcode": "event_whenflagclicked", "next": "p2", "parent": null, "inputs": {}, "fields": {}, "topLevel": true },
+        "p2": { "opcode": "control_forever", "next": null, "parent": "p1", "inputs": { "SUBSTACK": [2, "p3"] }, "fields": {} },
+        "p3": { "opcode": "control_if_else", "next": null, "parent": "p2", "inputs": { "CONDITION": [2, "p4"], "SUBSTACK": [2, "p6"], "SUBSTACK2": [2, "p7"] }, "fields": {} },
+        "p4": { "opcode": "sensing_keypressed", "next": null, "parent": "p3", "inputs": { "KEY_OPTION": [1, "p5"] }, "fields": {} },
+        "p5": { "opcode": "sensing_keyoptions", "next": null, "parent": "p4", "inputs": {}, "fields": { "KEY_OPTION": ["left arrow", null] }, "shadow": true },
+        "p6": { "opcode": "motion_changexby", "next": null, "parent": "p3", "inputs": { "DX": [1, [4, "-8"]] }, "fields": {} },
+        "p7": { "opcode": "control_if", "next": null, "parent": "p3", "inputs": { "CONDITION": [2, "p8"], "SUBSTACK": [2, "p10"] }, "fields": {} },
+        "p8": { "opcode": "sensing_keypressed", "next": null, "parent": "p7", "inputs": { "KEY_OPTION": [1, "p9"] }, "fields": {} },
+        "p9": { "opcode": "sensing_keyoptions", "next": null, "parent": "p8", "inputs": {}, "fields": { "KEY_OPTION": ["right arrow", null] }, "shadow": true },
+        "p10": { "opcode": "motion_changexby", "next": null, "parent": "p7", "inputs": { "DX": [1, [4, "8"]] }, "fields": {} },
+        "k1": { "opcode": "event_whenkeypressed", "next": "k2", "parent": null, "inputs": {}, "fields": { "KEY_OPTION": ["space", null] }, "topLevel": true },
+        "k2": { "opcode": "looks_switchbackdropto", "next": null, "parent": "k1", "inputs": { "BACKDROP": [1, "k3"] }, "fields": {} },
+        "k3": { "opcode": "looks_backdrops", "next": null, "parent": "k2", "inputs": {}, "fields": { "BACKDROP": ["next backdrop", null] }, "shadow": true }
+      },
+      "costumes": [
+        { "name": "bar", "assetId": "c2", "md5ext": "c2.svg", "dataFormat": "svg", "rotationCenterX": 60, "rotationCenterY": 8 }
+      ],
+      "currentCostume": 0, "visible": true, "x": 0, "y": -150, "size": 100, "direction": 90, "rotationStyle": "left-right", "layerOrder": 2
+    }
+  ],
+  "monitors": [
+    { "id": "v_score", "mode": "default", "opcode": "data_variable", "params": { "VARIABLE": "score" }, "spriteName": null, "value": 0, "x": 5, "y": 5, "visible": true },
+    { "id": "v_hits", "mode": "default", "opcode": "data_variable", "params": { "VARIABLE": "hits" }, "spriteName": null, "value": 0, "x": 5, "y": 35, "visible": true }
+  ],
+  "meta": { "semver": "3.0.0", "vm": "0.2.0", "agent": "handwritten test fixture" }
+}

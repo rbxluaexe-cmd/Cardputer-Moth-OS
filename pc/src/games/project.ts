@@ -16,6 +16,7 @@ export function checkFileStem(stem: string): string | null {
 }
 
 import { cube, plane, sphere } from "./primitives.ts";
+import { convertMicrobit, MICROBIT_MODULE, MICROBIT_STARTER } from "../convert/microbit.ts";
 
 export const SCENE_DIR = "scenes";
 export const SCRIPT_DIR = "scripts";
@@ -114,6 +115,16 @@ export interface GameMeta {
   start: string;
   /** compiled main script on the device */
   script: string;
+  /** a micro:bit project: scripts/main.py is converted to Luau and runs on the native micro:bit runtime */
+  microbit?: boolean;
+  /** the game reads the motion sensor (micro:bit projects: set from the program) */
+  sensors?: boolean;
+  /** the coroutine library (micro:bit projects always need it) */
+  coroutines?: boolean;
+  /** sprite sheet file (.jsp) for hud.sprite; kept in the project as sprites/<name>.b64 (base64) */
+  sprites?: string;
+  /** a project imported from Scratch: main.luau runs on the firmware's native Scratch runtime */
+  scratch?: boolean;
 }
 
 export function defaultGameJson(name: string, author = ""): GameMeta {
@@ -129,7 +140,10 @@ export function parseGameJson(text: string, fallbackName: string): GameMeta {
   }
   const d = defaultGameJson(fallbackName);
   const s = (x: unknown, def: string) => (typeof x === "string" && x ? x : def);
-  return { name: s(j.name, d.name), author: typeof j.author === "string" ? j.author : "", version: s(j.version, d.version), start: s(j.start, d.start), script: s(j.script, d.script) };
+  const m: GameMeta = { name: s(j.name, d.name), author: typeof j.author === "string" ? j.author : "", version: s(j.version, d.version), start: s(j.start, d.start), script: s(j.script, d.script) };
+  for (const k of ["microbit", "sensors", "coroutines", "scratch"] as const) if (j[k] === true) m[k] = true;
+  if (typeof j.sprites === "string" && /^[A-Za-z0-9_-]{1,30}\.jsp$/.test(j.sprites)) m.sprites = j.sprites;
+  return m;
 }
 
 export const STARTER_SCRIPT = `-- main.luau: runs on the device. See the API reference on the right.
@@ -161,6 +175,8 @@ export interface PackageInput {
   scenes: Array<{ name: string; scene: Scene }>;
   /** script file name (e.g. main.luau) -> source */
   scripts: Array<{ name: string; source: string }>;
+  /** other files sent as they are (the sprite sheet): device file name -> bytes */
+  data?: Array<{ name: string; bytes: Uint8Array }>;
 }
 export interface PackageFile {
   /** path relative to the game folder on the device */
@@ -196,7 +212,11 @@ export const crcHex = (bytes: Uint8Array) => crc32(bytes).toString(16).padStart(
 export function deviceGameJson(meta: GameMeta, scenes: string[], files: PackageFile[]): string {
   const crcs: Record<string, string> = {};
   for (const f of files) crcs[f.path] = crcHex(f.bytes);
-  return JSON.stringify({ name: meta.name, author: meta.author, version: 1, start: meta.start, script: meta.script, scenes: [...scenes].sort(), files: crcs }, null, 2) + "\n";
+  const j: Record<string, unknown> = { name: meta.name, author: meta.author, version: 1, start: meta.start, script: meta.script, scenes: [...scenes].sort() };
+  for (const k of ["microbit", "sensors", "coroutines", "scratch"] as const) if (meta[k]) j[k] = true;
+  if (meta.sprites) j.sprites = meta.sprites;
+  j.files = crcs;
+  return JSON.stringify(j, null, 2) + "\n";
 }
 
 /**
@@ -212,19 +232,47 @@ export async function buildPackage(
   const files: PackageFile[] = [];
   const problems: PackageProblem[] = [];
   const meta: GameMeta = { ...input.meta, name: input.meta.name || input.name };
+  // A micro:bit project: main.py becomes main.luau (the program) + microbit.luau (its game loop) before compiling.
+  let scripts = input.scripts;
+  const py = scripts.filter((s) => /\.py$/i.test(s.name));
+  if (py.length) {
+    scripts = scripts.filter((s) => !/\.py$/i.test(s.name));
+    if (!meta.microbit) problems.push({ file: py[0].name, line: 0, message: "Python runs only in a micro:bit project (game.json \"microbit\": true)" });
+    for (const s of py) {
+      if (s.name !== "main.py") {
+        problems.push({ file: s.name, line: 0, message: "A micro:bit project has one program: scripts/main.py" });
+        continue;
+      }
+      const r = convertMicrobit(s.source);
+      if (!r.ok) {
+        for (const e of r.problems) problems.push({ file: s.name, line: e.line, message: e.message });
+        continue;
+      }
+      scripts = [...scripts.filter((x) => x.name !== "main.luau" && x.name !== `${MICROBIT_MODULE}.luau`),
+        { name: "main.luau", source: r.main }, { name: `${MICROBIT_MODULE}.luau`, source: r.runtime }];
+      meta.coroutines = true;
+      meta.sensors = meta.sensors || r.sensors;
+    }
+  }
   if (!input.scenes.some((s) => s.name === meta.start)) problems.push({ file: "game.json", line: 0, message: `The start scene "${meta.start}" does not exist` });
-  const mainSrc = input.scripts.find((s) => luacName(s.name) === meta.script);
-  if (!mainSrc) problems.push({ file: "game.json", line: 0, message: `The main script "${meta.script}" has no source (add scripts/${meta.script.replace(/\.luac$/, ".luau")})` });
-  if (input.scripts.length > DEVICE_LIMITS.modules + 1) problems.push({ file: "scripts", line: 0, message: `${input.scripts.length} scripts: the device takes main plus ${DEVICE_LIMITS.modules} modules` });
+  const mainSrc = scripts.find((s) => luacName(s.name) === meta.script);
+  if (!mainSrc && !py.length) problems.push({ file: "game.json", line: 0, message: `The main script "${meta.script}" has no source (add scripts/${meta.script.replace(/\.luac$/, ".luau")})` });
+  if (scripts.length > DEVICE_LIMITS.modules + 1) problems.push({ file: "scripts", line: 0, message: `${scripts.length} scripts: the device takes main plus ${DEVICE_LIMITS.modules} modules` });
   let scriptBytes = 0;
-  for (const s of input.scripts) {
+  for (const s of scripts) {
     const r = await compile(s.source);
     if (!r.ok) {
-      for (const e of r.errors) problems.push({ file: s.name, line: e.line, message: e.message });
+      // a converted program's lines are the Python lines, so errors point into main.py
+      for (const e of r.errors) problems.push({ file: py.length && s.name === "main.luau" ? "main.py" : s.name, line: e.line, message: e.message });
       continue;
     }
     scriptBytes += r.bytecode.length;
     files.push({ path: luacName(s.name), bytes: r.bytecode });
+  }
+  if (meta.sprites) {
+    const sheet = input.data?.find((d) => d.name === meta.sprites);
+    if (sheet) files.push({ path: meta.sprites, bytes: sheet.bytes });
+    else problems.push({ file: "game.json", line: 0, message: `The sprite sheet "${meta.sprites}" is missing (sprites/${meta.sprites}.b64)` });
   }
   if (scriptBytes > DEVICE_LIMITS.scriptBytes) problems.push({ file: "scripts", line: 0, message: `Scripts compile to ${scriptBytes} bytes, the device takes ${DEVICE_LIMITS.scriptBytes}` });
   for (const sc of input.scenes) {
@@ -262,6 +310,44 @@ export async function sendPackage(fs: DeviceFs, name: string, pkg: Package, onFi
   }
   onFile?.(pkg.files.length, pkg.files.length, "");
   return total;
+}
+
+/** Files of a new micro:bit project: game.json ("microbit": true), an empty dark scene and scripts/main.py. */
+export function newMicrobitFiles(name: string): Array<[string, string]> {
+  const scene = defaultScene("main");
+  scene.env.sky = 0x101014;
+  const meta: GameMeta = { ...defaultGameJson(name), microbit: true, coroutines: true };
+  return [
+    ["game.json", JSON.stringify(meta, null, 2) + "\n"],
+    [`${SCENE_DIR}/main.json`, serializeScene(scene)],
+    [`${SCRIPT_DIR}/main.py`, MICROBIT_STARTER],
+  ];
+}
+
+export const SPRITE_DIR = "sprites";
+export function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+export function fromBase64(text: string): Uint8Array {
+  const s = atob(text.replace(/\s+/g, ""));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+/** Files of a project imported from Scratch: game.json ("scratch": true), an empty black scene, main.luau, the sprite sheet. */
+export function newScratchFiles(name: string, main: string, sheet: Uint8Array): Array<[string, string]> {
+  const scene = defaultScene("main");
+  scene.env.sky = 0x000000;
+  const meta: GameMeta = { ...defaultGameJson(name), scratch: true, sprites: "sprites.jsp" };
+  return [
+    ["game.json", JSON.stringify(meta, null, 2) + "\n"],
+    [`${SCENE_DIR}/main.json`, serializeScene(scene)],
+    [`${SCRIPT_DIR}/main.luau`, main],
+    [`${SPRITE_DIR}/sprites.jsp.b64`, toBase64(sheet) + "\n"],
+  ];
 }
 
 /** Files of a brand new game: game.json, a scene with a ground and a ball, and a starter script. */

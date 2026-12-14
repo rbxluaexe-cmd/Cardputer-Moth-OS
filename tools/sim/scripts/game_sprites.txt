@@ -1,0 +1,16 @@
+# Sprite sheet (tests/sprites/sprites.jsp): hud.sprite, mirrored, clipped at the screen edge, hud.rect; no sensors
+copygame tests/sprites
+open
+key ENTER
+wait 300
+expect game running
+expect gameprint SPRITES OK
+wait 500
+shot sprites
+gamestat
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0

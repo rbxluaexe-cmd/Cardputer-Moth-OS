@@ -32,9 +32,9 @@
 //
 // VM configuration (compile definitions in luau_sources.cmake, shared with the simulator):
 //   LUA_USE_LONGJMP=1          errors via setjmp/longjmp, no C++ exceptions
-//   LUAI_SMALLPAGESIZE=512, LUAI_LARGEPAGESIZE=1024, LUAI_MAXSMALLSIZE=128
+//   LUAI_SMALLPAGESIZE=512, LUAI_LARGEPAGESIZE=1024, LUAI_MAXSMALLSIZE=48
 //                              Luau allocates small objects from per-size-class pages; stock 16/32 KB pages cost
-//                              ~254 KB for an empty state. Objects over 128 B get their own heap block. (lmem.cpp is compiled from a generated copy with
+//                              ~254 KB for an empty state. Objects over 48 B get their own heap block. (lmem.cpp is compiled from a generated copy with
 //                              these constants as macros; see luau_sources.cmake. ref/luau is untouched.)
 //   LUAI_MAXCCALLS=20          C->Lua nesting (pcall, metamethods, sort comparators, string pattern depth);
 //                              each level costs ~0.5 KB of native stack

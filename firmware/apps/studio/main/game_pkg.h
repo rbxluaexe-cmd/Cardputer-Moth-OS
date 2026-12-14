@@ -23,7 +23,8 @@ struct GameEntry {
 };
 
 struct Package {
-    char name[48], author[32], start[40], script[48];
+    char name[48], author[32], start[40], script[48], sprites[48];
+    bool sensors, coroutines, microbit, scratch;
     int version;
     struct File {
         char name[48];

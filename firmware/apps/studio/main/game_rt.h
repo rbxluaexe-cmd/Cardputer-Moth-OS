@@ -44,6 +44,12 @@ struct Launch {
     char scene[48] = "";       // "<start>.j3d"
     char script[48] = "";      // "main.luac"
     char save_path[112] = "";  // save.set/get file
+    char sprites[48] = "";     // optional sprite sheet (game.json "sprites", .jsp), loaded into the arena
+    bool imu = false;          // game.json "sensors": true -> motion sensor on while the game runs
+    bool coroutines = false;   // game.json "coroutines": true -> the coroutine library (converted Scratch / micro:bit
+                               // programs run each script as a coroutine; about 1 KB more for the VM)
+    bool microbit = false;     // game.json "microbit": true -> the native `mb` library (game_mb.cpp)
+    bool scratch = false;      // game.json "scratch": true -> the native `scratch` library (game_scratch.cpp)
     const uint8_t *scene_mem = nullptr;
     size_t scene_len = 0;
     const uint8_t *script_mem = nullptr;
@@ -154,11 +160,24 @@ public:
     struct HudItem {
         int16_t x, y, w, h;
         uint16_t color, back;
-        uint8_t kind, font;   // kind 0 text, 1 bar
-        uint16_t str;         // text: offset in hud_chars_
+        uint8_t kind, font;   // kind 0 text, 1 bar, 2 sprite (font = flip flags)
+        uint16_t str;         // text: offset in hud_chars_; sprite: its index
         float frac;
     };
-    static constexpr int kHudItems = 40, kHudChars = 640;
+    static constexpr int kHudItems = 64, kHudChars = 640;
+    // Sprite sheet (.jsp): "JSP1", u16 count, u16 0, then count x {u16 w, u16 h, u32 offset}, pixels RGB565
+    // big-endian (the panel's order) at `offset`; 0xF81F (magenta) is transparent. Lives in the arena.
+    struct Sprite {
+        uint16_t w, h;
+        uint32_t off;
+    };
+    static constexpr int kMaxSprites = 128;
+    static constexpr size_t kMaxSpriteBytes = 40 * 1024;
+    const uint8_t *spr_data_ = nullptr;   // whole file (header included)
+    size_t spr_len_ = 0;
+    int nspr_ = 0;
+    const Sprite *sprite(int i) const;
+    bool imu_on_ = false;
     static constexpr int kSaveMax = 16;
     struct SaveEntry {
         char key[24];
@@ -207,6 +226,7 @@ public:
 
 private:
     void draw_overlays(uint16_t *rows, int y0, int y1);
+    bool load_sprites(const Launch &l, Arena &arena, char *why, size_t cap);
     void draw_pause(jx::Canvas &c, int yoff);
     void pause_key(const jx::KeyEvent &e);
     void account(uint32_t us_frame);
@@ -232,6 +252,9 @@ extern Runtime *g_rt;
 
 // Luau bindings (game_bind.cpp): registered through jx::luau::Config::open_extra.
 void bind_open(lua_State *L, void *rt);
+void mb_open(lua_State *L);   // game_mb.cpp
+void scratch_open(lua_State *L);   // game_scratch.cpp
+void hud_push_text(int x, int y, const char *s, size_t len, uint16_t rgb565, int size);   // a hud.text item
 extern bool g_bind_loading;   // set around luau_load(): object/camera fields read as nil (see mt_index)
 
 // CRC-32 (zlib) of a file; false if it cannot be read. (game_pkg.cpp)

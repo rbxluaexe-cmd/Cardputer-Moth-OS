@@ -3,6 +3,7 @@ import { clear, h } from "../lib/dom.ts";
 import { confirmDialog, promptDialog } from "../lib/ui.ts";
 import type { DeviceApi } from "../types.ts";
 import { checkFileStem } from "./project.ts";
+import { convertMicrobit } from "../convert/microbit.ts";
 
 export interface ScriptPaneHost {
   api: DeviceApi;
@@ -10,6 +11,8 @@ export interface ScriptPaneHost {
   /** a script's text changed or a file was added/removed (persist it) */
   changed(file: string): void;
   removed(file: string): void;
+  /** the reference shown on the right (default: the game API) */
+  docs?: "game" | "microbit" | "scratch";
 }
 
 export interface ScriptPane {
@@ -28,7 +31,7 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
   const editorHost = h("div", { class: "g-editor" });
   const status = h("div", { class: "g-compile" });
   const problems = h("div", { class: "g-problems" });
-  const docs = h("aside", { class: "g-docs-wrap" }, h("h3", null, "API reference"), renderDocs());
+  const docs = h("aside", { class: "g-docs-wrap" }, h("h3", null, host.docs === "microbit" ? "micro:bit on Moth OS" : host.docs === "scratch" ? "Scratch on Moth OS" : "API reference"), renderDocs(host.docs));
   const empty = h("div", { class: "g-empty muted" }, "No script open. Add one with New script.");
   const centre = h("div", { class: "g-centre" }, empty, editorHost, status, problems);
   const el = h("div", { class: "g-scripts" }, h("div", { class: "g-side" }, h("h3", null, "Scripts"), list), centre, docs);
@@ -60,6 +63,7 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
     editorHost.classList.toggle("hidden", !file);
     empty.classList.toggle("hidden", !!file);
     if (file) {
+      editor.setLanguage(file.endsWith(".py") ? "python" : "luau");
       editor.setText(host.scripts.get(file) ?? "");
       void compileNow();
     } else {
@@ -102,8 +106,20 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
     const mine = ++seq;
     const file = current;
     let r;
+    let what = "";
     try {
-      r = await host.api.compileLuau(host.scripts.get(file) ?? "");
+      let source = host.scripts.get(file) ?? "";
+      if (file.endsWith(".py")) {
+        // a micro:bit program: convert it the way Send to device does, then compile the Luau (same line numbers)
+        const c = convertMicrobit(source);
+        if (!c.ok) {
+          r = { ok: false, bytecode: new Uint8Array(), errors: c.problems };
+        } else {
+          source = c.main;
+          what = " (converted from Python)";
+        }
+      }
+      r ??= await host.api.compileLuau(source);
     } catch (e) {
       if (mine === seq) status.textContent = `Could not run the compiler: ${(e as { message?: string })?.message ?? String(e)}`;
       return;
@@ -112,7 +128,7 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
     clear(problems);
     status.className = `g-compile ${r.ok ? "ok" : "bad"}`;
     if (r.ok) {
-      status.textContent = `Compiles: ${r.bytecode.length} bytes of bytecode (version ${r.bytecode[0]}).`;
+      status.textContent = `Compiles${what}: ${r.bytecode.length} bytes of bytecode (version ${r.bytecode[0]}).`;
       editor.setIssues([]);
     } else {
       status.textContent = `${r.errors.length} error${r.errors.length === 1 ? "" : "s"}`;
@@ -125,7 +141,8 @@ export async function createScriptPane(host: ScriptPaneHost): Promise<ScriptPane
     }
   }
 
-  open([...host.scripts.keys()].sort().includes("main.luau") ? "main.luau" : ([...host.scripts.keys()].sort()[0] ?? null));
+  const names = [...host.scripts.keys()].sort();
+  open(names.includes("main.py") ? "main.py" : names.includes("main.luau") ? "main.luau" : (names[0] ?? null));
 
   return {
     el,

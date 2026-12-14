@@ -1,0 +1,18 @@
+# display, images, music, random, sensors (tools/demo_games/tests/mbio/main.py checks itself, prints "MB IO OK")
+# free heap of Moth OS Lite at a game's start (measured on the device): the smaller edition
+heap 80212
+copygame tests/mbio
+open
+key ENTER
+wait 300
+expect game running
+wait 4000
+expect gameprint MB IO OK
+shot mbio
+gamestat
+key ESC
+key DOWN x2
+key ENTER
+wait 200
+expect game ended
+expect luau0

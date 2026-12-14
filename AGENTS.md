@@ -83,17 +83,17 @@ powershell -ExecutionPolicy Bypass -File tools\fw.ps1 flash menu school studio
 `tools/linkcp.py` copies files to the card.
 
 ## Status (2026-12-13)
-Phases 1-6 run on the device: dual boot, school apps, file transfer, media player, lab tools, and the 3D engine
-with Luau games.
+All 7 phases run on the device: dual boot, school apps, file transfer, media player, lab tools, the 3D engine
+with Luau games, and phase 7 (micro:bit MicroPython and simple Scratch projects converted by Moth Link, with
+native runtimes in `game_mb.cpp` / `game_scratch.cpp`: Luau versions of them did not fit in memory).
 
 Open work, most useful first:
-1. Build the Moth Link 0.3.0 installers; click **Send to device** in the real app (only its packaging code was
-   tested on hardware, with `tools/games/e2e_package.ts`).
-2. Phase 7: simple Scratch projects converted by the PC app, and micro:bit-style MicroPython programs with a
-   simulated 5x5 LED screen. Check memory first and be honest about the result.
-3. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
-4. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
+1. Publish the 0.3.0 installers as a GitHub release once the owner says so (Windows NSIS built and its Send to device
+   clicked in the real window; the AppImage built in WSL and stays running on a virtual display, untested on a desktop).
+2. Microphone: readings drift between runs; the Sound meter is hidden until it can be trusted.
+3. USB drive mode: hidden. **Read the docs/dev/PROGRESS.md notes before touching it**: a wrong exit leaves the USB port
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
+4. Phase 7 limits worth lifting: Scratch clones, sprite size changes and rotation; bigger programs (memory).
 5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
 
 ## Traps

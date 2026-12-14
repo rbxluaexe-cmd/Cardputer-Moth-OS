@@ -9,6 +9,9 @@ function stat(label: string, value: string, sub = "") {
   return h("div", { class: "stat" }, h("div", { class: "stat-label" }, label), h("div", { class: "stat-value" }, value), sub ? h("div", { class: "stat-sub" }, sub) : null);
 }
 
+/** Off until USB drive mode works on the device (it is hidden there too). */
+const DRIVE_MODE_READY = false;
+
 export function mountDevice(el: HTMLElement, ctx: AppCtx): () => void {
   const info = h("div", { class: "stats" });
   const shotBox = h("div", { class: "shot-box" }, h("div", { class: "muted" }, "No screenshot yet."));
@@ -100,7 +103,9 @@ export function mountDevice(el: HTMLElement, ctx: AppCtx): () => void {
     h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, "Device"), btn(ICON.refresh, "Refresh", reload)), info),
     h("div", { class: "cols" },
       h("section", { class: "card" }, h("h2", null, "Clock"), h("p", { class: "muted" }, "Sends this PC's time and time zone to the device in one go."), h("div", { class: "row" }, setTime), timeNote),
-      h("section", { class: "card" }, h("h2", null, "USB drive"), h("p", { class: "muted" }, "Large files are much faster as a plain USB drive than over this link."), h("div", { class: "row" }, drive)),
+      // USB drive mode is hidden on the device until its exit is fixed (a wrong exit can leave the USB port dead until
+      // the device is switched off and on: docs/dev/PROGRESS.md), so the app does not offer it either.
+      ...(DRIVE_MODE_READY ? [h("section", { class: "card" }, h("h2", null, "USB drive"), h("p", { class: "muted" }, "Large files are much faster as a plain USB drive than over this link."), h("div", { class: "row" }, drive))] : []),
     ),
     h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, "Screen"), h("div", { class: "row" }, takeShot, saveBtn)), shotBox),
   );

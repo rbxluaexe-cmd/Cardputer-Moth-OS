@@ -12,6 +12,9 @@ namespace studio::game {
 size_t port_heap_free();                     // free system heap (internal RAM) now
 size_t port_heap_largest();                  // largest free block
 void port_print(const char *s, size_t n);    // print() of a script
+bool port_imu_start();                       // motion sensor for sensor.* (games that ask for it in game.json)
+void port_imu_stop();
+bool port_imu_read(float a[3], float *temp_c);   // acceleration in g (x right, y up the screen, z out of it)
 int port_battery_percent();                  // 0..100 (the pause menu shows the clock and battery: the spec wants them
                                              // on every screen, and the status bar is hidden during a game)
 

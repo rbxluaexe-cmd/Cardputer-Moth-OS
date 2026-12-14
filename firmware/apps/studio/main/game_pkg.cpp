@@ -175,6 +175,14 @@ bool parse_game_json(const char *text, size_t n, Package &p, char *why, size_t c
             else if (!strcmp(key, "author")) j.str(p.author, sizeof p.author);
             else if (!strcmp(key, "start")) j.str(p.start, sizeof p.start);
             else if (!strcmp(key, "script")) j.str(p.script, sizeof p.script);
+            else if (!strcmp(key, "sprites")) j.str(p.sprites, sizeof p.sprites);
+            else if (!strcmp(key, "sensors") || !strcmp(key, "coroutines") || !strcmp(key, "microbit") ||
+                     !strcmp(key, "scratch")) {
+                j.ws();
+                bool on = j.e - j.p >= 4 && !strncmp(j.p, "true", 4);
+                (key[1] == 'e' ? p.sensors : key[1] == 'c' ? p.scratch : key[0] == 'c' ? p.coroutines : p.microbit) = on;
+                j.skip();
+            }
             else if (!strcmp(key, "version")) {
                 double v = 0;
                 j.number(&v);
@@ -208,6 +216,7 @@ bool parse_game_json(const char *text, size_t n, Package &p, char *why, size_t c
     if (!p.start[0]) return snprintf(why, cap, "game.json has no start scene"), false;
     if (!p.script[0]) snprintf(p.script, sizeof p.script, "main.luac");
     if (!safe_name(p.script) || !safe_name(p.start)) return snprintf(why, cap, "game.json: bad file name"), false;
+    if (p.sprites[0] && !safe_name(p.sprites)) return snprintf(why, cap, "game.json: bad file name"), false;
     return true;
 }
 
@@ -295,6 +304,12 @@ bool make_launch(const char *folder, Launch &l, char *why, size_t cap)
             have_scene |= !strcmp(p->files[i].name, scene);
             have_script |= !strcmp(p->files[i].name, p->script);
         }
+        bool have_sprites = !p->sprites[0];
+        for (int i = 0; i < p->nfiles; ++i) have_sprites |= !strcmp(p->files[i].name, p->sprites);
+        if (!have_sprites) {
+            snprintf(why, cap, "game.json does not list %s", p->sprites);
+            break;
+        }
         if (!have_scene || !have_script) {
             snprintf(why, cap, "game.json does not list %s", !have_scene ? scene : p->script);
             break;
@@ -317,6 +332,11 @@ bool make_launch(const char *folder, Launch &l, char *why, size_t cap)
         snprintf(l.scene, sizeof l.scene, "%s", scene);
         snprintf(l.script, sizeof l.script, "%s", p->script);
         snprintf(l.save_path, sizeof l.save_path, "%s/%s/save.dat", kGamesDir, folder);
+        snprintf(l.sprites, sizeof l.sprites, "%s", p->sprites);
+        l.imu = p->sensors;
+        l.coroutines = p->coroutines;
+        l.microbit = p->microbit;
+        l.scratch = p->scratch;
         ok = true;
     } while (false);
     free(buf);

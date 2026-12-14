@@ -1,0 +1,14 @@
+{
+  "name": "Test sprites",
+  "author": "sim",
+  "version": 1,
+  "start": "level",
+  "script": "main.luac",
+  "scenes": ["level"],
+  "sprites": "sprites.jsp",
+  "files": {
+    "main.luac": "a97b3407",
+    "level.j3d": "619b239c",
+    "sprites.jsp": "1d8ae537"
+  }
+}

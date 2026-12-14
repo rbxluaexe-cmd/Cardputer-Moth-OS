@@ -2,13 +2,16 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { StreamLanguage, bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { lua } from "@codemirror/legacy-modes/mode/lua";
+import { python } from "@codemirror/legacy-modes/mode/python";
 import { lintGutter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 
 export interface ScriptEditor {
   getText(): string;
   setText(text: string): void;
+  /** highlighting: Luau (default) or Python (micro:bit programs) */
+  setLanguage(lang: "luau" | "python"): void;
   setIssues(issues: Array<{ line: number; message: string }>): void;
   goToLine(line: number): void;
   focus(): void;
@@ -17,6 +20,9 @@ export interface ScriptEditor {
 
 export function createScriptEditor(host: HTMLElement, initial: string, onChange: (text: string) => void): ScriptEditor {
   let silent = false;
+  const language = new Compartment();
+  const luau = StreamLanguage.define(lua);
+  const py = StreamLanguage.define(python);
   const view = new EditorView({
     parent: host,
     state: EditorState.create({
@@ -30,7 +36,7 @@ export function createScriptEditor(host: HTMLElement, initial: string, onChange:
         bracketMatching(),
         highlightActiveLine(),
         syntaxHighlighting(defaultHighlightStyle),
-        StreamLanguage.define(lua),
+        language.of(luau),
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         EditorView.updateListener.of((u) => {
           if (u.docChanged && !silent) onChange(u.state.doc.toString());
@@ -45,6 +51,9 @@ export function createScriptEditor(host: HTMLElement, initial: string, onChange:
       silent = true;
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: 0 } });
       silent = false;
+    },
+    setLanguage(lang) {
+      view.dispatch({ effects: language.reconfigure(lang === "python" ? py : luau) });
     },
     setIssues(issues) {
       const doc = view.state.doc;
