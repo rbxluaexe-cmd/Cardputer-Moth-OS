@@ -87,6 +87,20 @@ internal settings, so it shows from the first frame even before the card is read
 
 Alarms and timers still breathe the LED while they ring. The light is off in deep sleep.
 
+"On USB" means a computer (a USB host) is connected: the board has no charge-status pin, so a phone charger or a
+power bank is not seen, and "charging" is a guess from the battery voltage (below 4.15 V).
+
+On the device, Settings > Customize > Status light shows each colour as a chip and lights the LED in the colour of
+the highlighted row. ENTER opens the colour editor: preset chips, or R, G and B from 0 to 255 (Left/Right, hold to
+go faster, or type the number). Every change shows on the LED at once; ESC puts the old colour back.
+
+## Charging screen
+
+When a computer is plugged in while the home screen shows, a charging screen opens: the battery level, a glowing
+bolt while charging, "Charged" when full. Any key closes it, and it closes by itself when USB is unplugged. Switch it
+off in Settings > Customize > Charging screen. The percentage comes from the battery voltage, which reads a little
+high while charging. Console: `charge` opens it.
+
 ## Boot screen
 
 `logo` shows the Moth logo with its wings opening and a progress line while the system starts (about 1.3 s; any

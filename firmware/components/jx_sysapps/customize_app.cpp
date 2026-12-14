@@ -147,16 +147,20 @@ private:
 // ------------------------------------------------ Customize
 class Customize : public ListScreen {
 public:
-    Customize() : ListScreen("Customize", 8)
+    Customize() : ListScreen("Customize", 9)
     {
         i_boot_ = add_value("Boot screen", "", IconId::Power);
         i_theme_ = add_value("Theme", "", IconId::Edit);
         i_led_ = add_submenu("Status light", IconId::Sun);
+        i_chgscr_ = add_toggle("Charging screen", settings::get_i("chg_scr", 1) != 0, IconId::Battery);
         i_apply_ = add("Apply moth.conf", ItemKind::Action, IconId::Check);
         i_export_ = add("Save settings to card", ItemKind::Action, IconId::Sdcard);
         refresh();
         set_callbacks(
-            this, [](void *ctx, int i) { ((Customize *)ctx)->select(i); }, nullptr,
+            this, [](void *ctx, int i) { ((Customize *)ctx)->select(i); },
+            [](void *ctx, int i, bool on) {
+                if (i == ((Customize *)ctx)->i_chgscr_) settings::set_i("chg_scr", on);  // shown when USB is plugged in
+            },
             [](void *ctx, int i, int dir) { ((Customize *)ctx)->adjust(i, dir); });
     }
     void enter() override { refresh(); }
@@ -209,7 +213,7 @@ private:
         else snprintf(v, sizeof v, "Built-in");
         set_value(i_theme_, v);
     }
-    int i_boot_, i_theme_, i_led_, i_apply_, i_export_;
+    int i_boot_, i_theme_, i_led_, i_chgscr_, i_apply_, i_export_;
 };
 
 }  // namespace

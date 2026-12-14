@@ -172,6 +172,12 @@ void toast(const char *msg, uint16_t ms)
     s_dirty = true;
 }
 
+uint32_t wake_in_ms()
+{
+    Screen *t = top();
+    return t ? t->wake_in_ms() : 0;
+}
+
 bool needs_frame()
 {
     if (s_dirty || s_tr != Transition::None) return true;

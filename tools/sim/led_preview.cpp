@@ -1,10 +1,12 @@
-// Status light colour editor: renders it to PNG and checks the editor's key handling.
+// Status light colour editor and charging screen: renders them to PNG and checks the editor's key handling.
 //   led_preview [out_dir]     (default tools/sim/out) -> led_*.png, 3x scaled; exit code 1 if a check fails.
-// The same drawing code as the device: jx_ui ColourPickerScreen and ListScreen swatches.
+// The same drawing code as the device: jx_ui ColourPickerScreen and ListScreen swatches,
+// jx_shell/charge_art.cpp for the charging screen.
 #include <stdio.h>
 #include <string.h>
 #include <string>
 #include <vector>
+#include "jx_charge.h"
 #include "jx_themes.h"
 #include "jx_widgets.h"
 #include "png.h"
@@ -192,6 +194,21 @@ int main(int argc, char **argv)
     pop_to_root();
     run(600);
     CHECK(g_cancel == 1 && g_led == 0x2050FF, "G0 home restores the colour (%06X, %d)", (unsigned)g_led, g_cancel);
+
+    // ---- charging screen frames ----
+    const ui::Theme &th = theme_moth;
+    for (int i = 0; i < 5; i++) {
+        shell::draw_charge_screen(g_cv, Rect{0, 0, 240, 135}, th, 42, true, true, 300u * i, true);
+        char n[40];
+        snprintf(n, sizeof n, "led-charge-%d.png", i);
+        save(n);
+    }
+    shell::draw_charge_screen(g_cv, Rect{0, 0, 240, 135}, th, 100, false, true, 0, true);
+    save("led-charge-full.png");
+    shell::draw_charge_screen(g_cv, Rect{0, 0, 240, 135}, th, 12, true, true, 700, true);
+    save("led-charge-low.png");
+    shell::draw_charge_screen(g_cv, Rect{0, 0, 240, 135}, th, 76, true, true, 0, false);
+    save("led-charge-dimmed.png");
 
     printf(g_fail ? "%d check(s) FAILED\n" : "all checks passed\n", g_fail);
     return g_fail ? 1 : 0;

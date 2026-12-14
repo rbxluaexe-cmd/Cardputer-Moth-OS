@@ -32,6 +32,28 @@ static uint32_t s_frame_us_max, s_frame_us_sum, s_avg_last, s_max_last, s_draw_s
 jx_app_t self() { return s_self; }
 uint32_t boot_ms() { return s_boot_ms; }
 
+// The charging screen opens by itself when a USB host is plugged in (after 10 s without one: a glitch of the
+// link must not pop it up), on the home screen only (never over an app, a dialog or a ringing alarm).
+// Setting chg_scr: 1 = on (default), 0 = off.
+static void charge_screen_check(bool usb)
+{
+    static bool known, last;
+    static uint32_t off_since;
+    uint32_t now = hal::millis();
+    if (!known) {
+        known = true;
+        last = usb;
+        off_since = now;
+        return;
+    }
+    if (usb == last) return;
+    last = usb;
+    if (!usb) { off_since = now; return; }
+    if (now - off_since < 10000 || s_ringing || ui::depth() != 1 || !settings::get_i("chg_scr", 1)) return;
+    power::activity();  // wake the screen to show it
+    ui::push(make_charge_screen(true), ui::Transition::Fade);
+}
+
 static void update_status()
 {
     ui::Status st = {};
@@ -47,6 +69,7 @@ static void update_status()
     st.timer = timer::state() == timer::State::Running;
     st.sd = hal::sd_state() == hal::SdState::Mounted;
     led::set_power(b.usb, b.charging, b.percent);
+    charge_screen_check(b.usb);
     st.time_valid = clock::valid();
     ui::set_status(st);
 }
@@ -145,6 +168,14 @@ static void cmd_bench(int, char **)
 }
 
 // panic: deliberate crash, to test that a crashed system restarts into the boot menu with a notice
+// charge: open the charging screen (to look at it on the device)
+static volatile bool s_open_charge;
+static void cmd_charge(int, char **)
+{
+    s_open_charge = true;
+    console::reply("ok");
+}
+
 static void cmd_panic(int, char **)
 {
     console::reply("ok crashing on purpose");
@@ -274,6 +305,7 @@ void run(const Config &cfg)
     console::add("usb", "PC link: drops of the USB connection (idle-policy diagnostics)", cmd_usb);
     console::add("prof", "time bg / screen / status bar drawing", cmd_prof);
     console::add("bench", "renderer primitive costs", cmd_bench);
+    console::add("charge", "show the charging screen", cmd_charge);
     console::add("panic", "crash on purpose (tests crash recovery)", cmd_panic);
     s_canvas = &canvas;
     xTaskCreatePinnedToCore(late_init_task, "late", 4096, nullptr, 3, nullptr, 0);
@@ -287,7 +319,11 @@ void run(const Config &cfg)
         uint32_t t = hal::millis();
         uint32_t wait_ms;
         if (ui::needs_frame()) wait_ms = (t - last) >= 16 ? 0 : 16 - (t - last);
-        else wait_ms = 1000 - (t % 1000);
+        else {
+            wait_ms = 1000 - (t % 1000);
+            uint32_t w = ui::wake_in_ms();  // a slow animation (the charging screen) wants a frame sooner
+            if (w && w < wait_ms) wait_ms = w;
+        }
         // Take every key that is waiting and draw one frame after them: drawing a frame per key capped input at
         // ~15 presses/s, so fast typing or a slow frame (a flash save) overflowed the queue and lost keys.
         KeyEvent e;
@@ -330,6 +366,11 @@ void run(const Config &cfg)
             ui::set_theme(user_theme_resolve(s_base_theme));
             canvas.markAllDirty();
             ui::request_redraw();
+        }
+        if (s_open_charge) {
+            s_open_charge = false;
+            power::activity();
+            if (!s_ringing) ui::push(make_charge_screen(false), ui::Transition::Fade);
         }
         if (s_conf_note_ready) {
             s_conf_note_ready = false;
