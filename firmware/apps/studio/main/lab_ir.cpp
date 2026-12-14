@@ -1,4 +1,5 @@
 // STUDIO Lab: IR remote (send only). Nothing is ever sent without a key press. ir_release() on leave.
+// The full remote (every brand, Find my TV, card files) is the Remote app; this stays the raw protocol playground.
 #include <stdlib.h>
 #include <string.h>
 #include "jx_core.h"
@@ -19,7 +20,7 @@ const Preset kPresets[] = {
     {"LG TV", IrProto::NEC, 0x04, {0x08, 0x02, 0x03, 0x09, 0x00, 0x01}},
     {"Sony TV", IrProto::Sony12, 1, {21, 18, 19, 20, 16, 17}},
 };
-constexpr int kPresetN = 3, kCustom = 3, kProtoN = 6;
+constexpr int kPresetN = 3, kCustom = 3, kProtoN = (int)IrProto::Count;
 const char *const kBtn[6] = {"Power", "Vol +", "Vol -", "Mute", "Ch +", "Ch -"};
 const uint8_t kCell[6] = {0, 1, 4, 3, 2, 5};  // grid cell (row-major, 3 columns) -> button
 
@@ -32,10 +33,27 @@ uint32_t max_addr(IrProto p)
         case IrProto::Sony12: return 0x1F;
         case IrProto::Sony15: return 0xFF;
         case IrProto::Sony20: return 0x1FFF;
-        default: return 0x1F;
+        case IrProto::NECext: return 0xFFFF;
+        case IrProto::NEC42: return 0x1FFF;
+        case IrProto::NEC42ext: return 0x3FFFFFF;
+        case IrProto::RC6: return 0xFF;
+        case IrProto::Kaseikyo: return 0x3FFFFFF;
+        case IrProto::RCA: return 0xF;
+        case IrProto::Pioneer: return 0xFF;
+        default: return 0x1F;  // RC5, RC5X
     }
 }
-uint32_t max_cmd(IrProto p) { return p == IrProto::RC5 ? 0x7F : p == IrProto::NEC || p == IrProto::Samsung ? 0xFF : 0x7F; }
+uint32_t max_cmd(IrProto p)
+{
+    switch (p) {
+        case IrProto::NEC: case IrProto::Samsung: case IrProto::NEC42: case IrProto::RC6: case IrProto::RCA:
+        case IrProto::Pioneer: return 0xFF;
+        case IrProto::NECext: case IrProto::NEC42ext: return 0xFFFF;
+        case IrProto::Kaseikyo: return 0x3FF;
+        case IrProto::RC5X: return 0x3F;
+        default: return 0x7F;  // RC5 (with the field bit), Sony
+    }
+}
 
 class IrScreen : public Exp {
 public:
@@ -183,13 +201,13 @@ private:
         char init[16];
         snprintf(init, sizeof init, "0x%X", (unsigned)(field == 1 ? caddr_ : ccmd_));
         edit_field_ = field;
-        push(new TextInputScreen(field == 1 ? "Address (0x.. hex or decimal)" : "Command (0x.. hex or decimal)", init, 8,
+        push(new TextInputScreen(field == 1 ? "Address (0x.. hex or decimal)" : "Command (0x.. hex or decimal)", init, 10,
                                  [](void *ctx, const char *t) {
                                      IrScreen *s = (IrScreen *)ctx;
                                      char *end = nullptr;
                                      const bool hex = t[0] == '0' && (t[1] == 'x' || t[1] == 'X');
                                      unsigned long v = strtoul(t, &end, hex ? 16 : 10);
-                                     if (end == t || *end || v > 0xFFFFFF) { toast("Not a number"); return; }
+                                     if (end == t || *end || v > 0x3FFFFFF) { toast("Not a number"); return; }
                                      (s->edit_field_ == 1 ? s->caddr_ : s->ccmd_) = (uint32_t)v;
                                      s->save();
                                      s->msg_[0] = 0;

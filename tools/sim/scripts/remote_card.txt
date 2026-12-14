@@ -1,0 +1,45 @@
+# From microSD: folders first, .ir files only, a raw button, a broken file, no card handled elsewhere
+face studio
+mktext /sd/janus/remotes/Living_room_TV.ir | Filetype: IR signals file\nVersion: 1\n#\nname: Power\ntype: parsed\nprotocol: RC6\naddress: 00 00 00 00\ncommand: 0C 00 00 00\n#\nname: Vol_up\ntype: raw\nfrequency: 38000\nduty_cycle: 0.330000\ndata: 9024 4512 579 552 579 1683 579\n#\nname: Cool_hi\ntype: parsed\nprotocol: NECext\naddress: 00 7F 00 00\ncommand: 15 EA 00 00\n
+mktext /sd/janus/remotes/broken.ir | hello\n
+mktext /sd/janus/remotes/notes.txt | not a remote\n
+mkdir /sd/janus/remotes/Projectors
+mktext /sd/janus/remotes/Projectors/Epson.ir | Filetype: IR signals file\nVersion: 1\n#\nname: Power\ntype: parsed\nprotocol: NECext\naddress: 83 55 00 00\ncommand: 90 6F 00 00\n
+open
+key DOWN x5
+key ENTER
+shot card
+# folder first, then the .ir files A-Z (notes.txt hidden): Projectors/, broken.ir, Living_room_TV.ir
+key DOWN x2
+key ENTER
+shot card_pad
+key ENTER
+expect lab ir RC6 0 0x0C
+expect lab carrier 36000
+type =
+expect lab irraw 1
+key TAB
+key TAB
+key TAB
+key DOWN
+key RIGHT
+shot card_all
+key ESC
+key UP
+key ENTER
+shot card_broken
+key UP
+key ENTER
+shot card_folder
+key ENTER
+key ENTER
+expect lab ir NECext 0x5583 0x6F90
+key ESC
+key ESC
+key ESC
+key ESC
+key ESC
+expect file /sd/janus/remotes/broken.ir 1
+key ESC
+key ESC
+expect lab idle

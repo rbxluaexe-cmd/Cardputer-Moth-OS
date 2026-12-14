@@ -1,4 +1,6 @@
 // IR transmitter on GPIO 44 (RMT TX + carrier). Send only: the Cardputer ADV has no IR receiver.
+// The frames themselves come from ir_encode.cpp (platform-free); this file only drives the RMT peripheral.
+#include <stdlib.h>
 #include <string.h>
 #include "jx_lab.h"
 #include "jx_hal.h"
@@ -15,27 +17,7 @@ const char *TAG = "lab.ir";
 rmt_channel_handle_t s_ch;
 rmt_encoder_handle_t s_copy;
 uint32_t s_carrier;
-bool s_rc5_toggle;
-
-// A pulse train: alternating mark/space, starting with a mark, durations in us.
-struct Train {
-    uint16_t us[160];
-    size_t n = 0;
-    bool mark_next = true;
-    void add(bool mark, uint32_t d)
-    {
-        if (!d) return;
-        if (n && mark != mark_next) {  // same level as the previous entry: merge
-            us[n - 1] = (uint16_t)(us[n - 1] + d);
-            return;
-        }
-        if (n == 0 && !mark) return;  // a train never starts with a space
-        if (n < sizeof us / sizeof us[0]) us[n++] = (uint16_t)d;
-        mark_next = !mark;
-    }
-    void m(uint32_t d) { add(true, d); }
-    void s(uint32_t d) { add(false, d); }
-};
+bool s_toggle;  // RC5 / RC6 toggle bit: flips on every new press
 
 esp_err_t ensure(uint32_t carrier)
 {
@@ -68,125 +50,110 @@ esp_err_t ensure(uint32_t carrier)
     return ESP_OK;
 }
 
+// Timings -> RMT symbols (1 us ticks). An RMT duration holds 15 bits, so long pauses are split. The copy encoder
+// streams any length through the 64-symbol channel memory (ping-pong), so a whole raw recording goes in one call.
 esp_err_t send_train(const uint16_t *us, size_t n, uint32_t carrier)
 {
     if (!n) return ESP_ERR_INVALID_ARG;
     esp_err_t e = ensure(carrier);
     if (e != ESP_OK) return e;
-    rmt_symbol_word_t sym[81];
+    const size_t cap = n + 8;
+    rmt_symbol_word_t *sym = (rmt_symbol_word_t *)malloc(cap * sizeof(rmt_symbol_word_t));
+    if (!sym) return ESP_ERR_NO_MEM;
     size_t ns = 0;
-    for (size_t i = 0; i < n && ns < 81; i += 2) {
-        rmt_symbol_word_t w = {};
-        w.level0 = 1;
-        w.duration0 = us[i] > 32767 ? 32767 : us[i];
-        w.level1 = 0;
-        w.duration1 = (i + 1 < n) ? (us[i + 1] > 32767 ? 32767 : us[i + 1]) : 100;  // trailing space: LED off
-        sym[ns++] = w;
-    }
+    bool half = false;  // level0 of sym[ns] filled, level1 still free
+    auto put = [&](bool level, uint32_t d) {
+        while (d) {
+            uint32_t part = d > 32767 ? 32767 : d;
+            d -= part;
+            if (!half) {
+                if (ns >= cap) return;
+                sym[ns] = {};
+                sym[ns].level0 = level;
+                sym[ns].duration0 = part;
+                half = true;
+            } else {
+                sym[ns].level1 = level;
+                sym[ns].duration1 = part;
+                ns++;
+                half = false;
+            }
+        }
+    };
+    for (size_t i = 0; i < n; i++) put((i & 1) == 0, us[i]);
+    if (half) put(false, 100);  // ends on a mark: LED off afterwards
+    if (ns >= cap) { free(sym); return ESP_ERR_INVALID_SIZE; }
+    sym[ns] = {};  // end marker
     rmt_transmit_config_t tc = {};
-    e = rmt_transmit(s_ch, s_copy, sym, ns * sizeof sym[0], &tc);
-    if (e != ESP_OK) return e;
-    return rmt_tx_wait_all_done(s_ch, 500);
+    e = rmt_transmit(s_ch, s_copy, sym, (ns + 1) * sizeof sym[0], &tc);
+    if (e == ESP_OK) e = rmt_tx_wait_all_done(s_ch, 1000);
+    free(sym);
+    return e;
 }
 
-void bits_lsb(Train &t, uint32_t v, int nbits, uint32_t mark, uint32_t zero_space, uint32_t one_space)
+uint32_t train_us(const uint16_t *us, size_t n)
 {
-    for (int i = 0; i < nbits; i++) {
-        t.m(mark);
-        t.s((v >> i) & 1 ? one_space : zero_space);
+    uint32_t t = 0;
+    for (size_t i = 0; i < n; i++) t += us[i];
+    return t;
+}
+
+void wait_us(uint32_t us)
+{
+    if (us >= 1000) vTaskDelay(pdMS_TO_TICKS((us + 999) / 1000));
+}
+
+esp_err_t send_coded(IrProto p, uint32_t addr, uint32_t cmd, int repeats, bool new_press)
+{
+    if (repeats < 0) repeats = 0;
+    if (repeats > 20) repeats = 20;
+    if (new_press) s_toggle = !s_toggle;
+    uint16_t t[200];
+    IrFrameInfo fi;
+    size_t n = ir_encode(p, addr, cmd, s_toggle, t, sizeof t / sizeof t[0], &fi);
+    if (!n) return ESP_ERR_INVALID_ARG;
+    const uint32_t len = train_us(t, n);
+    const uint32_t gap = fi.period_us > len ? fi.period_us - len : (fi.gap_us ? fi.gap_us : 20000);
+    int frames = 1 + repeats;
+    if (frames < fi.min_frames) frames = fi.min_frames;
+    esp_err_t e = send_train(t, n, fi.carrier_hz);
+    for (int f = 1; f < frames && e == ESP_OK; f++) {
+        wait_us(gap);
+        if (fi.nec_repeat) {  // held NEC button: the short repeat burst every 110 ms
+            static const uint16_t rep[] = {9000, 2250, 560};
+            e = send_train(rep, 3, fi.carrier_hz);
+        } else {
+            e = send_train(t, n, fi.carrier_hz);
+        }
     }
+    if (e != ESP_OK) ESP_LOGW(TAG, "send %s failed: %s", ir_proto_name(p), esp_err_to_name(e));
+    return e;
 }
 
 }  // namespace
 
-const char *ir_proto_name(IrProto p)
-{
-    switch (p) {
-        case IrProto::NEC: return "NEC";
-        case IrProto::Samsung: return "Samsung";
-        case IrProto::Sony12: return "Sony 12";
-        case IrProto::Sony15: return "Sony 15";
-        case IrProto::Sony20: return "Sony 20";
-        case IrProto::RC5: return "RC5";
-    }
-    return "?";
-}
-
 esp_err_t ir_send(IrProto p, uint32_t addr, uint32_t cmd, int repeats)
 {
-    if (repeats < 0) repeats = 0;
-    if (repeats > 20) repeats = 20;
-    Train t;
-    uint32_t carrier = 38000, period_ms = 108;
-    int frames = 1 + repeats;
-    switch (p) {
-        case IrProto::NEC: {
-            uint32_t a = addr > 0xFF ? (addr & 0xFFFF) : ((addr & 0xFF) | ((~addr & 0xFF) << 8));
-            uint32_t v = a | ((cmd & 0xFF) << 16) | ((~cmd & 0xFF) << 24);
-            t.m(9000); t.s(4500);
-            bits_lsb(t, v, 32, 562, 562, 1687);
-            t.m(562);
-            esp_err_t e = send_train(t.us, t.n, carrier);
-            for (int r = 0; e == ESP_OK && r < repeats; r++) {  // NEC repeat code every 108 ms
-                vTaskDelay(pdMS_TO_TICKS(108 - 68));
-                static const uint16_t rep[] = {9000, 2250, 562};
-                e = send_train(rep, 3, carrier);
-                vTaskDelay(pdMS_TO_TICKS(108 - 12 - 40));
-            }
-            return e;
-        }
-        case IrProto::Samsung: {
-            uint32_t v = (addr & 0xFF) | ((addr & 0xFF) << 8) | ((cmd & 0xFF) << 16) | ((~cmd & 0xFF) << 24);
-            t.m(4500); t.s(4500);
-            bits_lsb(t, v, 32, 560, 560, 1690);
-            t.m(560);
-            break;
-        }
-        case IrProto::Sony12:
-        case IrProto::Sony15:
-        case IrProto::Sony20: {
-            carrier = 40000;
-            period_ms = 45;
-            if (frames < 3) frames = 3;  // receivers want 3 identical frames
-            int abits = p == IrProto::Sony12 ? 5 : p == IrProto::Sony15 ? 8 : 13;
-            uint32_t v = (cmd & 0x7F) | ((addr & ((1u << abits) - 1)) << 7);
-            t.m(2400);
-            for (int i = 0; i < 7 + abits; i++) {
-                t.s(600);
-                t.m((v >> i) & 1 ? 1200 : 600);
-            }
-            break;
-        }
-        case IrProto::RC5: {
-            carrier = 36000;
-            period_ms = 114;
-            // 14 bits MSB first: start 1, field (= NOT cmd bit 6), toggle, 5 address bits, 6 command bits.
-            uint32_t v = (1u << 13) | ((cmd & 0x40) ? 0 : (1u << 12)) | ((s_rc5_toggle ? 1u : 0u) << 11) |
-                         ((addr & 0x1F) << 6) | (cmd & 0x3F);
-            s_rc5_toggle = !s_rc5_toggle;
-            for (int i = 13; i >= 0; i--) {
-                if ((v >> i) & 1) { t.s(889); t.m(889); }  // '1' = space then mark (Manchester)
-                else { t.m(889); t.s(889); }
-            }
-            break;
-        }
-    }
-    uint32_t frame_ms = 0;
-    for (size_t i = 0; i < t.n; i++) frame_ms += t.us[i];
-    frame_ms /= 1000;
-    esp_err_t e = ESP_OK;
-    for (int f = 0; f < frames && e == ESP_OK; f++) {
-        if (f) vTaskDelay(pdMS_TO_TICKS(period_ms > frame_ms ? period_ms - frame_ms : 10));
-        e = send_train(t.us, t.n, carrier);
-    }
-    if (e != ESP_OK) ESP_LOGW(TAG, "send failed: %s", esp_err_to_name(e));
-    return e;
+    return send_coded(p, addr, cmd, repeats, true);
 }
 
 esp_err_t ir_send_raw(const uint16_t *us, size_t n, uint32_t carrier_hz)
 {
-    if (!us || n == 0 || n > 160) return ESP_ERR_INVALID_ARG;
+    if (!us || n == 0 || n > 2048) return ESP_ERR_INVALID_ARG;
     return send_train(us, n, carrier_hz ? carrier_hz : 38000);
+}
+
+esp_err_t ir_send_signal(const IrSignal &s, int repeats, bool held)
+{
+    if (s.proto != IrProto::Raw) return send_coded(s.proto, s.a, s.b, repeats, !held);
+    if (repeats < 0) repeats = 0;
+    if (repeats > 5) repeats = 5;
+    esp_err_t e = ESP_OK;
+    for (int f = 0; f <= repeats && e == ESP_OK; f++) {
+        if (f) wait_us(40000);
+        e = ir_send_raw(s.raw, s.n, s.b);
+    }
+    return e;
 }
 
 void ir_release()
