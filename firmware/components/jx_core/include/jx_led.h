@@ -28,6 +28,10 @@ void init();                   // after hal::led_init(); reads the settings
 void reload();                 // settings changed: re-read them and redraw
 void pulse(Event e);
 void hold(bool held);          // true: the light leaves the LED alone until hold(false)
+// Settings: show this colour (0xRRGGBB, at the brightness setting) steadily while the user picks it, until
+// preview_end(). Shown even when the status light is switched off; events do not blink over it.
+void preview(uint32_t rgb);
+void preview_end();
 // Background state, fed once a second by the shell: charging and charged (on USB), low battery (blinks).
 void set_power(bool usb, bool charging, uint8_t percent);
 

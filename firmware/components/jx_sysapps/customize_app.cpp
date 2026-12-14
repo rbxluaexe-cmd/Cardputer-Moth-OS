@@ -16,7 +16,7 @@ namespace {
 int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 // ------------------------------------------------ status light
-const struct { const char *name; uint32_t rgb; } kPalette[] = {
+const ColourPickerScreen::Preset kPalette[] = {
     {"Blue", 0x2050FF},  {"Cyan", 0x00D0FF},   {"Green", 0x30FF40}, {"Purple", 0xB030FF}, {"Pink", 0xFF60A0},
     {"Red", 0xFF1010},   {"Orange", 0xFF7000}, {"Yellow", 0xFFD000}, {"White", 0xFFFFFF}, {"Off", 0x000000},
 };
@@ -26,9 +26,12 @@ void colour_text(uint32_t rgb, char *out, size_t cap)
 {
     for (const auto &p : kPalette)
         if (p.rgb == rgb) { snprintf(out, cap, "%s", p.name); return; }
-    snprintf(out, cap, "#%06lX", (unsigned long)rgb);  // set from moth.conf
+    snprintf(out, cap, "#%06lX", (unsigned long)rgb);  // a custom colour (the editor or moth.conf)
 }
 
+// The list: every colour row shows a chip of its colour, and the LED shows the colour of the row under the
+// highlight (so moving through the list lights each one). ENTER (or Left/Right) opens the colour editor, which
+// shows every change live on the LED and on screen; ESC there puts the old colour back.
 class LedSettings : public ListScreen {
 public:
     LedSettings() : ListScreen("Status light", 12)
@@ -36,7 +39,8 @@ public:
         i_on_ = add_toggle("Status light", settings::get_i("led_on", 1) != 0, IconId::Sun);
         i_bri_ = add_value("Brightness", "", IconId::Sun);
         i_chg_ = add_toggle("Charging light", settings::get_i("led_chg", 1) != 0, IconId::Battery);
-        for (int c = 0; c < (int)led::Colour::Count; c++) i_col_[c] = add_value(led::colour_name((led::Colour)c), "", IconId::Edit);
+        for (int c = 0; c < (int)led::Colour::Count; c++)
+            i_col_[c] = add_submenu(led::colour_name((led::Colour)c), IconId::Edit, "");
         i_test_ = add("Test the light", ItemKind::Action, IconId::Check);
         refresh();
         set_callbacks(
@@ -44,6 +48,8 @@ public:
             [](void *ctx, int i) {
                 auto *s = (LedSettings *)ctx;
                 if (i == s->i_test_) {
+                    led::preview_end();
+                    s->shown_ = -1;
                     led::pulse(led::Event::Error);  // three blinks: easy to see
                     return;
                 }
@@ -58,35 +64,66 @@ public:
             },
             [](void *ctx, int i, int dir) { ((LedSettings *)ctx)->adjust(i, dir); });
     }
+    ~LedSettings() override { led::preview_end(); }
+    void enter() override
+    {
+        refresh();
+        shown_ = -2;  // show the highlighted row's colour again
+    }
+    void leave() override
+    {
+        led::preview_end();
+        shown_ = -2;
+    }
+    void update(uint32_t dt) override
+    {
+        ListScreen::update(dt);
+        int sel = selected(), col = -1;
+        for (int c = 0; c < (int)led::Colour::Count; c++)
+            if (sel == i_col_[c]) col = c;
+        if (col == shown_ || (shown_ == -1 && col < 0)) return;
+        shown_ = col;
+        if (col >= 0) led::preview(led::colour((led::Colour)col));
+        else led::preview_end();
+    }
 
 private:
+    int colour_of(int i) const
+    {
+        for (int c = 0; c < (int)led::Colour::Count; c++)
+            if (i == i_col_[c]) return c;
+        return -1;
+    }
     void adjust(int i, int dir)
     {
+        int c = colour_of(i);
+        if (c >= 0) {
+            s_editing = c;
+            ui::push(new ColourPickerScreen(
+                led::colour_name((led::Colour)c), led::colour((led::Colour)c), kPalette, kNPal,
+                [](void *, uint32_t rgb) { led::preview(rgb); },
+                [](void *, uint32_t rgb) {
+                    settings::set_i(led::colour_key((led::Colour)s_editing), (int32_t)rgb);
+                    led::reload();
+                    char m[40], v[24];
+                    colour_text(rgb, v, sizeof v);
+                    snprintf(m, sizeof m, "%s: %s", led::colour_name((led::Colour)s_editing), v);
+                    ui::toast(m);
+                },
+                nullptr, nullptr));
+            return;
+        }
         if (i == i_bri_) {
             int v = settings::get_i("led_bri", 20);
             v = v < 10 && dir > 0 ? 10 : clampi((v + 5) / 10 * 10 + dir * 10, 5, 100);
             settings::set_i("led_bri", v);
             led::reload();
-            led::pulse(led::Event::Notice);
+            if (shown_ < 0) led::pulse(led::Event::Notice);
         } else if (i == i_on_ || i == i_chg_) {
             bool on = !get_toggle(i);
             set_toggle(i, on);
             settings::set_i(i == i_on_ ? "led_on" : "led_chg", on);
             led::reload();
-        } else {
-            for (int c = 0; c < (int)led::Colour::Count; c++) {
-                if (i != i_col_[c]) continue;
-                uint32_t cur = led::colour((led::Colour)c);
-                int k = -1;
-                for (int p = 0; p < kNPal; p++) if (kPalette[p].rgb == cur) k = p;
-                k = k < 0 ? 0 : (k + (dir > 0 ? 1 : kNPal - 1)) % kNPal;
-                settings::set_i(led::colour_key((led::Colour)c), (int32_t)kPalette[k].rgb);
-                led::reload();
-                // Show the colour: the matching event, or a notice for the background colours.
-                led::Event e = c == (int)led::Colour::Sd ? led::Event::Sd : c == (int)led::Colour::Ir ? led::Event::Ir
-                             : c == (int)led::Colour::Error ? led::Event::Error : led::Event::Notice;
-                if (c <= (int)led::Colour::Error) led::pulse(e);
-            }
         }
         refresh();
     }
@@ -96,11 +133,15 @@ private:
         snprintf(v, sizeof v, "%d%%", (int)settings::get_i("led_bri", 20));
         set_value(i_bri_, v);
         for (int c = 0; c < (int)led::Colour::Count; c++) {
-            colour_text(led::colour((led::Colour)c), v, sizeof v);
+            uint32_t rgb = led::colour((led::Colour)c);
+            colour_text(rgb, v, sizeof v);
             set_value(i_col_[c], v);
+            set_swatch(i_col_[c], (int32_t)rgb);
         }
     }
+    static inline int s_editing = 0;  // the colour the editor is open for (its callbacks get no context)
     int i_on_, i_bri_, i_chg_, i_col_[(int)led::Colour::Count], i_test_;
+    int shown_ = -2;  // colour row shown on the LED now; -1 none, -2 unknown
 };
 
 // ------------------------------------------------ Customize

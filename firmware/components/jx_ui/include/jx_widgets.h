@@ -80,6 +80,8 @@ public:
     void set_value(int index, const char *value);
     void set_label(int index, const char *label);
     void set_toggle(int index, bool on, bool animate = true);
+    // A small colour chip (0xRRGGBB) drawn before the item's value, e.g. a colour setting. -1 = none.
+    void set_swatch(int index, int32_t rgb);
     bool get_toggle(int index) const;
     void set_selected(int index, bool animate = false);
     int selected() const { return sel_; }
@@ -99,7 +101,8 @@ private:
         IconId icon;
         ItemKind kind;
         bool on;
-        float sw;  // switch animation 0..1
+        float sw;        // switch animation 0..1
+        int32_t swatch;  // 0xRRGGBB chip before the value, -1 = none
     };
     void move_to(int idx);
     void jump(int idx);
@@ -288,6 +291,54 @@ private:
     int val_, min_, max_, step_, roll_dir_ = 0;
     Tween roll_, bar_;
     bool anim_ = false;
+    DoneFn done_;
+    CancelFn cancel_;
+    void *ctx_;
+};
+
+
+// ------------------------------------------------------------------------------------------
+// ColourPickerScreen: a colour as 0xRRGGBB, from named presets or three 0-255 channel sliders
+// ------------------------------------------------------------------------------------------
+// Up/Down move between the R, G, B sliders and the preset chips. On a slider Left/Right change the channel
+// (hold to repeat, faster the longer it is held) and digits type the value (0-255); on the chips Left/Right pick
+// a preset. Every change calls `preview` at once (show it live, e.g. on the LED). ENTER calls `done`; ESC (or
+// the screen going away any other way, e.g. G0 home) calls `preview` with the starting colour, then `cancel`.
+class ColourPickerScreen : public Screen {
+public:
+    struct Preset { const char *name; uint32_t rgb; };  // static strings
+    using PreviewFn = void (*)(void *ctx, uint32_t rgb);
+    using DoneFn = void (*)(void *ctx, uint32_t rgb);
+    using CancelFn = void (*)(void *ctx);
+    // `presets` must stay valid while the screen exists (a static table); at most 12 are shown.
+    ColourPickerScreen(const char *title, uint32_t rgb, const Preset *presets, int n_presets, PreviewFn preview,
+                       DoneFn done, CancelFn cancel, void *ctx);
+    ~ColourPickerScreen() override;
+
+    void enter() override;
+    bool key(const KeyEvent &e) override;
+    void update(uint32_t dt_ms) override;
+    void draw(Canvas &c, Rect area) override;
+    bool animating() const override { return anim_; }
+    const char *title() const override { return title_; }
+    uint32_t colour() const { return rgb_; }
+    int focus() const { return focus_; }  // 0..2 = R, G, B; 3 = presets
+
+private:
+    void set(uint32_t rgb, bool animate = true);
+    void set_channel(int ch, int v);
+    void move_focus(int to);
+    int preset_of(uint32_t rgb) const;
+    void finish(bool ok);
+    char title_[32];
+    uint32_t rgb_, orig_;
+    const Preset *pre_;
+    int npre_, focus_ = 3, chip_ = 0;
+    int rep_ = 0;             // auto-repeat count of the held arrow (acceleration)
+    int typed_ = 0, ntyped_ = 0;  // digits typed into the focused channel
+    bool finished_ = false, anim_ = false;
+    Tween knob_[3], focus_t_, chip_t_;
+    PreviewFn preview_;
     DoneFn done_;
     CancelFn cancel_;
     void *ctx_;

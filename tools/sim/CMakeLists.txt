@@ -27,6 +27,11 @@ target_include_directories(splash_preview PRIVATE ${JX_COMPONENTS}/jx_shell/incl
 target_link_libraries(splash_preview PRIVATE jx_ui jx_gfx jx_assets)
 target_compile_definitions(splash_preview PRIVATE _CRT_SECURE_NO_WARNINGS SIM_OUT_DIR="${CMAKE_CURRENT_LIST_DIR}/out")
 
+# Status light colour editor: renders led_*.png and checks the editor's keys (exit 1 on failure)
+add_executable(led_preview led_preview.cpp png.cpp)
+target_link_libraries(led_preview PRIVATE jx_ui jx_gfx jx_assets)
+target_compile_definitions(led_preview PRIVATE _CRT_SECURE_NO_WARNINGS SIM_OUT_DIR="${CMAKE_CURRENT_LIST_DIR}/out")
+
 # Host tests of the moth.conf / theme parser
 add_executable(userconf_test userconf_test.cpp ${JX_COMPONENTS}/jx_core/userconf.cpp)
 target_include_directories(userconf_test PRIVATE ${JX_COMPONENTS}/jx_core/include)

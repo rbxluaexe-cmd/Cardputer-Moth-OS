@@ -57,6 +57,9 @@ uint8_t s_pct = 100;
 uint32_t s_shown = 0xFFFFFFFF;
 // Something changed since the timer last looked (see tick(): a change must never be lost while it stops)
 bool s_dirty;
+// Settings > Status light: a colour shown steadily while the user picks it (kNoPreview = none)
+constexpr uint32_t kNoPreview = 0xFF000000;
+uint32_t s_preview = kNoPreview;
 
 uint32_t now_ms() { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -74,6 +77,7 @@ uint32_t scale(uint32_t rgb)
 uint32_t target(uint32_t t, bool *animating)
 {
     *animating = false;
+    if (s_preview != kNoPreview) return scale(s_preview);  // picking a colour: show it, even with the light off
     if (!s_on) return 0;
     if (s_p_live) {
         uint32_t cyc = (uint32_t)s_p.on_ms + s_p.off_ms, el = t - s_p_t0;
@@ -195,6 +199,24 @@ void hold(bool held)
     s_shown = 0xFFFFFFFF;  // whoever held it left it in an unknown state
     portEXIT_CRITICAL(&s_mux);
     if (!held) kick();
+}
+
+void preview(uint32_t rgb)
+{
+    portENTER_CRITICAL(&s_mux);
+    s_preview = rgb & 0xFFFFFF;
+    s_p_live = false;  // a pulse would hide the colour being picked
+    portEXIT_CRITICAL(&s_mux);
+    kick();
+}
+
+void preview_end()
+{
+    portENTER_CRITICAL(&s_mux);
+    bool was = s_preview != kNoPreview;
+    s_preview = kNoPreview;
+    portEXIT_CRITICAL(&s_mux);
+    if (was) kick();
 }
 
 void set_power(bool usb, bool charging, uint8_t percent)
