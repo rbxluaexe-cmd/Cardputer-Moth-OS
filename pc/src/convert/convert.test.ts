@@ -285,3 +285,15 @@ test("micro:bit: f-string errors name the f-string's line; deep nesting is a pro
     assert.match(r.problems[0].message, /nested|too long/);
   }
 });
+
+test("micro:bit: valid Python that used to give invalid Luau (found by fuzzing)", () => {
+  const r = convertMicrobit("x = 1\n''.join([])\nwhile True:\n    continue\n    break\ny = 0('a')\n");
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  const l = r.main.split("\n");
+  assert.match(l[1], /^do local _ = \(""\):join\(/); // was "":join(...), and a "(" there would continue line 1
+  assert.match(l[3], /^do continue end$/);           // Luau wants continue / break last in their block
+  assert.match(l[4], /^do break end$/);
+  assert.match(l[5], /y = \(0\)\("a"\)/);
+  assert.equal(convertMicrobit("[] = []\n").ok, false);       // was " = "
+  assert.equal(convertMicrobit("None.x = 3\n").ok, false);    // was "nil.x = 3"
+});

@@ -721,6 +721,7 @@ const KEYWORDS = new Set(["False", "None", "True", "and", "as", "assert", "async
 function checkTarget(e: Expr) {
   if (e.t === "name" || e.t === "index" || e.t === "attr") return;
   if (e.t === "list") {
+    if (!e.items.length) throw new PyError(e.line, "cannot assign to an empty tuple or list");
     for (const i of e.items) if (i.t !== "name") throw new PyError(e.line, "only names can be unpacked (a, b = ...)");
     return;
   }
@@ -891,6 +892,11 @@ export class Emitter {
     if (/^0[oO]/.test(v)) return String(parseInt(v.slice(2), 8));
     return v;
   }
+  /** an expression before '.', ':' or '(': a literal needs brackets there in Luau ("".x, 0() and nil:f() do not parse) */
+  prefix(e: Expr): string {
+    const s = this.ex(e);
+    return e.t === "str" || e.t === "num" || e.t === "const" || e.t === "dict" ? `(${s})` : s;
+  }
   ex(e: Expr): string {
     switch (e.t) {
       case "num":
@@ -972,7 +978,7 @@ export class Emitter {
             return s;
           }
         }
-        return `${this.ex(e.o)}.${luaName(e.name)}`;
+        return `${this.prefix(e.o)}.${luaName(e.name)}`;
       }
       case "call":
         return this.call(e);
@@ -1016,8 +1022,8 @@ export class Emitter {
       }
     }
     // method call on a value: obj.method(...) -> obj:method(...)
-    if (e.f.t === "attr") return `${this.ex(e.f.o)}:${luaName(e.f.name)}`;
-    return this.ex(e.f);
+    if (e.f.t === "attr") return `${this.prefix(e.f.o)}:${luaName(e.f.name)}`;
+    return this.prefix(e.f);
   }
 
   // ---- statements ----
@@ -1053,7 +1059,10 @@ export class Emitter {
   target(tg: Expr, value: string, line: number) {
     if (tg.t === "name") this.put(line, `${luaName(tg.id)} = ${value}`);
     else if (tg.t === "index") this.put(line, `__set(${this.ex(tg.o)}, ${this.ex(tg.i)}, ${value})`);
-    else if (tg.t === "attr") this.put(line, `${this.ex(tg.o)}.${luaName(tg.name)} = ${value}`);
+    else if (tg.t === "attr") {
+      if (["str", "num", "const", "dict"].includes(tg.o.t)) throw new PyError(line, "cannot set an attribute of a literal value");
+      this.put(line, `${this.ex(tg.o)}.${luaName(tg.name)} = ${value}`);
+    }
   }
   stmt(s: Stmt) {
     switch (s.t) {
@@ -1064,17 +1073,22 @@ export class Emitter {
       case "global":
         return;
       case "break":
-        this.put(s.line, "break");
+        // in a do block: Luau wants break / continue last in a block, Python allows lines after them
+        this.put(s.line, "do break end");
         return;
       case "continue":
-        this.put(s.line, "continue");
+        this.put(s.line, "do continue end");
         return;
       case "expr":
         if (s.e.t !== "call") {
           if (s.e.t === "str") return; // docstring
           throw new PyError(s.line, "this line does nothing (a value on its own)");
         }
-        this.put(s.line, this.ex(s.e) + ";");
+        {
+          const code = this.ex(s.e);
+          // a call on a literal starts with "(", which Luau would read as more of the previous statement
+          this.put(s.line, code.startsWith("(") ? `do local _ = ${code} end` : code + ";");
+        }
         return;
       case "return":
         this.put(s.line, s.e ? `do return ${this.ex(s.e)} end` : "do return end");
