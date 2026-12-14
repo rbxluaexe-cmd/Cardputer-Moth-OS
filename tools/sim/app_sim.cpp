@@ -5,6 +5,9 @@
 // Script: one command per line, '#' starts a comment.
 //   time 2026-12-14 08:30     set the fake local clock (default Mon 14 Dec 2026 10:05)
 //   novalid                   clock not set (as after a flat battery)
+//   home                      push a home carousel (ENTER launches the app with a slide); after "open"
+//   fullscreen fade|slide     push a full-screen test screen (no status bar); ESC leaves it the same way
+//   trace name / trace off    save every drawn frame (the panel, see panel_push) to out/trace_name_NNN.png
 //   nosd                      no microSD card
 //   face school|studio        theme (default school)
 //   open                      push the app (required; everything before it is setup)
@@ -53,6 +56,7 @@
 #include "jx_themes.h"
 #include "jx_rowhash.h"
 #include "jx_ui.h"
+#include "jx_widgets.h"
 #include "png.h"
 #include "school_apps.h"
 #include "sim_core.h"
@@ -383,6 +387,20 @@ private:
     Transition t_;
 };
 
+static Screen *make(const std::string &app);
+
+// "home": a home carousel like the systems' own, ENTER launches the app with the normal slide
+class Home : public CarouselScreen {
+public:
+    Home() : CarouselScreen(3)
+    {
+        add(g_app.c_str(), "the app under test", IconId::Notes);
+        add("Settings", "Wi-Fi, time, display", IconId::Settings);
+        add("Alarms", "None set", IconId::Alarm);
+        set_on_open(nullptr, [](void *, int) { push(make(g_app)); });
+    }
+};
+
 static Screen *make(const std::string &app)
 {
 #ifdef SIM_HAS_NOTES
@@ -504,6 +522,7 @@ int main(int argc, char **argv)
         }
         else if (cmd == "shot") { run(350); save_shot(arg); }
         else if (cmd == "shotnow") save_shot(arg);
+        else if (cmd == "home") push(new Home(), Transition::None);
         else if (cmd == "fullscreen") {
             Transition t = arg == "slide" ? Transition::Slide : arg == "slideup" ? Transition::SlideUp : Transition::Fade;
             push(new FullTest(t), t);
