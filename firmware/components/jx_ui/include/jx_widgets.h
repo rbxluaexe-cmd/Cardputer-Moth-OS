@@ -48,6 +48,10 @@ constexpr int kKeyHintH = 14;
 struct KeyHint { const char *key; const char *label; };
 // Draws a centred row of hints whose top edge is y. Returns the total width.
 int draw_key_hints(Canvas &c, Rect area, int y, const KeyHint *h, int n);
+// A one-line hint made of parts joined by "  ·  " (most important first), e.g. "ENTER done  ·  ESC close".
+// When it is too wide for [x, x+w) whole parts are dropped from the end; it is never cut with "...".
+// y is the line top; a aligns the line in the box. Returns the width drawn.
+int draw_hint_line(Canvas &c, const Font &f, int x, int y, int w, const char *text, Color col, Align a = Align::Center);
 // Small chevron (dir 0 right, 1 left, 2 up, 3 down) centred on (cx,cy), s = half extent in px.
 void draw_chevron(Canvas &c, float cx, float cy, float s, Color col, int dir, float width = 1.5f);
 

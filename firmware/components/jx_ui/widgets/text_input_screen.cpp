@@ -99,9 +99,9 @@ void TextInputScreen::draw(Canvas &c, Rect a)
         char up[44];
         upper(up, sizeof up, prompt_);
         c.fillRect(fx, a.y + 10, 3, 11, th.accent2);
-        c.textFit(*th.f_small, fx + 8, a.y + 8, fw - 8, up, th.accent2);
+        draw_marquee(c, *th.f_small, fx + 8, a.y + 8, fw - 8, up, th.accent2);
     } else {
-        c.textFit(*th.f_body, fx + 2, a.y + 8, fw - 4, prompt_, th.text_dim);
+        draw_marquee(c, *th.f_body, fx + 2, a.y + 8, fw - 4, prompt_, th.text_dim);
     }
 
     // field
@@ -125,7 +125,7 @@ void TextInputScreen::draw(Canvas &c, Rect a)
         cursor_px = Canvas::textWidthN(f, buf_, (size_t)cur_);
         int off = cursor_px > iw - 6 ? cursor_px - (iw - 6) : 0;
         if (len_ == 0) {
-            if (hint_[0]) c.textFit(f, ix + 5, ty, iw - 5, hint_, mixf(th.surface, th.text_dim, bd ? 0.8f : 0.7f));
+            if (hint_[0]) c.textClip(f, ix + 5, ty, iw - 5, hint_, mixf(th.surface, th.text_dim, bd ? 0.8f : 0.7f));
         } else {
             c.text(f, ix - off, ty, buf_, th.text);
         }
@@ -134,7 +134,7 @@ void TextInputScreen::draw(Canvas &c, Rect a)
         const int pitch = 10;
         cursor_px = cur_ * pitch;
         int off = cursor_px > iw - 8 ? cursor_px - (iw - 8) : 0;
-        if (len_ == 0 && hint_[0]) c.textFit(f, ix + 5, ty, iw - 5, hint_, mixf(th.surface, th.text_dim, bd ? 0.8f : 0.7f));
+        if (len_ == 0 && hint_[0]) c.textClip(f, ix + 5, ty, iw - 5, hint_, mixf(th.surface, th.text_dim, bd ? 0.8f : 0.7f));
         bool reveal = revealing_ && (t_ms_ - last_type_ms_ < kRevealMs);
         for (int i = 0; i < len_; i++) {
             int x = ix + i * pitch - off;

@@ -508,7 +508,7 @@ int Canvas::textBoxMeasure(const Font &f, int w, const char *s, int *widest) {
     return lines;
 }
 
-int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, int line_gap) {
+int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, int line_gap, uint8_t alpha) {
     if (!s || box.empty()) return 0;
     const int lh = f.line_height + line_gap;
     const int maxLines = (box.h + line_gap) / lh;
@@ -527,7 +527,7 @@ int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, in
             // last allowed line: the rest of the paragraph fades out at the right edge
             const char *pe = p;
             while (*pe && *pe != '\n') ++pe;
-            clipDraw(*this, f, box.x, y, box.w, p, (size_t)(pe - p), c, a, 0, 255);
+            clipDraw(*this, f, box.x, y, box.w, p, (size_t)(pe - p), c, a, 0, alpha);
             ++lines;
             break;
         }
@@ -537,7 +537,7 @@ int Canvas::textBox(const Font &f, Rect box, const char *s, Color c, Align a, in
         else if (a == Align::Right)
             px = box.x + box.w - lw;
         pushClip(box);
-        textN(f, px, y, p, len, c);
+        textN(f, px, y, p, len, c, alpha);
         popClip();
         y += lh;
         ++lines;

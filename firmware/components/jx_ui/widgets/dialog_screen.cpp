@@ -176,7 +176,7 @@ void DialogScreen::draw(Canvas &c, Rect a)
         char buf[18];
         if (bd) upper(buf, sizeof buf, btn_[i]);
         else copy(buf, sizeof buf, btn_[i]);
-        c.textFit(fb, bx + 6, by + (BH - fb.line_height) / 2, bwid - 12, buf, tc, Align::Center);
+        c.textClip(fb, bx + 6, by + (BH - fb.line_height) / 2, bwid - 12, buf, tc, Align::Center);
     }
     c.popClip();
 }

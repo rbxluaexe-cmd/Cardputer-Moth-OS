@@ -112,7 +112,8 @@ public:
     int textN(const Font &f, int x, int y, const char *utf8, size_t nbytes, Color c, uint8_t alpha = 255);
     // Word-wrapped text inside box, returns the number of lines drawn (stops at the box bottom; if the text
     // overflows, the last line fades out at the right edge: text is never cut with "...").
-    int textBox(const Font &f, Rect box, const char *utf8, Color c, Align a = Align::Left, int line_gap = 0);
+    int textBox(const Font &f, Rect box, const char *utf8, Color c, Align a = Align::Left, int line_gap = 0,
+                uint8_t alpha = 255);
     // How textBox would wrap utf8 into lines of at most w px: returns the line count (0 for empty text) and
     // the widest line in *widest (may be nullptr). Draws nothing.
     static int textBoxMeasure(const Font &f, int w, const char *utf8, int *widest = nullptr);

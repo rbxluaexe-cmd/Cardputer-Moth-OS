@@ -151,7 +151,8 @@ int key_hint_width(const char *key, const char *label)
     return w;
 }
 
-int draw_key_hint(Canvas &c, int x, int y, const char *key, const char *label)
+// max_w < 0: no limit. Otherwise a label that does not fit fades out at max_w (only when one hint alone is too wide).
+static int key_hint_at(Canvas &c, int x, int y, const char *key, const char *label, int max_w)
 {
     const Theme &th = theme();
     int x0 = x;
@@ -169,20 +170,62 @@ int draw_key_hint(Canvas &c, int x, int y, const char *key, const char *label)
     if (label && *label) {
         const Font &f = *th.f_small;
         x += 4;
-        x += c.text(f, x, y + (13 - f.line_height) / 2 - 0, label, th.text_dim);
+        int ly = y + (13 - f.line_height) / 2;
+        if (max_w >= 0) x += c.textClip(f, x, ly, x0 + max_w - x, label, th.text_dim);
+        else x += c.text(f, x, ly, label, th.text_dim);
     }
     return x - x0;
 }
 
+int draw_key_hint(Canvas &c, int x, int y, const char *key, const char *label)
+{
+    return key_hint_at(c, x, y, key, label, -1);
+}
+
 int draw_key_hints(Canvas &c, Rect area, int y, const KeyHint *h, int n)
 {
-    int total = 0;
-    for (int i = 0; i < n; i++) total += key_hint_width(h[i].key, h[i].label) + (i ? 9 : 0);
-    int x = area.x + (area.w - total) / 2;
-    for (int i = 0; i < n; i++) {
-        x += draw_key_hint(c, x, y, h[i].key, h[i].label) + 9;
+    // Hints come most important first. A row that is too wide first tightens its gaps, then drops whole hints
+    // from the end: a hint is never cut and never ends in "...".
+    const int avail = area.w - 6;
+    auto row_w = [&](int k, int gap) {
+        int t = 0;
+        for (int i = 0; i < k; i++) t += key_hint_width(h[i].key, h[i].label) + (i ? gap : 0);
+        return t;
+    };
+    int gap = 9;
+    int total = row_w(n, gap);
+    if (total > avail) {
+        gap = 5;
+        while (n > 1 && (total = row_w(n, gap)) > avail) n--;
+        total = row_w(n, gap);
     }
+    if (n <= 0) return 0;
+    if (total > avail) {  // a single hint wider than the area: its label fades at the edge
+        int x = area.x + 3;
+        return key_hint_at(c, x, y, h[0].key, h[0].label, avail);
+    }
+    int x = area.x + (area.w - total) / 2;
+    for (int i = 0; i < n; i++) x += draw_key_hint(c, x, y, h[i].key, h[i].label) + gap;
     return total;
+}
+
+int draw_hint_line(Canvas &c, const Font &f, int x, int y, int w, const char *text, Color col, Align a)
+{
+    if (!text) return 0;
+    static const char kSep[] = "  \xC2\xB7  ";  // "  ·  "
+    size_t n = strlen(text);
+    // drop the last part while the line is too wide and there is a part to drop
+    while (Canvas::textWidthN(f, text, n) > w) {
+        const char *cut = nullptr;
+        for (const char *p = strstr(text, kSep); p && (size_t)(p - text) < n; p = strstr(p + 1, kSep)) cut = p;
+        if (!cut) break;
+        n = (size_t)(cut - text);
+    }
+    char buf[96];
+    if (n >= sizeof buf) n = sizeof buf - 1;
+    memcpy(buf, text, n);
+    buf[n] = 0;
+    return c.textClip(f, x, y, w, buf, col, a);  // a single part still too wide fades at the edge
 }
 
 }  // namespace jx::ui
