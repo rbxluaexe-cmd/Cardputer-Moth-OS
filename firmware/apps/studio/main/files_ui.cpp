@@ -161,7 +161,8 @@ public:
                 c.text(*th.f_small, x0 + w - 6, y + 2, sz, dim, Align::Right);
                 tw -= sw + 8;
             }
-            c.textFit(*th.f_small, tx, y + 2, tw, nm, ink);
+            if (sel) draw_marquee(c, *th.f_small, tx, y + 2, tw, nm, ink);  // long names scroll when selected, else fade
+            else c.textClip(*th.f_small, tx, y + 2, tw, nm, ink);
         }
         if (dir_->truncated) {
             const int y = top + 2 + dir_->n * kPitch - scr;
@@ -196,7 +197,7 @@ public:
             }
             const int dy = a.y + vh_ + 2;
             c.fillRect(a.x, dy - 1, a.w, kDetailH, th.surface2);
-            c.textFit(*th.f_small, a.x + 6, dy, a.w - 12, d, th.text_dim);
+            draw_marquee(c, *th.f_small, a.x + 6, dy, a.w - 12, d, th.text_dim);  // details of the selected file
         }
         static const KeyHint h[] = {{"ENTER", "open"}, {"d", "del"}, {"r", "ren"}, {"m", "new"}};
         draw_key_hints(c, a, hints_y, h, 4);
@@ -256,10 +257,10 @@ private:
             c.fillRect(x, y, cw, ch, fill);
             if (!sel) c.fillRect(x, y, 4, ch, th.accent);
             icon(c, p.icon, (float)(x + 26), (float)(y + ch / 2), 22, missing ? dim : sel ? th.on_accent : th.accent2, 0, fill);
-            c.textFit(*th.f_bold, x + 48, y + 4, cw - 56, p.label, ink);
+            c.textClip(*th.f_bold, x + 48, y + 4, cw - 56, p.label, ink);
             char s[48];
             if (missing) snprintf(s, sizeof s, "No microSD card");
-            else if (space_wait_ >= 0) snprintf(s, sizeof s, "...");
+            else if (space_wait_ >= 0) snprintf(s, sizeof s, "Measuring...");
             else if (!p.known) snprintf(s, sizeof s, "Cannot read the size");
             else {
                 char u[16], f[16];
@@ -267,7 +268,7 @@ private:
                 fmt_size(f, sizeof f, p.free_b);
                 snprintf(s, sizeof s, "%s used, %s free", u, f);
             }
-            c.textFit(*th.f_small, x + 48, y + 20, cw - 56, s, missing ? (sel ? th.on_accent : th.warn) : dim);
+            c.textClip(*th.f_small, x + 48, y + 20, cw - 56, s, missing ? (sel ? th.on_accent : th.warn) : dim);
             if (!missing && space_wait_ < 0 && p.known) {  // usage bar
                 const int bx = x + 48, bw = cw - 56, by = y + 36;
                 c.fillRect(bx, by, bw, 5, sel ? th.accent2 : th.bg);
@@ -520,7 +521,7 @@ private:
         c.rect(bx, by, bw, bh, th.danger, 2);
         char q[300];
         snprintf(q, sizeof q, "Delete %s?", cname_);
-        c.textFit(*th.f_bold, bx + 10, by + 8, bw - 20, q, th.text);
+        draw_marquee(c, *th.f_bold, bx + 10, by + 8, bw - 20, q, th.text);
         c.text(*th.f_small, bx + 10, by + 28, dir_ && dir_->find(cname_) >= 0 && dir_->is_dir(dir_->find(cname_))
                                                   ? "The empty folder will be removed" : "This cannot be undone", th.text_dim);
         static const KeyHint h[] = {{"ENTER", "yes"}, {"ESC", "no"}};

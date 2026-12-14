@@ -32,23 +32,32 @@ static uint8_t vol_reg(uint8_t v)
     return (uint8_t)(0xBF - steps_below_0db);
 }
 
+// Pops: the speaker amp (NS4150B) has no enable line the firmware can reach, so it is always listening to the
+// codec's output. Its loudest click is the output stage's DC level moving when the codec's analog side powers
+// up or down. So: references up and settled before the DAC and the output stage connect; on the way down the
+// reverse (output muted and disconnected first, then the DAC, then the references). The sound task only calls
+// audio_power(false) after the I2S DMA has played silence, and keeps the codec on for a few seconds after the
+// last sound, so this happens once after a pause, not after every key click.
 static void codec_on()
 {
     codec_write(0x00, 0x80);  // CSM power on
     codec_write(0x01, 0xB5);  // clock manager: MCLK = BCLK
     codec_write(0x02, 0x18);  // MULT_PRE = x8
+    codec_write(0x32, 0x00);  // DAC volume: muted until everything is up
     codec_write(0x0D, 0x01);  // power up analog
+    vTaskDelay(pdMS_TO_TICKS(10));  // references settle before the output connects
     codec_write(0x12, 0x00);  // power up DAC
-    codec_write(0x13, 0x10);  // enable output to HP drive
     codec_write(0x37, 0x08);  // bypass DAC EQ
+    codec_write(0x13, 0x10);  // enable output to HP drive
     codec_write(0x32, vol_reg(s_vol));
 }
 
 static void codec_off()
 {
-    codec_write(0x32, 0x00);  // mute first: avoids a pop
+    codec_write(0x32, 0x00);  // mute first
+    codec_write(0x13, 0x00);  // output stage off while the DAC and references still hold it at mid-level
     codec_write(0x12, 0x02);  // DAC power down
-    codec_write(0x13, 0x00);
+    vTaskDelay(pdMS_TO_TICKS(5));
     codec_write(0x0D, 0xFC);  // analog power down
     codec_write(0x00, 0x00);  // CSM off
 }

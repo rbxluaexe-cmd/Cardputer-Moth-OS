@@ -170,15 +170,9 @@ void CarouselScreen::school(Canvas &c, Rect a)
         const Item &it = items_[idx];
         uint8_t a8 = u8(255 * al);
         int ly = a.y + 64;
-        int w = Canvas::textWidth(*th.f_title, it.label);
-        if (w > 220) w = 220;
-        // textFit has no alpha: draw plain text when it fits, else ellipsise at full alpha
-        if (w < 220) c.text(*th.f_title, 120, ly, it.label, th.text, Align::Center, a8);
-        else c.textFit(*th.f_title, 10, ly, 220, it.label, mixf(th.bg, th.text, al), Align::Center);
-        if (it.sub[0]) {
-            if (Canvas::textWidth(*th.f_small, it.sub) <= 220) c.text(*th.f_small, 120, ly + 25, it.sub, th.text_dim, Align::Center, a8);
-            else c.textFit(*th.f_small, 10, ly + 25, 220, it.sub, mixf(th.bg, th.text_dim, al), Align::Center);
-        }
+        // a name too long for the screen scrolls (marquee), never ends in "..."
+        draw_marquee(c, *th.f_title, 10, ly, 220, it.label, th.text, Align::Center, a8);
+        if (it.sub[0]) draw_marquee(c, *th.f_small, 10, ly + 25, 220, it.sub, th.text_dim, Align::Center, a8);
     }
 
     // page dots with a sliding sage pill
@@ -266,8 +260,8 @@ void CarouselScreen::studio(Canvas &c, Rect a)
         char up[26];
         upper(up, sizeof up, it.label);
         int ly = a.y + 68;
-        c.textFit(*th.f_title, 10, ly, 220, up, mixf(th.bg, th.text, al), Align::Center);
-        if (it.sub[0]) c.textFit(*th.f_small, 10, ly + 33, 220, it.sub, mixf(th.bg, th.text_dim, al), Align::Center);
+        draw_marquee(c, *th.f_title, 10, ly, 220, up, mixf(th.bg, th.text, al), Align::Center);
+        if (it.sub[0]) draw_marquee(c, *th.f_small, 10, ly + 33, 220, it.sub, mixf(th.bg, th.text_dim, al), Align::Center);
     }
     {
         int idx = selected();

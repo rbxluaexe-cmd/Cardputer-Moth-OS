@@ -43,14 +43,21 @@ public:
     {
         const Theme &th = theme();
         const Font &f = *th.f_body;
-        int w = Canvas::textWidth(f, msg_) + 52;
+        // a long message wraps to two lines (never cut with "...")
+        int tw = 0;
+        int lines = Canvas::textBoxMeasure(f, a.w - 20 - 44, msg_, &tw);
+        if (lines < 1) lines = 1;
+        if (lines > 2) { lines = 2; tw = a.w - 20 - 44; }
+        int w = tw + 52;
         if (w > a.w - 20) w = a.w - 20;
-        int h = 40;
+        int h = lines * f.line_height + 16;
+        if (h < 40) h = 40;
         int x = a.x + (a.w - w) / 2, y = a.y + (a.h - h) / 2;
         c.fillRoundRect(x, y, w, h, th.radius + 2, th.surface);
         c.roundRect(x, y, w, h, th.radius + 2, th.line);
         draw_spinner(c, x + 20, y + h / 2.0f, 8, t_);
-        c.textFit(f, x + 36, y + (h - f.line_height) / 2, w - 44, msg_, th.text);
+        c.textBox(f, {(int16_t)(x + 36), (int16_t)(y + (h - lines * f.line_height) / 2), (int16_t)(w - 44),
+                      (int16_t)(lines * f.line_height)}, msg_, th.text);
     }
 
 private:

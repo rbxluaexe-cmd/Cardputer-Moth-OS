@@ -73,6 +73,11 @@ public:
 
     void update(uint32_t dt) override
     {
+        if (!rescue_tried_ && note_rescue_pending()) {  // text whose save failed as its editor closed
+            rescue_tried_ = true;
+            push(make_rescued_note_editor());
+            return;
+        }
         bool m = scr_.step(dt);
         if (m || moving_) invalidate();
         moving_ = m;
@@ -206,12 +211,15 @@ public:
             else if (when[0]) snprintf(sub, sizeof sub, "%s", when);
             else if (n.snip[0]) snprintf(sub, sizeof sub, "%s", n.snip);
             else snprintf(sub, sizeof sub, "No more text");
-            if (bold) {
-                c.textFit(fs, tx, y + 1, tw, n.title, ink);
-                c.textFit(fs, tx, y + 14, tw, sub, dim);
+            // a long title / first line: the selected card scrolls it, the others fade its end
+            const Font &ft = bold ? fs : *th.f_bold;
+            const int ty = bold ? y + 1 : y - 1;
+            if (sel) {
+                draw_marquee(c, ft, tx, ty, tw, n.title, ink);
+                draw_marquee(c, fs, tx, y + 14, tw, sub, dim);
             } else {
-                c.textFit(*th.f_bold, tx, y - 1, tw, n.title, ink);
-                c.textFit(fs, tx, y + 14, tw, sub, dim);
+                c.textClip(ft, tx, ty, tw, n.title, ink);
+                c.textClip(fs, tx, y + 14, tw, sub, dim);
             }
         }
         c.popClip();
@@ -554,7 +562,7 @@ private:
     char filter_[kFilterMax + 2];
     int flen_ = 0;
     Tween scr_;
-    bool moving_ = false, had_sd_ = false;
+    bool moving_ = false, had_sd_ = false, rescue_tried_ = false;
     uint32_t last_blink_ = 0;
     uint32_t seen_seq_ = 0, blink_ms_ = 0;
     notes::Info target_ = {};

@@ -15,7 +15,7 @@ accent2, on_accent, ok, warn, danger) and fonts (f_small, f_body, f_bold, f_titl
 - `firmware/apps/school/main/school_apps.h` (your factory + subtitle functions, data locations)
 - `firmware/components/jx_ui/include/jx_ui.h`, `jx_widgets.h`, `jx_icons.h` (screens, list, dialogs, text input,
   pickers, helpers like draw_key_hints, draw_progress_bar, draw_switch)
-- `firmware/components/jx_gfx/include/jx_gfx.h` (Canvas: AA shapes, text, textFit, fonts)
+- `firmware/components/jx_gfx/include/jx_gfx.h` (Canvas: AA shapes, text, textClip, fonts)
 - `firmware/components/jx_core/include/jx_core.h` (settings, clock, storage, timer, reminders, sound)
 - `firmware/components/jx_common/include/jx_keys.h` (KeyEvent, nav_of)
 - Style references: `firmware/components/jx_sysapps/alarms_app.cpp` and `settings_app.cpp` (screens built from

@@ -192,7 +192,8 @@ public:
                 draw_play_glyph(c, (float)ic, (float)(y + kRowH / 2), 5, sel ? th.on_accent : th.accent2);
                 c.text(*th.f_small, x0 + w - 8, y + 3, t, dim, Align::Right);
                 int lw = c.text(*th.f_small, tx, y + 3, "RESUME", sel ? th.on_accent : th.accent2);
-                c.textFit(*th.f_small, tx + lw + 6, y + 3, tw - lw - 6 - rw - 6, P.resume_title(), ink);
+                if (sel) draw_marquee(c, *th.f_small, tx + lw + 6, y + 3, tw - lw - 6 - rw - 6, P.resume_title(), ink);
+                else c.textClip(*th.f_small, tx + lw + 6, y + 3, tw - lw - 6 - rw - 6, P.resume_title(), ink);
                 continue;
             }
             const int e = i - roff_;
@@ -213,7 +214,8 @@ public:
             char nm[260];
             if (is_dir) snprintf(nm, sizeof nm, "%s", dir_->name(e));
             else strip_ext(dir_->name(e), nm, sizeof nm);
-            c.textFit(*th.f_small, tx, ty + 3, tw, nm, ink);
+            if (sel) draw_marquee(c, *th.f_small, tx, ty + 3, tw, nm, ink);  // long names scroll when selected, else fade
+            else c.textClip(*th.f_small, tx, ty + 3, tw, nm, ink);
             (void)dim;
         }
         if (dir_->truncated) {
@@ -443,7 +445,7 @@ private:
         snprintf(tm, sizeof tm, "%s / %s", t1, t2);
         int tw = Canvas::textWidth(*th.f_small, tm);
         const char *shown = d == Disp::Error ? "Cannot play this file" : P.title();
-        c.textFit(*th.f_small, a.x + 26, y + 6, a.w - 26 - tw - 14, shown, d == Disp::Error ? th.danger : th.text);
+        draw_marquee(c, *th.f_small, a.x + 26, y + 6, a.w - 26 - tw - 14, shown, d == Disp::Error ? th.danger : th.text);
         c.text(*th.f_small, a.x + a.w - 6, y + 6, tm, th.text_dim, Align::Right);
     }
 

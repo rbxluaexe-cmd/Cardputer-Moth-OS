@@ -5,7 +5,7 @@
 // Script: one command per line, '#' starts a comment.
 //   time 2026-12-14 08:30     set the fake local clock (default Mon 14 Dec 2026 10:05)
 //   novalid                   clock not set (as after a flat battery)
-//   home                      push a home carousel (ENTER launches the app with a slide); after "open"
+//   carousel                  push a home carousel (ENTER launches the app with a slide); after "open"
 //   fullscreen fade|slide     push a full-screen test screen (no status bar); ESC leaves it the same way
 //   dialog Title | message | OK [| Cancel]   push a message box (\n in the message = a line break)
 //   trace name / trace off    save every drawn frame (the panel, see panel_push) to out/trace_name_NNN.png
@@ -31,6 +31,7 @@
 //   labstate   expect lab idle | ir NEC 4 8 | irsends N | irrep N | grove 1 Output 1 | pwm 1 500 1000 | gain 21 | ble on
 //   subtitle                  print the app's home-carousel subtitle
 //   echo text                 print text
+//   home                      G0 short press: back to the home screen (the shell's key hook; screens are deleted)
 // STUDIO Media extras (fake card, fake music player):
 //   mkdir /sd/music/Rock      create a folder           mkfile /sd/x/a.mp3 4096   dummy file of N bytes
 //   mkmp3 /sd/music/a.mp3 | Title | Artist | Album | 3 [| v24 | v22 | utf16 | v1]   dummy MP3 with an ID3 tag
@@ -145,6 +146,8 @@ static void panel_push()
     }
 }
 
+static unsigned g_frames;  // frames actually drawn (the 'frames' command prints and resets it)
+
 static void frame(uint32_t dt, const KeyEvent *k = nullptr)
 {
     uint32_t before = g_now / 1000;
@@ -155,8 +158,10 @@ static void frame(uint32_t dt, const KeyEvent *k = nullptr)
     studio::media_service(dt);  // the shell calls it every frame on the device
 #endif
     if (g_now / 1000 != before) status_tick();
-    bool drew = step(g_cv, k, dt, g_now);
-    if (drew) panel_push();
+    if (step(g_cv, k, dt, g_now)) {
+        g_frames++;
+        panel_push();
+    }
 }
 
 static void run(uint32_t ms)
@@ -390,7 +395,7 @@ private:
 
 static Screen *make(const std::string &app);
 
-// "home": a home carousel like the systems' own, ENTER launches the app with the normal slide
+// "carousel": a home carousel like the systems' own, ENTER launches the app with the normal slide
 class Home : public CarouselScreen {
 public:
     Home() : CarouselScreen(3)
@@ -523,7 +528,7 @@ int main(int argc, char **argv)
         }
         else if (cmd == "shot") { run(350); save_shot(arg); }
         else if (cmd == "shotnow") save_shot(arg);
-        else if (cmd == "home") push(new Home(), Transition::None);
+        else if (cmd == "carousel") push(new Home(), Transition::None);
         else if (cmd == "dialog") {  // dialog Title | message | Button [| Button ...]: any message box, as an app shows it
             auto v = split_bar(arg);
             for (auto &f : v) {  // \n in the message = a line break
@@ -542,6 +547,15 @@ int main(int argc, char **argv)
         } else if (cmd == "trace") { g_trace = arg == "off" ? "" : arg; g_trace_n = 0; }
         else if (cmd == "subtitle") print_subtitle(g_app);
         else if (cmd == "echo") printf("%s\n", arg.c_str());
+        else if (cmd == "frames") {  // frames [max]: how many frames were drawn since the last 'frames'; fails above max
+            printf("frames drawn: %u\n", g_frames);
+            if (!arg.empty() && g_frames > (unsigned)atoi(arg.c_str())) {
+                fprintf(stderr, "line %d: EXPECT FAILED: %u frames drawn, at most %s expected\n", ln, g_frames, arg.c_str());
+                g_errors++;
+            }
+            g_frames = 0;
+        }
+        else if (cmd == "home") { if (!top()->modal()) pop_to_root(); run(50); }  // G0 as the shell handles it
         else if (cmd == "ls") {
             std::string p = g_root + arg;
             if (!fs::exists(p)) printf("ls %s: (missing)\n", arg.c_str());

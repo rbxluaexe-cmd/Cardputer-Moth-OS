@@ -256,6 +256,7 @@ void ListScreen::draw(Canvas &c, Rect area)
         Color dim = bd ? mixf(th.text_dim, th.on_accent, sel * 0.85f) : th.text_dim;
         Color icn = bd ? mixf(th.text_dim, th.on_accent, sel) : mixf(th.text_dim, th.accent, sel);
         Color under = bd ? mixf(th.bg, th.accent, sel) : mixf(th.bg, th.surface, sel);
+        const bool focus = i == sel_ && sel > 0.5f;
 
         int right = cx0 + cw - (bd ? 9 : 11);
         int ty = ry + (rh - fl.line_height) / 2;
@@ -272,8 +273,14 @@ void ListScreen::draw(Canvas &c, Rect area)
         if (it.value[0]) {
             int vw = Canvas::textWidth(fv, it.value);
             int maxv = (cx0 + cw) / 2;  // never take more than ~half the row
+            // and leave the label whole when it is short (a long value scrolls / fades instead)
+            int lab_end = cx0 + (it.icon != IconId::None ? (bd ? 34 : 33) : (bd ? 14 : 15)) + Canvas::textWidth(fl, it.label) +
+                          (it.kind == ItemKind::Value ? 16 : 10);
+            if (right - lab_end < maxv) maxv = right - lab_end > maxv / 2 ? right - lab_end : maxv / 2;
             if (vw > maxv) vw = maxv;
-            c.textFit(fv, right - vw, ry + (rh - fv.line_height) / 2, vw, it.value, dim, Align::Right);
+            // too long: the focused row scrolls it (marquee), the others fade its end
+            if (focus) draw_marquee(c, fv, right - vw, ry + (rh - fv.line_height) / 2, vw, it.value, dim, Align::Right);
+            else c.textClip(fv, right - vw, ry + (rh - fv.line_height) / 2, vw, it.value, dim, Align::Right);
             if (it.kind == ItemKind::Value && sel > 0.5f) {
                 draw_chevron(c, (float)right - vw - 7.0f, ry + rh * 0.5f, 3.0f, dim, 1, 1.5f);
                 draw_chevron(c, (float)right + 5.0f, ry + rh * 0.5f, 3.0f, dim, 0, 1.5f);
@@ -288,7 +295,8 @@ void ListScreen::draw(Canvas &c, Rect area)
         } else {
             lx = cx0 + (bd ? 14 : 15);
         }
-        c.textFit(fl, lx, ty, right - lx, it.label, ink);
+        if (focus) draw_marquee(c, fl, lx, ty, right - lx, it.label, ink);
+        else c.textClip(fl, lx, ty, right - lx, it.label, ink);
     }
 
     // ---- scroll indicator ----

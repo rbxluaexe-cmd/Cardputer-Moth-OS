@@ -48,6 +48,14 @@ constexpr int kKeyHintH = 14;
 struct KeyHint { const char *key; const char *label; };
 // Draws a centred row of hints whose top edge is y. Returns the total width.
 int draw_key_hints(Canvas &c, Rect area, int y, const KeyHint *h, int n);
+// A one-line hint made of parts joined by "  ·  " (most important first), e.g. "ENTER done  ·  ESC close".
+// When it is too wide for [x, x+w) whole parts are dropped from the end; it is never cut with "...".
+// y is the line top; a aligns the line in the box. Returns the width drawn.
+int draw_hint_line(Canvas &c, const Font &f, int x, int y, int w, const char *text, Color col, Align a = Align::Center);
+// Main text in a box (a title, a reminder): one line when it fits, else wrapped on as many lines as the box
+// holds (centred vertically in it); when even that is not enough, one line in the middle that scrolls
+// (draw_marquee, `loops` rounds, 0 = for ever). Never "...". Returns the number of lines drawn.
+int draw_text_lines(Canvas &c, const Font &f, Rect box, const char *text, Color col, Align a = Align::Center, int loops = 3);
 // Small chevron (dir 0 right, 1 left, 2 up, 3 down) centred on (cx,cy), s = half extent in px.
 void draw_chevron(Canvas &c, float cx, float cy, float s, Color col, int dir, float width = 1.5f);
 
@@ -66,7 +74,7 @@ public:
     explicit ListScreen(const char *title, int capacity = 24);
     ~ListScreen() override;
 
-    // Items. `label` must stay valid (string literal); `value` is copied (max 23 bytes).
+    // Items. `label` must stay valid (string literal); `value` is copied (max 71 bytes; a long one fades, or scrolls on the focused row).
     int add(const char *label, ItemKind kind = ItemKind::Action, IconId icon = IconId::None, const char *value = nullptr);
     int add_toggle(const char *label, bool on, IconId icon = IconId::None);
     int add_value(const char *label, const char *value, IconId icon = IconId::None);
@@ -95,7 +103,7 @@ public:
 private:
     struct Item {
         const char *label;
-        char value[24];
+        char value[72];
         IconId icon;
         ItemKind kind;
         bool on;
@@ -220,7 +228,7 @@ private:
     void insert(char ch);
     void erase(int at);
     bool blink_on() const;
-    char prompt_[40], hint_[32], buf_[128];
+    char prompt_[48], hint_[32], buf_[128];
     int len_ = 0, cur_ = 0, max_ = 32;
     bool pw_ = false, last_blink_ = true, revealing_ = false;
     uint32_t t_ms_ = 0, last_key_ms_ = 0, last_type_ms_ = 0;

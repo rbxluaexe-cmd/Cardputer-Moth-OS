@@ -105,14 +105,14 @@ DialogScreen::Layout DialogScreen::layout(Rect a) const
         l.font = fonts[i];
         l.box_w = widths[i];
         l.text_w = widths[i] - 2 * kPad;
-        l.lines = Canvas::textBoxLines(*l.font, l.text_w, msg);
+        l.lines = Canvas::textBoxMeasure(*l.font, l.text_w, msg);
         if (l.lines < 1) l.lines = 1;
         l.vis = l.lines;
         if (l.lines * l.font->line_height <= avail) return l;
     }
     // still too tall: scroll, with room for the bar beside the text
     l.text_w = kBoxWideW - 2 * kPad - kBarW;
-    l.lines = Canvas::textBoxLines(*l.font, l.text_w, msg);
+    l.lines = Canvas::textBoxMeasure(*l.font, l.text_w, msg);
     l.vis = avail / l.font->line_height;
     if (l.vis < 1) l.vis = 1;
     if (l.vis > l.lines) l.vis = l.lines;
@@ -157,14 +157,14 @@ void DialogScreen::draw(Canvas &c, Rect a)
 
     c.pushClip({(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h});
     int ty = fy + kVpad + (bd ? 3 : 0);
-    // title (one line; titles are short by design, an overlong one ends with an ellipsis)
+    // title: one line; titles are short by design, an overlong one scrolls (marquee) instead of being cut
     if (bd) {
         char up[36];
         upper(up, sizeof up, title_);
         c.fillRect(fx + kPad, ty + 4, 3, ft.line_height - 9, th.accent2);
-        if (al) c.textFit(ft, fx + kPad + 8, ty, bw - 2 * kPad - 8, up, mixf(th.surface, th.text, al / 255.0f));
+        if (al) draw_marquee(c, ft, fx + kPad + 8, ty, bw - 2 * kPad - 8, up, th.text, Align::Left, al);
     } else if (al) {
-        c.textFit(ft, fx + kPad, ty, bw - 2 * kPad, title_, mixf(th.surface, th.text, al / 255.0f));
+        draw_marquee(c, ft, fx + kPad, ty, bw - 2 * kPad, title_, th.text, Align::Left, al);
     }
     ty += ft.line_height + 3;
     // message: the whole text laid out, shifted by the scroll and clipped to the visible lines
@@ -212,7 +212,7 @@ void DialogScreen::draw(Canvas &c, Rect a)
         char buf[18];
         if (bd) upper(buf, sizeof buf, btn_[i]);
         else copy(buf, sizeof buf, btn_[i]);
-        c.textFit(fb, bx + 6, by + (kBtnH - fb.line_height) / 2, bwid - 12, buf, tc, Align::Center);
+        c.textClip(fb, bx + 6, by + (kBtnH - fb.line_height) / 2, bwid - 12, buf, tc, Align::Center);
     }
     c.popClip();
 }
