@@ -205,3 +205,18 @@ test("scratch: odd values in project.json give valid Luau or a problem, never a 
   const r2 = await importSb3(writeZipStore([["project.json", enc.encode(JSON.stringify(p2))], ...assets()]), fakeRaster);
   assert.equal(r2.ok, true, JSON.stringify(r2.problems));
 });
+
+test("scratch: literal values are kept exactly, and a negative layer count is not a Luau comment", () => {
+  const p = JSON.parse(fixture().toString());
+  const bl = p.targets[1].blocks;
+  bl.b3.inputs.DIRECTION = [1, [8, "0.0001"]];
+  p.targets[0].variables.v_score[1] = 3.14159;
+  bl.b10 = { opcode: "looks_say", next: "b11", parent: "b7", inputs: { MESSAGE: [1, [10, "007"]] }, fields: {} };
+  bl.b11 = { opcode: "looks_goforwardbackwardlayers", next: null, parent: "b10", inputs: { NUM: [1, [7, "-2"]] }, fields: { FORWARD_BACKWARD: ["backward", null] } };
+  const r = generateScratch(p, new Map(), [0, 0]);
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  assert.match(r.main, /R\.dir\(S, 0\.0001\)/);       // was rounded to 0
+  assert.match(r.main, /V\["score"\] = 3\.14159/);     // was 3.142
+  assert.match(r.main, /R\.say\(S, "007"\)/);          // was 7
+  assert.match(r.main, /R\.layers\(S, -\(-2\)\)/);     // was "--2", which starts a comment
+});

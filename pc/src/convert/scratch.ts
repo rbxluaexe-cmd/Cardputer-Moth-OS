@@ -145,9 +145,12 @@ function num(x: unknown): string {
   const v = Number(x);
   return Number.isFinite(v) ? String(round1(v) === v ? v : Math.round(v * 1000) / 1000) : "0";
 }
+/** a Scratch value as a Luau literal, exactly: 0.0001 stays 0.0001 and "007" stays text (say shows 007); the runtime
+ * reads number-like text as a number where a number is needed, as Scratch does */
 function lit(v: unknown): string {
   if (typeof v === "boolean") return String(v);
-  if (isNumText(v)) return num(v);
+  if (typeof v === "number") return Number.isFinite(v) ? String(v) : "0";
+  if (typeof v === "string" && isNumText(v) && String(Number(v)) === v) return v;
   return luaString(String(v ?? ""));
 }
 
@@ -425,7 +428,7 @@ class Gen {
       case "looks_show": return ["S.visible = true"];
       case "looks_hide": return ["S.visible = false"];
       case "looks_gotofrontback": return [`R.layer(S, ${f.FRONT_BACK !== "back"})`];
-      case "looks_goforwardbackwardlayers": return [`R.layers(S, ${f.FORWARD_BACKWARD === "backward" ? "-" : ""}${N("NUM")})`];
+      case "looks_goforwardbackwardlayers": return [`R.layers(S, ${f.FORWARD_BACKWARD === "backward" ? `-(${N("NUM")})` : N("NUM")})`];
       case "event_broadcast": return [`R.broadcast(${I("BROADCAST_INPUT")})`];
       case "event_broadcastandwait": return [`R.broadcastwait(${I("BROADCAST_INPUT")})`];
       case "control_wait": return [`R.wait(${I("DURATION")})`];
