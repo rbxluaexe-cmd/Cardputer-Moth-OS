@@ -3,7 +3,7 @@ require("microbit"); mb.open("Image __add __get __list __loop __print accelerome
 display.show(Image.HEART);
 sleep(200);
 n = 0
-for i = 0, (5) - 1 do __loop();
+for __f1 = 0, (5) - 1 do i = __f1; __loop();
 display.set_pixel(i, i, 9);
 n = __add(n, i)
 end nums = __list({[0] = 3, 1, 2}, 3)
