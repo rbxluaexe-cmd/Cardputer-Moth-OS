@@ -50,6 +50,15 @@ export interface TimeSet {
   tz: string;
 }
 
+/** What the device made of moth.conf. */
+export interface ConfReport {
+  applied: number;
+  unknown: number;
+  bad: number;
+  /** The first problem, e.g. "line 4: unknown key foo"; "" when none. */
+  problem: string;
+}
+
 export interface RingtoneInfo {
   key: string;
   name: string;
@@ -158,6 +167,10 @@ export interface DeviceApi {
   shot(): Promise<Uint8Array>;
   drive(): Promise<void>;
   ringList(): Promise<RingtoneInfo[]>;
+  /** Re-reads /sd/janus/moth.conf on the device (even when unchanged). */
+  confApply(): Promise<ConfReport>;
+  /** Makes /sd/janus/themes/<name>.theme the device theme; "default" = built-in. */
+  confTheme(name: string): Promise<void>;
   /** Audio import (Rust side is a placeholder until the Ringtones task fills it in). */
   convertAudio(input: Uint8Array, opts: ConvertOpts): Promise<Uint8Array>;
 

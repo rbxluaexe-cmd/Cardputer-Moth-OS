@@ -254,3 +254,21 @@ h1, h2, h3, p { margin: 0; }
 .g-filetable td { padding: 2px 16px 2px 0; }
 .notice { background: #fbf3dc; color: #6b5210; padding: 8px 12px; border-radius: 8px; }
 @media (max-width: 1100px) { .g-body { grid-template-columns: 180px 1fr 240px; } .g-scripts { grid-template-columns: 150px 1fr; } .g-docs-wrap { display: none; } }
+
+/* ---------------- Customize tab ---------------- */
+.conf-editor { width: 100%; min-height: 320px; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; resize: vertical; box-sizing: border-box; }
+.conf-lint { margin: 6px 0 10px; display: grid; gap: 2px; }
+.ok-text { color: var(--ok); font-size: 12px; }
+.theme-maker { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; margin: 8px 0 12px; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin: 12px 0; }
+.swatch { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.swatch input[type="color"] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.theme-preview { width: 360px; height: 203px; border-radius: 10px; padding: 0 10px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 0 0 6px #111, 0 4px 18px rgba(0, 0, 0, 0.25); font: 600 14px/1.2 system-ui, sans-serif; overflow: hidden; }
+.tp-status { display: flex; justify-content: space-between; font-size: 11px; padding: 6px 2px 5px; }
+.tp-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; }
+.tp-dots { display: flex; gap: 6px; margin-top: auto; }
+.tp-dots span { width: 14px; height: 14px; border-radius: 50%; }
+@media (max-width: 900px) { .theme-maker { grid-template-columns: 1fr; } }
+.cz-note { margin-top: 14px; }
+.cz-gap { margin-bottom: 10px; }
+.cz-h3 { font-size: 13px; margin: 18px 0 8px; }

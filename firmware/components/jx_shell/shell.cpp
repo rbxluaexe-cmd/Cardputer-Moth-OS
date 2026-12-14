@@ -5,6 +5,9 @@
 #include "jx_hal.h"
 #include "jx_core.h"
 #include "jx_console.h"
+#include "jx_led.h"
+#include "jx_splash.h"
+#include "jx_userconf.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
@@ -16,6 +19,8 @@ namespace jx::hal { extern volatile uint32_t g_key_posted, g_key_dropped, g_usb_
 namespace jx::power { extern volatile uint32_t g_usb_glitches; }
 
 namespace jx::shell {
+
+const ui::Theme *user_theme_resolve(const ui::Theme *base);  // user_theme.cpp
 
 static const char *TAG = "shell";
 static jx_app_t s_self;
@@ -41,6 +46,7 @@ static void update_status()
     st.alarm = alarms::next() != 0;
     st.timer = timer::state() == timer::State::Running;
     st.sd = hal::sd_state() == hal::SdState::Mounted;
+    led::set_power(b.usb, b.charging, b.percent);
     st.time_valid = clock::valid();
     ui::set_status(st);
 }
@@ -173,10 +179,31 @@ static void check_due(ui::Transition tr)
     }
 }
 
+// Set from other tasks, handled by the UI loop under the frame lock.
+static volatile bool s_theme_dirty;
+static char s_conf_note[64];
+static volatile bool s_conf_note_ready;
+static const ui::Theme *s_base_theme;
+
 static void late_init_task(void *)
 {
-    hal::sd_mount();
+    hal::SdState sd = hal::sd_mount();
     hal::led_init();
+    led::init();
+    if (sd == hal::SdState::Error) led::pulse(led::Event::Error);
+    // /sd/janus/moth.conf: applied when it changed since last time (settings made on the device stay otherwise).
+    userconf::Report r;
+    if (sd == hal::SdState::Mounted && userconf::apply_file(false, &r) && !r.skipped) {
+        if (r.unknown || r.bad) {
+            snprintf(s_conf_note, sizeof s_conf_note, "moth.conf: %d problem%s", r.unknown + r.bad,
+                     r.unknown + r.bad == 1 ? "" : "s");
+            led::pulse(led::Event::Error);
+        } else {
+            snprintf(s_conf_note, sizeof s_conf_note, "moth.conf applied");
+            led::pulse(led::Event::Notice);
+        }
+        s_conf_note_ready = true;
+    }
     vTaskDelete(nullptr);
 }
 
@@ -191,28 +218,45 @@ void run(const Config &cfg)
     settings::init();
     hal::board_init();
     hal::display_init();
+    // Boot screen (logo or boot messages): cold starts only, never on an alarm wake or a hand-over from the menu.
+    s_base_theme = cfg.theme;
+    const ui::Theme *theme = user_theme_resolve(cfg.theme);
+    hal::Wake wake = hal::wake_cause();
+    splash::begin(*theme, wake == hal::Wake::PowerOn && !(mb->boot_flags & JX_BOOTF_SWITCHED));
+    splash::step("Keyboard");
     hal::keyboard_init();
+    splash::step("Battery monitor");
     hal::battery_init();
+    splash::step("Clock");
     clock::init();
+    splash::step("Alarms");
     alarms::init();
+    splash::step("Internal storage");
     storage::init();
+    splash::step("Timer and reminders");
     timer::init();
     reminders::init();
+    splash::step("Audio codec");
     hal::audio_init();
+    splash::step("Sound");
     sound::init();
+    splash::step("Power manager");
     power::init();
     if (cfg.self != JX_APP_MENU && settings::get_i("last_sys", 0) != cfg.self) settings::set_i("last_sys", cfg.self);
 
     static Canvas canvas(hal::framebuffer(), hal::W, hal::H);
-    ui::set_theme(cfg.theme);
+    ui::set_theme(theme);
+    userconf::set_theme_hook([] { s_theme_dirty = true; });
+    userconf::register_console();
     sound::set_ui_sounds(settings::get_i(((cfg.theme->id[0] == 's' && cfg.theme->id[1] == 't') || (cfg.theme->id[0] == 'm' && cfg.theme->id[1] == 'o')) ? "snd_ui_st" : "snd_ui_sc",
                                          cfg.theme->ui_sounds_default ? 1 : 0) != 0);
     ui::set_key_hook(global_keys);
+    splash::step("Home screen");
     update_status();
     ui::push(cfg.make_home(), ui::Transition::None);
+    splash::finish();
 
     // Whatever woke us from deep sleep (or is due right now) rings immediately.
-    hal::Wake wake = hal::wake_cause();
     check_due(ui::Transition::None);
 
     // First frame, then light up.
@@ -289,6 +333,16 @@ void run(const Config &cfg)
         int64_t f0 = esp_timer_get_time();
         console::frame_lock();
         hal::display_wait();  // never draw while the DMA still reads the framebuffer
+        if (s_theme_dirty) {  // a theme was picked (Settings, moth.conf, Moth Link): redraw everything with it
+            s_theme_dirty = false;
+            ui::set_theme(user_theme_resolve(s_base_theme));
+            canvas.markAllDirty();
+            ui::request_redraw();
+        }
+        if (s_conf_note_ready) {
+            s_conf_note_ready = false;
+            ui::toast(s_conf_note, 2500);
+        }
         if (s_cfg_on_frame) s_cfg_on_frame(dt);
         int64_t d0 = esp_timer_get_time();
         bool drew = ui::step(canvas, nullptr, now - ui_last, now);

@@ -4,6 +4,7 @@
 #include <math.h>
 #include "jx_core.h"
 #include "jx_hal.h"
+#include "jx_led.h"
 #include "jx_assets.h"
 #include "esp_pm.h"
 
@@ -68,11 +69,13 @@ public:
         // a missing SD file must never mean silence: fall back to a built-in
         if (!sound::play_ramp(rt, loop, vol, ramp)) sound::play_ramp("built-in:dawn", loop, vol, ramp);
         t0_ = hal::millis();
+        led::hold(true);  // the ring screen breathes the LED itself
     }
     ~RingScreen() override
     {
         sound::stop();
         hal::led_set(0, 0, 0);
+        led::hold(false);
         power::release("ring");
         s_ringing = false;
     }

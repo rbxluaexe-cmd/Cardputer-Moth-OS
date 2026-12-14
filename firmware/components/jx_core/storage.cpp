@@ -13,6 +13,7 @@
 #include "esp_vfs_fat.h"
 #include "ff.h"
 #include "jx_hal.h"
+#include "jx_led.h"
 #include "wear_levelling.h"
 #include "esp_heap_caps.h"
 static const char *TAG = "jx.storage";
@@ -146,7 +147,13 @@ bool info(const char *path, bool *is_dir, long *size, time_t *mtime)
     return true;
 }
 
-FILE *open(const char *path, const char *mode) { return fopen(P(path), mode); }
+FILE *open(const char *path, const char *mode)
+{
+#ifdef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4)) led::pulse(led::Event::Sd);  // status light: card activity
+#endif
+    return fopen(P(path), mode);
+}
 
 bool rename(const char *from, const char *to)
 {
@@ -158,6 +165,9 @@ bool write_atomic(const char *path, const void *data, size_t len)
 {
     char tmp[168];
     if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
+#ifdef ESP_PLATFORM
+    if (!strncmp(path, "/sd/", 4)) led::pulse(led::Event::Sd);
+#endif
     FILE *f = fopen(P(tmp), "wb");
     if (!f) return false;
     bool ok = len == 0 || fwrite(data, 1, len, f) == len;
