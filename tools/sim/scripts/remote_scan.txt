@@ -1,0 +1,51 @@
+# Find my TV: step through the TV power codes, back one, auto mode, Y opens the matching remotes, pick one
+face studio
+open
+key ENTER
+shot scan_start
+expect lab irsends 0
+# Y before sending anything: a hint, no crash
+type y
+shot scan_y_early
+key ENTER
+expect lab ir NEC 4 8
+shot scan_1
+key ENTER
+key ENTER
+expect lab irsends 3
+key LEFT
+expect lab irsends 4
+shot scan_back
+# auto: one code every 1.5 s, any key stops
+type a
+wait 3200
+expect lab irsends>= 6
+shot scan_auto
+key ESC
+shot scan_stopped
+expect lab irsends>= 6
+# K: another test button (Mute), TAB: another device
+type k
+shot scan_mute
+key TAB
+shot scan_projector
+key TAB
+key TAB
+key TAB
+key TAB
+type k
+type k
+type k
+# back on TV / Power: send code 1 (NEC 4/8, LG), say yes, pick the first remote
+key ENTER
+type y
+shot results
+key ENTER
+shot results_pad
+key ENTER
+expect lab ir NEC 4 8
+key ESC
+key ESC
+key ESC
+key ESC
+expect lab idle

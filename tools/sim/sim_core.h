@@ -16,6 +16,7 @@ bool sim_holds(const char *who);     // power::hold(who) is active
 void sim_wifi_clear();
 void sim_wifi_add(const char *ssid, int rssi, int channel, int auth, bool saved);
 void sim_wifi_fail(int mode);            // 0 ok, 1 start() fails, 2 start() = no memory
+void sim_wifi_net(bool ok);                // "wifi net ok": connect_saved() works (Roku tests)
 bool sim_wifi_active();                  // wifi::start() without wifi::stop()
 #ifdef SIM_HAS_LAB
 void sim_lab_pump(uint32_t dt_ms);       // advances the lab clock, runs lab tasks and finished scan jobs

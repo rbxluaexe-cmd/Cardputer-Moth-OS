@@ -99,6 +99,8 @@ Open work, most useful first:
    dead until the owner power-cycles the device. Never write `RTC_CNTL_USB_CONF` blindly.
 4. Phase 7 limits worth lifting: Scratch clones and rotation (sprites only flip left/right); bigger programs (memory).
 5. Not tested: real Linux (only WSL), Windows 10, macOS, IR reception (no receiver on board).
+6. Remote app (universal IR remote, `docs/REMOTE.md`): never tried on a real TV. Run its "To check on the device"
+   list. IR codes come only from CC0 Flipper-IRDB via `tools/ir/gen_irdb.py`; keep other code databases out.
 
 ## Website
 `site/` is the project website: plain HTML and CSS, no build step, no trackers, no external fonts. Colours are

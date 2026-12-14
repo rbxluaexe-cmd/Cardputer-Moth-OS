@@ -96,6 +96,29 @@ STUDIO -> **Media** plays MP3 and WAV files from the microSD card. Put music in 
 - Limits: one small mono speaker (stereo files are mixed down), no FLAC/OGG/AAC on the device (convert them with
   the PC app), file paths up to 159 characters, folders show the first 500 entries.
 
+## Remote (universal IR remote)
+
+**Remote** (on the home screen of Moth OS Lite and STUDIO) turns the Cardputer into a TV remote. Point the top
+edge at the device. Full guide: [docs/REMOTE.md](docs/REMOTE.md).
+- **Pick a brand**: 280 brands and 775 remote models (TVs, projectors, soundbars, streaming boxes, AV receivers)
+  from [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB). Type a letter to jump in the brand list.
+- **Find my TV**: sends the TV codes one at a time, most common first (99 power codes); press **Y** when the TV
+  reacts and pick your remote from the models that use that code. **A** steps through them on its own.
+- **Universal**: sends every known code of one button (power, mute, volume, channel) back to back.
+- **The remote**: power, input, volume, channels, arrows and OK, home, back, menu, numbers, colour keys, media keys,
+  plus every other button of the model by name. Keyboard shortcuts: `P` power, `M` mute, `=`/`-` volume,
+  `]`/`[` channel, `0`-`9`; `N` sends the arrow keys to the TV. Hold a key to keep sending. `S` saves it to
+  **My remotes**.
+- **Macros**: record a chain of buttons from your saved remotes ("TV on, soundbar on, HDMI 2") and set the pause
+  after each; run it with one key.
+- **Roku over Wi-Fi**: finds Roku players and Roku TVs on your network, sends keys and types text into search (no
+  IR needed; uses a saved Wi-Fi network).
+- **From microSD**: Flipper Zero `.ir` files in `/sd/janus/remotes/` (read only), so any remote of the whole
+  Flipper-IRDB (air conditioners, fans, LED strips...) or one you recorded with a Flipper works.
+- Protocols: NEC, NEC extended, NEC42, Samsung32, Sony SIRC 12/15/20, Philips RC5/RC5X/RC6, Panasonic Kaseikyo,
+  RCA, Pioneer and raw recordings. The Cardputer has no IR receiver, so it cannot learn a remote or see whether the
+  TV reacted. **Not tested on real TVs or a real Roku yet** (range unknown too).
+
 ## Lab and Files (STUDIO, phase 5)
 
 STUDIO -> **Lab** has hardware experiments. Each one starts its hardware when you open it and switches it off again
@@ -104,8 +127,9 @@ when you leave.
 - **Bluetooth**: Bluetooth LE devices nearby (name, maker, signal); ENTER shows details. The ESP32-S3 has Bluetooth
   LE only, so old classic-only devices do not show. Not available while music plays (not enough memory) and never at
   the same time as Wi-Fi.
-- **IR remote**: Samsung, LG and Sony TV buttons plus your own codes (NEC, Samsung, Sony 12/15/20, RC5). Point the
-  top of the Cardputer at the TV. The Cardputer has no IR receiver, so it cannot learn remotes.
+- **IR remote**: Samsung, LG and Sony TV buttons plus your own codes in any protocol the Remote app knows. Point
+  the top of the Cardputer at the TV. The Cardputer has no IR receiver, so it cannot learn remotes. For every
+  brand, use the **Remote** app.
 - **Motion**: tilt (bubble level), acceleration, rotation and chip temperature from the BMI270 sensor.
 - **Grove pins**: G1/G2 as input, output, analog (mV) or PWM. **3.3 V only.** The port reads about 3.1 V with
   nothing connected.
@@ -219,3 +243,5 @@ ESP-IDF and its NimBLE Bluetooth stack: Apache-2.0. BMI270 motion-sensor configu
 (BSD-3-Clause), taken from M5Unified (MIT), which is also the source of the ES8311 microphone and BMI270 start-up
 register values. PC app: see pc/THIRD_PARTY_NOTICES.md (LAME is LGPL and statically linked).
 Luau (phase 6): MIT.
+IR codes: [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) by its contributors, CC0 1.0 (public domain),
+converted by `tools/ir/gen_irdb.py`.

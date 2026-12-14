@@ -73,6 +73,8 @@
 #endif
 #ifdef SIM_HAS_SETTINGS
 #include "jx_sysapps.h"
+#ifdef SIM_HAS_REMOTE
+#include "remote_app.h"
 #endif
 #ifdef SIM_HAS_GAME
 #include "game_app.h"
@@ -431,6 +433,9 @@ static Screen *make(const std::string &app)
 #endif
 #ifdef SIM_HAS_LAB
     if (app == "lab") return studio::make_lab();
+#endif
+#ifdef SIM_HAS_REMOTE
+    if (app == "remote") return studio::make_remote();
 #endif
 #ifdef SIM_HAS_GAME
     if (app == "game") return studio::make_games();

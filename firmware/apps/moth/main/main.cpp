@@ -9,6 +9,7 @@
 #include "media_app.h"
 #include "files_app.h"
 #include "lab_app.h"
+#include "remote_app.h"
 #include "jx_lab.h"
 #include "jx_luau.h"
 #include "jx_3d.h"
@@ -20,7 +21,7 @@ using namespace jx::ui;
 namespace {
 
 // Order: everyday tools first, then media and files, then making and experimenting, then the system.
-enum App { Notes, Calc, Timer, Timetable, Reminders, Media, Files, Games, Code, World3d, Lab, Alarms, Night, Settings, Count };
+enum App { Notes, Calc, Timer, Timetable, Reminders, Media, Files, Remote, Games, Code, World3d, Lab, Alarms, Night, Settings, Count };
 
 class Home : public CarouselScreen {
 public:
@@ -33,6 +34,7 @@ public:
         add("Reminders", "", IconId::Reminder);
         add("Media", "MP3 + WAV player", IconId::Media);
         add("Files", "microSD", IconId::Files);
+        add("Remote", "TV remote, any brand", IconId::Infrared);
         add("Games", "3D engine", IconId::Games);
         add("Code", "Luau scripts", IconId::Code);
         add("3D", "Low-poly scenes", IconId::Cube3d);
@@ -82,6 +84,7 @@ private:
             case Reminders: ui::push(school::make_reminders()); break;
             case Media: ui::push(studio::make_media()); break;
             case Files: ui::push(studio::make_files()); break;
+            case Remote: ui::push(studio::make_remote()); break;
             case Games: ui::push(studio::make_games()); break;
             case Code: ui::push(studio::make_code()); break;
             case World3d: ui::push(studio::make_3d()); break;

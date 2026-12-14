@@ -1,0 +1,78 @@
+# Remote: pick a brand, the pad (grid, hotkeys, held keys, a missing button, pages, TV arrows), save, remove
+face studio
+open
+expect lab irsends 0
+shot home
+# Pick a brand -> TV -> "s" jumps to Samsung -> its first remote (Samsung, 27 buttons)
+key DOWN
+key ENTER
+shot cats
+key ENTER
+shot brands
+type s
+shot brands_s
+key ENTER
+shot samsung_sets
+key ENTER
+shot pad
+expect lab irsends 0
+# ENTER on the selected cell (Power): Samsung32 07/02
+key ENTER
+expect lab ir Samsung 7 2
+expect lab carrier 38000
+shot pad_sent
+# hotkeys: m mute, = vol+, ] ch+
+type m
+expect lab irsends 2
+type =
+type ]
+expect lab irsends 4
+# held ENTER keeps sending (held presses)
+key RIGHT x4
+holdenter 5
+expect lab irheld>= 2
+# a button this remote lacks: Guide is in the grid; this remote has none -> message, nothing sent
+type g
+shot pad_missing
+# pages
+key TAB
+shot pad_numbers
+type 7
+key TAB
+shot pad_media
+key TAB
+shot pad_all
+key DOWN x3
+key ENTER
+shot pad_all_sent
+key TAB
+# TV arrows: ; goes to the TV as Up, ESC leaves the mode (does not close the pad)
+type n
+shot pad_tvnav
+key ;
+key ESC
+shot pad_tvnav_off
+# save to My remotes, then back to home
+type s
+shot pad_saved
+expect sets rm0 d|0|Samsung|Generic
+key ESC
+key ESC
+key ESC
+key ESC
+shot home_saved
+# open the saved remote straight from home (it is the first row; the cursor stayed on Pick a brand)
+key UP x2
+key ENTER
+shot saved_pad
+key ENTER
+expect lab ir Samsung 7 2
+key ESC
+# remove it again (D on a saved row, confirm Remove)
+type d
+shot remove_dialog
+key LEFT
+key ENTER
+shot home_after_remove
+key ESC
+expect lab idle
