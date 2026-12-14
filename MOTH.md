@@ -18,10 +18,17 @@ The owner's plan (2026-12-13). JANUS is the working code base; **Moth OS** is wh
 - Lite edition: `firmware/apps/moth`, one system with every app and the Moth theme. Runs on the device
   (2026-12-13); details and memory numbers in `docs/ARCHITECTURE.md`.
 
+- Rename: the screens, the PC app and the docs say Moth OS / Moth Link. The internal `jx_*` names and the card
+  folder `/sd/janus/` keep the old name on purpose (files already on people's cards stay where they are).
+
 ## Not done yet
-- Name check: nobody has checked whether "Moth OS" is already taken.
-- Website and funding: not started.
-- The code, screens and PC app still say JANUS.
+- Name check (searched GitHub and the web, 2026-12-14): "MothSynths/MothOS" (about 133 stars) is the firmware of
+  the Mothsynth, a small ESP32-based keychain synth and tracker sold on Tindie. A few tiny unrelated repositories are
+  called moth-os, and "mothos" is a music act on Bandcamp. So the name is already used by another small embedded
+  firmware project. The owner decides whether to keep it.
+- Website: not started.
+- Funding: `.github/FUNDING.yml` and `docs/FUNDING.md` are ready, but no account is filled in yet, so there is no
+  Sponsor button.
 
 ## Suggestions for whoever builds it (not decided by the owner)
 - Keep a hacker edition to learning and experiments on hardware and networks you own or may test. Jammers,
