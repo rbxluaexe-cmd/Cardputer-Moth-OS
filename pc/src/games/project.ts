@@ -10,6 +10,10 @@ export function checkProjectName(name: string): string | null {
   return null;
 }
 
+/** The names a new project dialog starts with (each must pass checkProjectName: ":" is not allowed). */
+export const NEW_GAME_NAME = "My game";
+export const NEW_MICROBIT_NAME = "My microbit";
+
 /** A name for a new scene or script file: letters, digits, _ and -, 1..30 characters. */
 export function checkFileStem(stem: string): string | null {
   return /^[A-Za-z0-9_-]{1,30}$/.test(stem) ? null : "Use 1 to 30 letters, digits, _ or -";
