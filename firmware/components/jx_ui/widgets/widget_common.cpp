@@ -209,6 +209,22 @@ int draw_key_hints(Canvas &c, Rect area, int y, const KeyHint *h, int n)
     return total;
 }
 
+int draw_text_lines(Canvas &c, const Font &f, Rect box, const char *text, Color col, Align a, int loops)
+{
+    if (!text || box.w <= 0) return 0;
+    const int lh = f.line_height;
+    const int cap = box.h / lh;
+    const int n = Canvas::textBoxMeasure(f, box.w, text);
+    if (n >= 1 && n <= (cap < 1 ? 1 : cap)) {
+        int y = box.y + (box.h - n * lh) / 2;
+        if (n == 1) c.textClip(f, box.x, y, box.w, text, col, a);
+        else c.textBox(f, {box.x, (int16_t)y, box.w, (int16_t)(n * lh)}, text, col, a);
+        return n;
+    }
+    draw_marquee(c, f, box.x, box.y + (box.h - lh) / 2, box.w, text, col, a, 255, loops);
+    return 1;
+}
+
 int draw_hint_line(Canvas &c, const Font &f, int x, int y, int w, const char *text, Color col, Align a)
 {
     if (!text) return 0;

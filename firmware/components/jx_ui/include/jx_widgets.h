@@ -52,6 +52,10 @@ int draw_key_hints(Canvas &c, Rect area, int y, const KeyHint *h, int n);
 // When it is too wide for [x, x+w) whole parts are dropped from the end; it is never cut with "...".
 // y is the line top; a aligns the line in the box. Returns the width drawn.
 int draw_hint_line(Canvas &c, const Font &f, int x, int y, int w, const char *text, Color col, Align a = Align::Center);
+// Main text in a box (a title, a reminder): one line when it fits, else wrapped on as many lines as the box
+// holds (centred vertically in it); when even that is not enough, one line in the middle that scrolls
+// (draw_marquee, `loops` rounds, 0 = for ever). Never "...". Returns the number of lines drawn.
+int draw_text_lines(Canvas &c, const Font &f, Rect box, const char *text, Color col, Align a = Align::Center, int loops = 3);
 // Small chevron (dir 0 right, 1 left, 2 up, 3 down) centred on (cx,cy), s = half extent in px.
 void draw_chevron(Canvas &c, float cx, float cy, float s, Color col, int dir, float width = 1.5f);
 
