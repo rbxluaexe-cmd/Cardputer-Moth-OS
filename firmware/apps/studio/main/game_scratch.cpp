@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <string>
+#include <initializer_list>
 
 #include "game_port.h"
 #include "game_rt.h"
@@ -230,14 +230,23 @@ int f_listtext(lua_State *L)
         single = strlen(str(L, -1, buf, sizeof buf)) == 1;
         lua_pop(L, 1);
     }
-    std::string out;
+    // a Luau buffer, not std::string: errors are longjmps here (LUA_USE_LONGJMP), which skip C++ destructors, so an
+    // out-of-memory error while building the text would leak the string's heap block. The buffer's stack slot must
+    // stay at the top (or just below the value luaL_addvalue adds) whenever text is added.
+    luaL_Strbuf b;
+    luaL_buffinit(L, &b);
     for (int i = 1; i <= n; ++i) {
-        if (i > 1 && !single) out += ' ';
+        if (i > 1 && !single) luaL_addchar(&b, ' ');
         lua_rawgeti(L, 1, i);
-        out += str(L, -1, buf, sizeof buf);
-        lua_pop(L, 1);
+        if (lua_type(L, -1) == LUA_TSTRING) {
+            luaL_addvalue(&b);   // pops it
+        } else {
+            const char *s = str(L, -1, buf, sizeof buf);   // buf or a literal
+            lua_pop(L, 1);
+            luaL_addstring(&b, s);
+        }
     }
-    lua_pushlstring(L, out.data(), out.size());
+    luaL_pushresult(&b);
     return 1;
 }
 int f_find(lua_State *L)
