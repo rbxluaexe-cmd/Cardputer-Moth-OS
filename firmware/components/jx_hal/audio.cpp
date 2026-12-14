@@ -41,16 +41,29 @@ static void codec_on()
     codec_write(0x12, 0x00);  // power up DAC
     codec_write(0x13, 0x10);  // enable output to HP drive
     codec_write(0x37, 0x08);  // bypass DAC EQ
-    codec_write(0x32, vol_reg(s_vol));
+    codec_write(0x31, 0x00);  // DAC unmute (codec_off left it muted)
+    codec_write(0x32, 0x00);
+}
+
+// Volume in small steps while I2S still runs (sending zeros): a jump makes the speaker click.
+static void vol_ramp(uint8_t from, uint8_t to)
+{
+    const int steps = 12;
+    for (int i = 1; i <= steps; i++) {
+        codec_write(0x32, (uint8_t)(from + (to - from) * i / steps));
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
 }
 
 static void codec_off()
 {
-    codec_write(0x32, 0x00);  // mute first: avoids a pop
-    codec_write(0x12, 0x02);  // DAC power down
-    codec_write(0x13, 0x00);
-    codec_write(0x0D, 0xFC);  // analog power down
-    codec_write(0x00, 0x00);  // CSM off
+    vol_ramp(vol_reg(s_vol), 0);  // fade out, then mute: the pop came from cutting the output while it played
+    codec_write(0x31, 0x60);      // DAC soft mute
+    vTaskDelay(pdMS_TO_TICKS(10));
+    codec_write(0x12, 0x02);      // DAC power down
+    codec_write(0x13, 0x00);      // output driver off
+    codec_write(0x0D, 0xFC);      // analog power down
+    codec_write(0x00, 0x00);      // CSM off
 }
 
 // TX alone normally; TX+RX (full duplex, shared clocks) only while the mic runs: the RX DMA buffers cost ~6 KB.
@@ -141,6 +154,7 @@ esp_err_t audio_power(bool on, uint32_t rate)
             }
             err = i2s_channel_enable(s_tx);  // BCLK must run before the codec locks to it
             codec_on();
+            vol_ramp(0, vol_reg(s_vol));  // fade in from silence: no click when the output wakes
             s_on = true;
         }
     } else if (s_on) {

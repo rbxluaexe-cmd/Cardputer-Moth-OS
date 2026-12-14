@@ -24,7 +24,7 @@ static constexpr int kChunk = 256;            // frames per write (1 KB)
 static constexpr uint32_t kSynthRate = 22050;
 static constexpr int kMaxNotes = 640;         // 2.5 KB while a JRT plays
 static constexpr size_t kMaxJrtFile = 8192;
-static constexpr uint32_t kIdleOffMs = 300;
+static constexpr uint32_t kIdleOffMs = 4000;  // stay on between UI blips: each power cycle is a chance to click
 static constexpr int kLoopGapMs = 450;
 
 enum CmdType : uint8_t { C_PLAY, C_STOP, C_BLIP, C_TONE, C_SETVOL, C_MUSIC, C_PAUSE, C_RESUME, C_SEEK };
