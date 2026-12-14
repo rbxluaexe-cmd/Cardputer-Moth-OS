@@ -448,7 +448,8 @@ export async function importSb3(bytes: Uint8Array, rasterize: Rasterizer, title 
   const fail = (message: string): ScratchImport => ({ ok: false, problems: [{ where: "project", message }], warnings: [], main: "", sheet: new Uint8Array(), stats: { sprites: 0, costumes: 0, sheetBytes: 0, scale: 1 } });
   let files: Map<string, Uint8Array>;
   try {
-    files = await readZip(bytes);
+    // sounds are not played on the device: they are not unpacked
+    files = await readZip(bytes, (name) => !/\.(wav|mp3)$/i.test(name));
   } catch (e) {
     return fail((e as Error).message);
   }

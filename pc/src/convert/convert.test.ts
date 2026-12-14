@@ -113,3 +113,39 @@ test("scratch: a missing costume file is a problem, not a crash", async () => {
   assert.equal(r.ok, false);
   assert.match(r.problems[0].message, /missing/);
 });
+
+// ---- zip robustness ----
+import { deflateRawSync } from "node:zlib";
+import { ZIP_MAX_TOTAL, ZipError } from "./zip.ts";
+
+/** A zip with one deflated entry (method 8). */
+function deflatedZip(name: string, raw: Uint8Array): Uint8Array {
+  const z = writeZipStore([[name, new Uint8Array(deflateRawSync(raw))]]);
+  const dv = new DataView(z.buffer);
+  dv.setUint16(8, 8, true); // local header: method
+  const cen = z.length - 22 - (46 + name.length);
+  dv.setUint16(cen + 10, 8, true); // central directory: method
+  return z;
+}
+
+test("zip: a zip bomb stops at the size limit instead of filling memory", async () => {
+  const z = deflatedZip("project.json", new Uint8Array(ZIP_MAX_TOTAL + 1024));
+  assert.ok(z.length < 200 * 1024);
+  await assert.rejects(readZip(z), (e: unknown) => e instanceof ZipError && /more than 64 MB/.test((e as Error).message));
+});
+
+test("zip: damaged or cut-short entries are ZipErrors that name the entry", async () => {
+  const good = deflatedZip("a.txt", enc.encode("hello hello hello hello"));
+  assert.equal(new TextDecoder().decode((await readZip(good)).get("a.txt")), "hello hello hello hello");
+  const bad = good.slice();
+  for (let i = 35; i < 40; i++) bad[i] ^= 0xff; // inside the deflate data
+  await assert.rejects(readZip(bad), (e: unknown) => e instanceof ZipError && /a\.txt/.test((e as Error).message));
+  const short = writeZipStore([["b.bin", new Uint8Array(100)]]);
+  new DataView(short.buffer).setUint32(short.length - 22 - 51 + 20, 5000, true); // claims more bytes than the file has
+  await assert.rejects(readZip(short), (e: unknown) => e instanceof ZipError && /b\.bin/.test((e as Error).message));
+});
+
+test("zip: entries the caller does not want are not unpacked", async () => {
+  const z = writeZipStore([["project.json", enc.encode("{}")], ["s.wav", new Uint8Array(10)]]);
+  assert.deepEqual([...(await readZip(z, (n) => !n.endsWith(".wav"))).keys()], ["project.json"]);
+});
