@@ -250,3 +250,15 @@ test("micro:bit: and / or use Python truth (0, '' and [] are false), as conditio
   assert.match(l[5], /y = \(function\(__v\) if __truthy\(__v\) then return __v end return 7 end\)\(len\(/); // a call runs once
   assert.match(l[6], /z = \(\(n > 1\) and n\)/);                               // a real boolean on the left: plain and
 });
+
+test("micro:bit: from random / time / music / math import name calls the module's member", () => {
+  const r = convertMicrobit("from microbit import *\nfrom random import randint\nfrom time import sleep\nx = randint(1, 6)\nsleep(1)\n");
+  assert.equal(r.ok, true, JSON.stringify(r.problems));
+  const l = r.main.split("\n");
+  assert.match(l[3], /x = random\.randint\(1, 6\)/); // was randint(1, 6): a nil call on the device
+  assert.match(l[4], /__sleep_s\(1\)/);              // was sleep(1): 1 ms instead of 1 s
+  assert.match(l[0], /mb\.open\("[^"]*random\.randint/);
+  const star = convertMicrobit("from random import *\nx = randint(1, 2)\n");
+  assert.equal(star.ok, false);
+  assert.match(star.problems[0].message, /import random/);
+});

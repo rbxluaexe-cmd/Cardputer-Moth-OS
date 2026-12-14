@@ -207,7 +207,7 @@ export type Stmt =
   | { t: "return"; e?: Expr; line: number }
   | { t: "break" | "continue" | "pass"; line: number }
   | { t: "global"; names: string[]; line: number }
-  | { t: "import"; module: string; names: string[]; line: number };
+  | { t: "import"; module: string; names: string[]; line: number; from?: boolean };
 
 // ---------------------------------------------------------------- parser
 class Parser {
@@ -438,7 +438,7 @@ class Parser {
             }
             if (paren) this.expectOp(")");
           }
-          return { t: "import", module: m, names, line: t.line };
+          return { t: "import", module: m, names, line: t.line, from: true };
         }
       }
     }
@@ -797,6 +797,8 @@ export class Emitter {
   lines: string[] = [];
   used = new Set<string>();
   defs = new Map<string, string[]>(); // user functions -> parameter names (keyword arguments)
+  /** from random import randint: randint -> random.randint (names the program never assigns) */
+  aliases = new Map<string, string>();
   private scope: Scope = { locals: new Set(), globals: new Set(), isModule: true };
   d: Dialect;
   constructor(d: Dialect) {
@@ -811,7 +813,7 @@ export class Emitter {
 
   // ---- expressions ----
   dotted(e: Expr): string | null {
-    if (e.t === "name") return e.id;
+    if (e.t === "name") return this.aliases.get(e.id) ?? e.id;
     if (e.t === "attr") {
       const o = this.dotted(e.o);
       return o ? `${o}.${e.name}` : null;
@@ -872,6 +874,11 @@ export class Emitter {
       case "const":
         return e.v === "True" ? "true" : e.v === "False" ? "false" : "nil";
       case "name": {
+        const alias = this.aliases.get(e.id);
+        if (alias) {
+          const [m, member] = alias.split(".");
+          return this.ex({ t: "attr", o: { t: "name", id: m, line: e.line }, name: member, line: e.line });
+        }
         this.used.add(e.id);
         const r = this.d.renames.get(e.id);
         return r ?? luaName(e.id);
@@ -1149,6 +1156,31 @@ export class Emitter {
   }
 }
 
+/** modules whose members can be imported by name (from music import play) */
+const FROM_MODULES = ["random", "music", "time", "utime", "math"];
+
+/** every name the program assigns, loops over, defines or takes as a parameter, anywhere */
+function assignedNames(prog: Stmt[]): Set<string> {
+  const out = new Set<string>();
+  const visit = (ss: Stmt[]) => {
+    for (const s of ss) {
+      if (s.t === "assign") for (const tg of s.targets) (tg.t === "list" ? tg.items : [tg]).forEach((i) => i.t === "name" && out.add(i.id));
+      else if (s.t === "aug" && s.target.t === "name") out.add(s.target.id);
+      else if (s.t === "for") s.targets.forEach((n) => out.add(n));
+      else if (s.t === "def") {
+        out.add(s.name);
+        s.params.forEach((p) => out.add(p.name));
+      }
+      if (s.t === "if") {
+        visit(s.body);
+        visit(s.orelse);
+      } else if (s.t === "while" || s.t === "for" || s.t === "def") visit(s.body);
+    }
+  };
+  visit(prog);
+  return out;
+}
+
 /** Parses + translates; throws PyError on the first problem. */
 export function translate(src: string, d: Dialect): { lines: string[]; moduleNames: string[]; used: Set<string> } {
   const prog = parse(src);
@@ -1160,6 +1192,13 @@ export function translate(src: string, d: Dialect): { lines: string[]; moduleNam
     }
   }
   const em = new Emitter(d);
+  // from random import randint / from time import sleep: the bare name means the module's member
+  const assigned = assignedNames(prog);
+  for (const s of prog) {
+    if (s.t !== "import" || !s.from || !FROM_MODULES.includes(s.module)) continue;
+    if (s.names.includes("*")) throw new PyError(s.line, `from ${s.module} import * is not supported: use import ${s.module} and ${s.module}.name`);
+    for (const n of s.names) if (!assigned.has(n)) em.aliases.set(n, `${s.module}.${n}`);
+  }
   const { body, globals } = em.module(prog);
   return { lines: body, moduleNames: globals, used: em.used };
 }
