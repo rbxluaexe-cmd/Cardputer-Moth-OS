@@ -187,9 +187,11 @@ static const ui::Theme *s_base_theme;
 
 static void late_init_task(void *)
 {
-    hal::SdState sd = hal::sd_mount();
-    hal::led_init();
+    // The light first: mounting the card can take seconds (a slow or missing card), and it was dark until then.
+    esp_err_t le = hal::led_init();
+    if (le != ESP_OK) ESP_LOGE(TAG, "status light: RMT init failed: %s", esp_err_to_name(le));
     led::init();
+    hal::SdState sd = hal::sd_mount();
     if (sd == hal::SdState::Error) led::pulse(led::Event::Error);
     // /sd/janus/moth.conf: applied when it changed since last time (settings made on the device stay otherwise).
     userconf::Report r;

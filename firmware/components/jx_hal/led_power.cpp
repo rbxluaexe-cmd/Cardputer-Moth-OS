@@ -4,6 +4,7 @@
 #include "driver/gpio.h"
 #include "esp_sleep.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "freertos/task.h"
 
 namespace jx::hal {
@@ -23,15 +24,25 @@ esp_err_t led_init()
     cc.resolution_hz = 10 * 1000 * 1000;  // 0.1 us ticks
     cc.mem_block_symbols = 48;
     cc.trans_queue_depth = 2;
-    esp_err_t err = rmt_new_tx_channel(&cc, &s_led_ch);
+    // s_led_ch is published only when the channel can send: led_set() checks it, and a half-made channel (no
+    // encoder yet, not enabled) made the first writes fail.
+    rmt_channel_handle_t ch = nullptr;
+    esp_err_t err = rmt_new_tx_channel(&cc, &ch);
     if (err != ESP_OK) return err;
     rmt_bytes_encoder_config_t ec = {};
     ec.bit0 = {{4, 1, 9, 0}};   // 0.4 us high, 0.9 us low
     ec.bit1 = {{8, 1, 5, 0}};   // 0.8 us high, 0.5 us low
     ec.flags.msb_first = 1;
     err = rmt_new_bytes_encoder(&ec, &s_led_enc);
-    if (err != ESP_OK) return err;
-    rmt_enable(s_led_ch);
+    if (err == ESP_OK) err = rmt_enable(ch);
+    if (err != ESP_OK) {
+        rmt_del_channel(ch);
+        return err;
+    }
+    // The pin was an input until now: hold it low for longer than the WS2812 reset time (> 280 us) before the
+    // first frame, so the LED does not take a stray edge as the start of a frame.
+    esp_rom_delay_us(300);
+    s_led_ch = ch;
     led_set(0, 0, 0);
     return ESP_OK;
 }

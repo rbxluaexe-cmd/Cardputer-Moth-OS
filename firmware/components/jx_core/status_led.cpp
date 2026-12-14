@@ -55,6 +55,8 @@ bool s_usb, s_charging;
 uint8_t s_pct = 100;
 // What the LED shows now (0xFFFFFFFF = unknown, forces a write)
 uint32_t s_shown = 0xFFFFFFFF;
+// Something changed since the timer last looked (see tick(): a change must never be lost while it stops)
+bool s_dirty;
 
 uint32_t now_ms() { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -82,8 +84,10 @@ uint32_t target(uint32_t t, bool *animating)
         s_p_live = false;
     }
     if (s_usb && s_chg_show) {
-        // Dimmer than a pulse: it stays on for hours.
-        uint32_t c = scale(s_charging ? s_col[(int)Colour::Charging] : (s_pct >= 98 ? s_col[(int)Colour::Full] : 0));
+        // Dimmer than a pulse: it stays on for hours. On USB the battery is either charging or charged: the HAL
+        // calls it charging below 4150 mV, and "charged" used to need 98 % (about 4160 mV), so 4150..4159 mV
+        // showed nothing at all.
+        uint32_t c = scale(s_charging ? s_col[(int)Colour::Charging] : s_col[(int)Colour::Full]);
         return ((c >> 1) & 0x7F7F7F) | (c & 0x010101);
     }
     if (!s_usb && s_pct <= 5) {
@@ -99,6 +103,7 @@ void tick(void *)
     uint32_t want;
     portENTER_CRITICAL(&s_mux);
     bool held = s_held;
+    s_dirty = false;
     want = target(now_ms(), &anim);
     portEXIT_CRITICAL(&s_mux);
     if (held) { esp_timer_stop(s_timer); return; }
@@ -106,11 +111,22 @@ void tick(void *)
         s_shown = want;
         hal::led_set((uint8_t)(want >> 16), (uint8_t)(want >> 8), (uint8_t)want);
     }
-    if (!anim) esp_timer_stop(s_timer);  // still and drawn: nothing to do until the next change
+    if (anim) return;
+    // Still and drawn: stop until the next change. A change made between reading the state above and this stop
+    // saw the timer still running, so kick() did not restart it: look again and restart it ourselves, or that
+    // change (the charging colour at boot, a pulse) would never reach the LED.
+    esp_timer_stop(s_timer);
+    portENTER_CRITICAL(&s_mux);
+    bool again = s_dirty && !s_held;
+    portEXIT_CRITICAL(&s_mux);
+    if (again && !esp_timer_is_active(s_timer)) esp_timer_start_periodic(s_timer, kTickUs);
 }
 
 void kick()
 {
+    portENTER_CRITICAL(&s_mux);
+    s_dirty = true;
+    portEXIT_CRITICAL(&s_mux);
     if (!s_ready || s_held) return;
     if (!esp_timer_is_active(s_timer)) esp_timer_start_periodic(s_timer, kTickUs);
 }
