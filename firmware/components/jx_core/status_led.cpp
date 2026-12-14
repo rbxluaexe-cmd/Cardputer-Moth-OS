@@ -120,7 +120,7 @@ void tick(void *)
         s_sent_ms = t_now;
         hal::led_set((uint8_t)(want >> 16), (uint8_t)(want >> 8), (uint8_t)want);
     }
-    if (anim) return;
+    if (anim || want) return;  // a lit colour keeps the timer: it is resent twice a second
     // Still and drawn: stop until the next change. A change made between reading the state above and this stop
     // saw the timer still running, so kick() did not restart it: look again and restart it ourselves, or that
     // change (the charging colour at boot, a pulse) would never reach the LED.
