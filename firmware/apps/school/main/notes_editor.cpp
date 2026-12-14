@@ -211,21 +211,34 @@ private:
         }
         if (!path_[0]) {
             char name[24];
-            if (!storage::data_ok() || !storage::ensure_dir(notes::kDir) || !notes::new_name(false, name, sizeof name)) {
+            if (storage::data_ok() && storage::ensure_dir(notes::kDir) && notes::new_name(false, name, sizeof name))
+                notes::path_of(false, name, path_, sizeof path_);
+        }
+        if (!path_[0] || !storage::write_atomic(path_, ta_.text(), n)) {
+            // Internal storage full (or broken): keep the note on the microSD card instead.
+            if (!move_to_sd(n)) {
                 failed_ = true;
                 return false;
             }
-            notes::path_of(false, name, path_, sizeof path_);
-        }
-        if (!storage::write_atomic(path_, ta_.text(), n)) {
-            failed_ = true;
-            return false;
         }
         exists_ = true;
         dirty_ = false;
         failed_ = false;
         flash_ms_ = kSavedFlashMs;
         notes::bump();
+        return true;
+    }
+
+    bool move_to_sd(size_t n)
+    {
+        if (strncmp(path_, notes::kSdDir, strlen(notes::kSdDir)) == 0 && path_[0]) return false;  // already there
+        char name[24], sd[sizeof path_];
+        if (!storage::sd_ok() || !storage::ensure_dir(notes::kSdDir) || !notes::new_name(true, name, sizeof name)) return false;
+        notes::path_of(true, name, sd, sizeof sd);
+        if (!storage::write_atomic(sd, ta_.text(), n)) return false;
+        if (exists_ && path_[0]) storage::remove(path_);  // the old internal copy: the card has the newer text
+        snprintf(path_, sizeof path_, "%s", sd);
+        toast("Internal storage full: saved on the microSD card");
         return true;
     }
 
