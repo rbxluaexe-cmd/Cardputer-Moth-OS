@@ -215,7 +215,7 @@ esp_err_t keyboard_init()
     gpio_install_isr_service(0);
     gpio_isr_handler_add((gpio_num_t)pin::KBD_INT, kbd_isr, nullptr);
     gpio_isr_handler_add((gpio_num_t)pin::BTN_G0, kbd_isr, nullptr);
-    xTaskCreatePinnedToCore(kbd_task, "kbd", 3072, nullptr, 12, &s_task, 0);
+    xTaskCreatePinnedToCore(kbd_task, "kbd", 2560, nullptr, 12, &s_task, 0);
     s_last_activity = millis();
     return err;
 }

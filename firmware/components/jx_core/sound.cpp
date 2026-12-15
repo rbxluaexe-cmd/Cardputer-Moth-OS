@@ -806,7 +806,7 @@ void init()
     jx::hal::audio_init();
     s_q = xQueueCreate(6, sizeof(Cmd));
     if (!s_q) { ESP_LOGE(TAG, "no memory for queue"); return; }
-    if (xTaskCreatePinnedToCore(sound_task, "sound", 5120, nullptr, 15, nullptr, 1) != pdPASS)
+    if (xTaskCreatePinnedToCore(sound_task, "sound", 4096, nullptr, 15, nullptr, 1) != pdPASS)
         ESP_LOGE(TAG, "cannot create sound task");
     jx::hal::audio_set_volume((uint8_t)sys_volume());
 }

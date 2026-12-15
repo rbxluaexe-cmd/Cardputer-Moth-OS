@@ -20,6 +20,14 @@ function Build-App($app) {
     $dir = Join-Path $root "firmware\apps\$app"
     $log = Join-Path $env:TEMP "janus_build_$app.log"
     $sw = [Diagnostics.Stopwatch]::StartNew()
+    # ESP-IDF reads sdkconfig.common / sdkconfig.defaults only when it creates sdkconfig: an existing sdkconfig
+    # silently keeps the old values. Regenerate it when a defaults file changed after it was made.
+    $cfg = "$dir\sdkconfig"
+    if (Test-Path $cfg) {
+        $t = (Get-Item $cfg).LastWriteTimeUtc
+        $newer = @("$root\firmware\sdkconfig.common", "$dir\sdkconfig.defaults") | Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTimeUtc -gt $t }
+        if ($newer) { "  {0}: settings changed ({1}), regenerating sdkconfig" -f $app, (($newer | Split-Path -Leaf) -join ', '); Remove-Item $cfg }
+    }
     if (-not (Test-Path "$dir\build\CMakeCache.txt")) {
         & powershell -NoProfile -ExecutionPolicy Bypass -File $idf -C $dir -B "$dir\build" set-target esp32s3 *> $log
     }

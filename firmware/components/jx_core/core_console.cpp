@@ -178,6 +178,13 @@ static const char *auth_name(uint8_t a)
 static void cmd_wifi(int argc, char **argv)
 {
     const char *sub = argc > 1 ? argv[1] : "status";
+    if (!strcmp(sub, "up")) {  // connect to a saved network and stay connected (tests: games with Wi-Fi on)
+        esp_err_t e = wifi::connect_saved(15000);
+        if (e == ESP_OK) reply("ok connected, free heap %u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+        else reply("err %s", wifi::state_text());
+        return;
+    }
+    if (!strcmp(sub, "down")) { wifi::stop(); reply("ok stopped"); return; }
     if (!strcmp(sub, "scan")) {
         bool was = wifi::active();
         wifi::Ap *aps = (wifi::Ap *)malloc(sizeof(wifi::Ap) * 20);
@@ -283,6 +290,45 @@ static bool fs_ls_cb(void *, const char *name, bool is_dir, long size, time_t mt
     return true;
 }
 
+// heap: free/largest per region; heap walk [min]: the used blocks of at least `min` bytes (address, size), to find
+// what stays allocated (diagnostics). Blocks are collected first, then printed: nothing may print inside the walk.
+static void cmd_heap(int argc, char **argv)
+{
+    struct Blk { uint32_t a, n; bool used; };
+    static Blk *b;
+    static int nb, cap;
+    cap = argc >= 4 ? 400 : 160;
+    b = (Blk *)malloc(sizeof(Blk) * cap);
+    if (!b) { reply("err no memory"); return; }
+    uint32_t min = argc >= 3 ? (uint32_t)atoi(argv[2]) : 512;
+    uint32_t from = argc >= 4 ? (uint32_t)strtoul(argv[3], nullptr, 16) : 0;
+    bool walk = argc >= 2 && !strcmp(argv[1], "walk");
+    nb = 0;
+    struct Ctx { uint32_t min, from; bool walk; } c = {min, from, walk};
+    heap_caps_walk(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, [](walker_heap_into_t h, walker_block_info_t bl, void *u) {
+        auto *c = (Ctx *)u;
+        if (nb >= cap) return false;
+        if (!c->walk) {  // one entry per region: a = start, n = size
+            if (nb == 0 || b[nb - 1].a != (uint32_t)h.start) b[nb++] = {(uint32_t)h.start, (uint32_t)(h.end - h.start), false};
+            return true;
+        }
+        if (bl.size >= c->min && (uint32_t)(intptr_t)bl.ptr >= c->from) b[nb++] = {(uint32_t)(intptr_t)bl.ptr, (uint32_t)bl.size, bl.used};
+        return true;
+    }, &c);
+    if (!walk) {
+        for (int i = 0; i < nb; i++) reply("  region %08lx size %lu", (unsigned long)b[i].a, (unsigned long)b[i].n);
+        reply("ok free=%u largest=%u min=%u total=%u dma_free=%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+              (unsigned)heap_caps_get_total_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA));
+        free(b);
+        return;
+    }
+    for (int i = 0; i < nb; i++) reply("  %s %08lx %6lu", b[i].used ? "used" : "FREE", (unsigned long)b[i].a, (unsigned long)b[i].n);
+    reply("ok %d blocks >= %lu", nb, (unsigned long)min);
+    free(b);
+}
+
 static void cmd_fs(int argc, char **argv)
 {
     if (argc >= 3 && !strcmp(argv[1], "ls")) {
@@ -331,9 +377,10 @@ void core_console_register()
     });
     console::add("timer", "timer start <s> [label] | pause | resume | cancel | pomo | status", cmd_timer);
     console::add("rem", "rem list | add <min|0> <repeat> <text> | done <id> | rm <id>", cmd_rem);
+    console::add("heap", "heap | heap walk [min_bytes] [from_hex_addr]  (internal RAM regions and blocks)", cmd_heap);
     console::add("fs", "fs (status) | fs ls <dir> | fs rm <path> (only /data/, /sd/janus/) | fs check | fs repair", cmd_fs);
     console::add("set", "set <key> [int]  (read/write an integer setting)", cmd_set);
-    console::add("wifi", "wifi scan | join \"ssid\" \"pass\" | sync | forget | status", cmd_wifi);
+    console::add("wifi", "wifi scan | join \"ssid\" \"pass\" | up | down | sync | forget | status", cmd_wifi);
 }
 
 }  // namespace jx
