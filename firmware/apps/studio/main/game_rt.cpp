@@ -98,7 +98,7 @@ size_t budget_for(size_t heap_free, size_t also_taken)
 {
     size_t take = kHeapReserve + also_taken;
     size_t avail = heap_free > take ? heap_free - take : 0;
-    size_t b = avail / 16 * 13;
+    size_t b = avail / 8 * 7;  // Luau counts what it asks for; the heap adds ~2-3% (measured: Glowmaze 55.3 KB -> 56.3 KB)
     return b > kMaxBudget ? kMaxBudget : b;
 }
 
@@ -217,7 +217,7 @@ bool preflight(const Launch &l, size_t heap_free, Plan &p)
     p.budget = budget_for(heap_free, p.overflow + code_heap);
     if (p.budget < kMinBudget) {
         snprintf(p.why, sizeof p.why, "Not enough memory: the game needs %u KB, %u KB are free",
-                 (unsigned)((take + kMinBudget * 16 / 13 + 1023) / 1024), (unsigned)(heap_free / 1024));
+                 (unsigned)((take + kMinBudget * 8 / 7 + 1023) / 1024), (unsigned)(heap_free / 1024));
         return false;
     }
     p.ok = true;
@@ -364,7 +364,7 @@ bool Runtime::load(const Launch &l, Arena &arena, size_t heap_free_now)
     budget_ = budget_for(fr, 0);
     if (budget_ < kMinBudget) {
         snprintf(msg_, sizeof msg_, "Not enough memory: %u KB are free with the game loaded, the script needs %u KB",
-                 (unsigned)(fr / 1024), (unsigned)((kHeapReserve + kMinBudget * 16 / 13 + 1023) / 1024));
+                 (unsigned)(fr / 1024), (unsigned)((kHeapReserve + kMinBudget * 8 / 7 + 1023) / 1024));
         return false;
     }
     jx::luau::Config cfg;

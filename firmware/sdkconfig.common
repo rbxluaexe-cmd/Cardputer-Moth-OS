@@ -25,7 +25,9 @@ CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
 CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
-CONFIG_ESP32S3_DATA_CACHE_64KB=y
+# Data cache 32 KB instead of 64: the other 32 KB becomes heap (a separate 32 KB region). Fonts, icons and the IR
+# database are read through this cache; measured with `bench`, `fps` and game fps before/after (PROGRESS.md).
+CONFIG_ESP32S3_DATA_CACHE_32KB=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
 # Console on the native USB (COM7)
@@ -34,6 +36,23 @@ CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
 # Clock: no 32 kHz crystal on the Stamp-S3A. 8MD256 is more stable than the 136 kHz RC.
 CONFIG_RTC_CLK_SRC_INT_8MD256=y
+
+# RAM: on the S3, code kept in IRAM comes out of the same 512 KB SRAM as the heap, so every KB moved to flash is a KB
+# of heap. Wi-Fi only scans and syncs the clock here (no throughput to protect); FreeRTOS and ring buffer non-ISR
+# functions run from the flash cache (their ISR variants stay in IRAM). Measured gains: docs/dev/PROGRESS.md.
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_FREERTOS_PLACE_FUNCTIONS_INTO_FLASH=y
+CONFIG_RINGBUF_PLACE_FUNCTIONS_INTO_FLASH=y
+# Heap functions from flash (none of our ISRs allocate); assert texts out of DRAM (crash logs keep the backtrace);
+# newlib locks from flash.
+CONFIG_HEAP_PLACE_FUNCTION_INTO_FLASH=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
+CONFIG_LIBC_LOCKS_PLACE_IN_IRAM=n
+# Wi-Fi is a station only (clock sync, Roku): no soft-AP, no IPv6, settings kept in RAM by the code.
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
+CONFIG_LWIP_IPV6=n
+CONFIG_ESP_WIFI_NVS_ENABLED=n
 
 # Power management (auto light sleep is only enabled at runtime for the night clock)
 CONFIG_PM_ENABLE=y
